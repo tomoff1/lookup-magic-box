@@ -1,24 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, Database, Lock, Search, Sparkles, Zap } from "lucide-react";
+import orb from "@/assets/orb.png";
+import { Button } from "@/components/ui/button";
+import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
+import { SEARCH_TYPES } from "@/lib/search-types";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
-});
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
+  head: () => ({
+    meta: [
+      { title: "LookupDB — Moteur de recherche OSINT multi-sources" },
+      {
+        name: "description",
+        content:
+          "Recherchez identité, téléphone, email, ULP, Discord ID, IP et plaques sur des milliards d
