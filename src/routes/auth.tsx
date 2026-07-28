@@ -1,0 +1,211 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { z } from "zod";
+import { Loader2, Mail, ShieldCheck } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Brand } from "@/components/site/SiteHeader";
+
+export const Route = createFileRoute("/auth")({
+  validateSearch: z.object({
+    mode: z.enum(["login", "signup"]).optional().default("login"),
+  }),
+  head: () => ({
+    meta: [
+      { title: "Connexion — LookupDB" },
+      {
+        name: "description",
+        content: "Connectez-vous ou créez un compte LookupDB pour accéder au moteur de recherche OSINT.",
+      },
+      { property: "og:title", content: "Connexion — LookupDB" },
+      { property: "og:description", content: "Accédez à votre espace LookupDB." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: AuthPage,
+});
+
+function AuthPage() {
+  const { mode } = Route.useSearch();
+  const navigate = useNavigate();
+  const [isSignup, setIsSignup] = useState(mode === "signup");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => setIsSignup(mode === "signup"), [mode]);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) navigate({ to: "/recherche", replace: true });
+    });
+  }, [navigate]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    setLoading(true);
+    try {
+      if (isSignup) {
+        const { error: err } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: { username: username || email.split("@")[0] },
+          },
+        });
+        if (err) throw err;
+        const { data: sess } = await supabase.auth.getSession();
+        if (sess.session) navigate({ to: "/recherche" });
+        else setNotice("Compte créé. Vérifiez votre boîte mail pour confirmer l'adresse.");
+      } else {
+        const { error: err } = await supabase.auth.signInWithPassword({ email, password });
+        if (err) throw err;
+        navigate({ to: "/recherche" });
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleGoogle() {
+    setError(null);
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin,
+    });
+    if (result.error) {
+      setError("Connexion Google indisponible pour le moment.");
+      return;
+    }
+    if (result.redirected) return;
+    navigate({ to: "/recherche" });
+  }
+
+  return (
+    <div className="relative flex min-h-screen items-center justify-center px-5 py-14">
+      <div className="pointer-events-none absolute inset-0 grid-backdrop" />
+      <div className="pointer-events-none absolute left-1/2 top-1/4 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-primary/20 blur-[130px]" />
+
+      <div className="relative w-full max-w-md">
+        <div className="mb-8 flex justify-center">
+          <Brand />
+        </div>
+
+        <div className="panel p-7">
+          <h1 className="text-2xl font-bold tracking-tight">
+            {isSignup ? "Créer un compte" : "Connexion"}
+          </h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            {isSignup
+              ? "25 crédits offerts immédiatement après inscription."
+              : "Accédez à votre console de recherche."}
+          </p>
+
+          <Button
+            type="button"
+            variant="surface"
+            className="mt-6 w-full"
+            size="lg"
+            onClick={handleGoogle}
+          >
+            Continuer avec Google
+          </Button>
+
+          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            OU
+            <span className="h-px flex-1 bg-border" />
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {isSignup && (
+              <div className="space-y-2">
+                <Label htmlFor="username">Pseudo</Label>
+                <Input
+                  id="username"
+                  value={username}
+                  maxLength={40}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="analyste_01"
+                />
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                required
+                maxLength={255}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="vous@exemple.com"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Mot de passe</Label>
+              <Input
+                id="password"
+                type="password"
+                required
+                minLength={8}
+                maxLength={72}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+              />
+            </div>
+
+            {error && (
+              <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            {notice && (
+              <p className="flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-sm text-success">
+                <Mail className="mt-0.5 size-4 shrink-0" />
+                {notice}
+              </p>
+            )}
+
+            <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
+              {loading && <Loader2 className="animate-spin" />}
+              {isSignup ? "Créer mon compte" : "Se connecter"}
+            </Button>
+          </form>
+
+          <button
+            type="button"
+            onClick={() => setIsSignup((v) => !v)}
+            className="mt-5 w-full text-center text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {isSignup ? "Déjà un compte ? Se connecter" : "Pas de compte ? S'inscrire"}
+          </button>
+        </div>
+
+        <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+          <ShieldCheck className="size-3.5" />
+          Usage strictement légal — vous êtes responsable de vos requêtes.
+        </p>
+
+        <div className="mt-4 text-center">
+          <Link to="/" className="text-xs text-muted-foreground hover:text-foreground">
+            ← Retour à l'accueil
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
