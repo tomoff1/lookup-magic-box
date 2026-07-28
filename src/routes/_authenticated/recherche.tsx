@@ -1,0 +1,250 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { AlertTriangle, Coins, Download, History, Loader2, Search, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { SEARCH_TYPES, type SearchTypeId } from "@/lib/search-types";
+import { getMyAccount, runLookup } from "@/lib/lookup.functions";
+
+export const Route = createFileRoute("/_authenticated/recherche")({
+  head: () => ({
+    meta: [
+      { title: "Console de recherche — LookupDB" },
+      {
+        name: "description",
+        content: "Lancez une recherche OSINT multi-sources et consultez le dossier consolidé.",
+      },
+      { property: "og:title", content: "Console de recherche — LookupDB" },
+      { property: "og:description", content: "Recherche OSINT multi-sources en temps réel." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: SearchConsole,
+});
+
+function SearchConsole() {
+  const queryClient = useQueryClient();
+  const account = useServerFn(getMyAccount);
+  const lookup = useServerFn(runLookup);
+
+  const [type, setType] = useState<SearchTypeId>("identite");
+  const [query, setQuery] = useState("");
+
+  const accountQuery = useQuery({ queryKey: ["account"], queryFn: () => account({}) });
+
+  const mutation = useMutation({
+    mutationFn: (vars: { type: SearchTypeId; query: string }) => lookup({ data: vars }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["account"] }),
+  });
+
+  const active = SEARCH_TYPES.find((t) => t.id === type)!;
+  const credits = accountQuery.data?.profile?.credits ?? 0;
+  const isAdmin = accountQuery.data?.isAdmin;
+
+  function download() {
+    if (!mutation.data) return;
+    const blob = new Blob([JSON.stringify(mutation.data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `lookupdb-${type}-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="min-h-screen">
+      <SiteHeader />
+
+      <div className="relative">
+        <div className="pointer-events-none absolute inset-0 grid-backdrop" />
+
+        <div className="relative mx-auto max-w-6xl px-5 py-10">
+          {/* top bar */}
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight">Console de recherche</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {accountQuery.data?.profile?.username ?? "Analyste"} · 1 crédit par requête
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="panel flex items-center gap-2 px-4 py-2 text-sm">
+                <Coins className="size-4 text-primary-glow" />
+                <span className="font-mono font-semibold">{credits}</span>
+                <span className="text-muted-foreground">crédits</span>
+              </div>
+              {isAdmin && (
+                <Link to="/admin">
+                  <Button variant="surface" size="sm">
+                    <ShieldCheck /> Admin
+                  </Button>
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* type selector */}
+          <div className="mb-4 flex flex-wrap gap-2">
+            {SEARCH_TYPES.map((t) => {
+              const Icon = t.icon;
+              const selected = t.id === type;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setType(t.id)}
+                  className={
+                    "inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-all " +
+                    (selected
+                      ? "border-primary/60 bg-primary/15 text-foreground glow-ring"
+                      : "border-border bg-surface/60 text-muted-foreground hover:border-primary/35 hover:text-foreground")
+                  }
+                >
+                  <Icon className="size-4" />
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* search bar */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (query.trim().length >= 2) mutation.mutate({ type, query: query.trim() });
+            }}
+            className="panel flex flex-col gap-3 p-3 sm:flex-row sm:items-center"
+          >
+            <div className="flex flex-1 items-center gap-3 px-2">
+              <Search className="size-5 shrink-0 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                maxLength={200}
+                placeholder={active.placeholder}
+                className="h-11 border-0 bg-transparent px-0 font-mono text-base shadow-none focus-visible:ring-0"
+              />
+            </div>
+            <Button
+              type="submit"
+              variant="hero"
+              size="lg"
+              disabled={mutation.isPending || query.trim().length < 2}
+            >
+              {mutation.isPending ? <Loader2 className="animate-spin" /> : <Search />}
+              Lancer
+            </Button>
+          </form>
+
+          {mutation.isError && (
+            <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              <AlertTriangle className="size-4 shrink-0" />
+              {mutation.error instanceof Error ? mutation.error.message : "Recherche impossible."}
+            </div>
+          )}
+
+          {mutation.isPending && (
+            <div className="panel relative mt-6 h-40 overflow-hidden">
+              <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-primary/25 to-transparent animate-scan" />
+              <div className="flex h-full items-center justify-center font-mono text-sm text-muted-foreground">
+                Interrogation des sources…
+              </div>
+            </div>
+          )}
+
+          {/* results */}
+          {mutation.data && !mutation.isPending && (
+            <section className="mt-8">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold">
+                  {mutation.data.records.length} correspondance
+                  {mutation.data.records.length > 1 ? "s" : ""}
+                  <span className="ml-2 font-mono text-sm font-normal text-muted-foreground">
+                    {mutation.data.scannedSources} sources scannées
+                  </span>
+                </h2>
+                <Button variant="surface" size="sm" onClick={download}>
+                  <Download /> Export JSON
+                </Button>
+              </div>
+
+              {mutation.data.records.length === 0 ? (
+                <div className="panel p-10 text-center text-muted-foreground">
+                  Aucun enregistrement pour cette requête.
+                </div>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {mutation.data.records.map((r, i) => (
+                    <article key={i} className="panel p-5">
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <div>
+                          <div className="text-sm font-semibold">{r.source}</div>
+                          <div className="font-mono text-xs uppercase text-muted-foreground">
+                            {r.category}
+                          </div>
+                        </div>
+                        <span
+                          className={
+                            "rounded-full px-2.5 py-1 font-mono text-xs " +
+                            (r.confidence > 85
+                              ? "bg-success/15 text-success"
+                              : r.confidence > 70
+                                ? "bg-warning/15 text-warning"
+                                : "bg-muted text-muted-foreground")
+                          }
+                        >
+                          {r.confidence}%
+                        </span>
+                      </div>
+                      <dl className="space-y-2 text-sm">
+                        {Object.entries(r.fields).map(([k, v]) => (
+                          <div key={k} className="flex gap-3 border-b border-border/60 pb-2 last:border-0">
+                            <dt className="w-40 shrink-0 text-muted-foreground">{k}</dt>
+                            <dd className="break-all font-mono">{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* history */}
+          {!mutation.data && (accountQuery.data?.logs?.length ?? 0) > 0 && (
+            <section className="mt-10">
+              <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                <History className="size-4" /> Historique récent
+              </h2>
+              <div className="panel divide-y divide-border/60">
+                {accountQuery.data!.logs.map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => {
+                      setType(l.search_type as SearchTypeId);
+                      setQuery(l.query);
+                    }}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left text-sm transition-colors hover:bg-surface-2/60"
+                  >
+                    <span className="font-mono">{l.query}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {l.search_type} · {l.result_count} résultats
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
