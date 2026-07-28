@@ -70,7 +70,7 @@ function SearchConsole() {
             <div>
               <h1 className="text-3xl font-bold tracking-tight">Console de recherche</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                {accountQuery.data?.profile?.username ?? "Analyste"} · 1 crédit par requête
+                {accountQuery.data?.profile?.display_name ?? "Analyste"} · 1 crédit par requête
               </p>
             </div>
             <div className="flex items-center gap-2">

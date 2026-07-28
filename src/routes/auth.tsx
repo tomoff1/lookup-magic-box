@@ -61,7 +61,7 @@ function AuthPage() {
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { username: username || email.split("@")[0] },
+            data: { display_name: username || email.split("@")[0] },
           },
         });
         if (err) throw err;
