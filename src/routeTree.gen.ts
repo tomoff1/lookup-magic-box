@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRechercheRouteImport } from './routes/_authenticated/recherche'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 
 const TarifsRoute = TarifsRouteImport.update({
   id: '/tarifs',
@@ -45,12 +46,18 @@ const AuthenticatedRechercheRoute = AuthenticatedRechercheRouteImport.update({
   path: '/recherche',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/sources': typeof SourcesRoute
   '/tarifs': typeof TarifsRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/recherche': typeof AuthenticatedRechercheRoute
 }
 export interface FileRoutesByTo {
@@ -58,6 +65,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/sources': typeof SourcesRoute
   '/tarifs': typeof TarifsRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/recherche': typeof AuthenticatedRechercheRoute
 }
 export interface FileRoutesById {
@@ -67,13 +75,14 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/sources': typeof SourcesRoute
   '/tarifs': typeof TarifsRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/recherche': typeof AuthenticatedRechercheRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/sources' | '/tarifs' | '/recherche'
+  fullPaths: '/' | '/auth' | '/sources' | '/tarifs' | '/admin' | '/recherche'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/sources' | '/tarifs' | '/recherche'
+  to: '/' | '/auth' | '/sources' | '/tarifs' | '/admin' | '/recherche'
   id:
     | '__root__'
     | '/'
@@ -81,6 +90,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/sources'
     | '/tarifs'
+    | '/_authenticated/admin'
     | '/_authenticated/recherche'
   fileRoutesById: FileRoutesById
 }
@@ -136,14 +146,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRechercheRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedRechercheRoute: typeof AuthenticatedRechercheRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedRechercheRoute: AuthenticatedRechercheRoute,
 }
 
