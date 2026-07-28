@@ -1,17 +1,29 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { SEARCH_TYPES, type SearchTypeId } from "./search-types";
+import type { SearchTypeId } from "./search-types";
 import { buildDossier } from "./lookup-engine";
-
-const LookupInput = z.object({
-  type: z.enum(SEARCH_TYPES.map((t) => t.id) as [SearchTypeId, ...SearchTypeId[]]),
-  query: z.string().trim().min(2, "Requête trop courte").max(200, "Requête trop longue"),
-});
 
 export const runLookup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => LookupInput.parse(input))
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        type: z.enum([
+          "identite",
+          "telephone",
+          "email",
+          "pseudo",
+          "discord",
+          "ip",
+          "ulp",
+          "plaque",
+          "adresse",
+        ]),
+        query: z.string().trim().min(2, "Requête trop courte").max(200, "Requête trop longue"),
+      })
+      .parse(input),
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
@@ -31,7 +43,7 @@ export const runLookup = createServerFn({ method: "POST" })
       .select("name, category, entries_count")
       .eq("active", true);
 
-    const dossier = buildDossier(data.type, data.query, sources ?? []);
+    const dossier = buildDossier(data.type as SearchTypeId, data.query, sources ?? []);
 
     const { error: creditError } = await supabase
       .from("profiles")
