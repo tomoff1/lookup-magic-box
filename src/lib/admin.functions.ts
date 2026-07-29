@@ -137,7 +137,7 @@ export const saveConnector = createServerFn({ method: "POST" })
       return { ok: true, id };
     }
     delete payload.id;
-    const { error } = await context.supabase.from("api_connectors").insert(payload as never);
+    const { error } = await context.supabase.from("api_connectors").insert(payload as any);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
