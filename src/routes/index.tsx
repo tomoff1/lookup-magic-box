@@ -259,6 +259,77 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* WORKFLOW */}
+      <section className="border-y border-border/60 bg-surface/30 py-20">
+        <div className="mx-auto max-w-6xl px-5">
+          <div className="mb-10 max-w-2xl">
+            <div className="text-xs uppercase tracking-widest text-primary">Méthodologie</div>
+            <h2 className="mt-2 text-3xl font-bold sm:text-4xl">De la requête au dossier</h2>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {WORKFLOW.map((w) => {
+              const Icon = w.icon;
+              return (
+                <div key={w.step} className="panel relative overflow-hidden p-6">
+                  <div className="absolute right-4 top-3 font-mono text-4xl font-bold text-primary/15">
+                    {w.step}
+                  </div>
+                  <div className="mb-4 inline-flex size-11 items-center justify-center rounded-lg bg-primary/15 text-primary-glow ring-1 ring-primary/30">
+                    <Icon className="size-5" />
+                  </div>
+                  <h3 className="text-lg font-semibold">{w.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{w.body}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* COMPLIANCE */}
+      <section className="py-20">
+        <div className="mx-auto max-w-6xl px-5">
+          <div className="mb-10 max-w-2xl">
+            <div className="text-xs uppercase tracking-widest text-primary">Conformité</div>
+            <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Un cadre d'usage maîtrisé</h2>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {COMPLIANCE.map((c) => {
+              const Icon = c.icon;
+              return (
+                <div key={c.title} className="panel p-6">
+                  <Icon className="mb-4 size-5 text-primary-glow" />
+                  <h3 className="text-base font-semibold">{c.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{c.body}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="border-t border-border/60 bg-surface/30 py-20">
+        <div className="mx-auto max-w-4xl px-5">
+          <div className="mb-10">
+            <div className="text-xs uppercase tracking-widest text-primary">FAQ</div>
+            <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Questions fréquentes</h2>
+          </div>
+          <div className="grid gap-3">
+            {FAQ.map((f) => (
+              <details key={f.q} className="panel group p-5 [&_summary::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
+                  {f.q}
+                  <CheckCircle2 className="size-4 shrink-0 text-primary-glow transition-transform group-open:rotate-90" />
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+
       {/* CTA */}
       <section className="pb-24">
         <div className="mx-auto max-w-4xl px-5">
