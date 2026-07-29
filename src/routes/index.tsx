@@ -71,6 +71,66 @@ const FEATURES = [
   },
 ];
 
+const WORKFLOW = [
+  {
+    step: "01",
+    icon: Terminal,
+    title: "Sélectionnez le vecteur",
+    body: "Identité, ULP, Discord ID, IP, plaque… neuf vecteurs d'entrée, chacun routé vers ses sources dédiées.",
+  },
+  {
+    step: "02",
+    icon: ServerCog,
+    title: "Corrélation multi-sources",
+    body: "Le moteur interroge les connecteurs en parallèle, déduplique et pondère chaque champ.",
+  },
+  {
+    step: "03",
+    icon: FileJson,
+    title: "Dossier exploitable",
+    body: "Un rapport structuré avec score de confiance par enregistrement, exportable en JSON.",
+  },
+];
+
+const COMPLIANCE = [
+  {
+    icon: Scale,
+    title: "Cadre légal",
+    body: "Chaque requête est journalisée et attribuée. L'usage est réservé aux finalités licites.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Contrôle d'accès",
+    body: "Rôles séparés, quotas par compte, suspension immédiate en cas d'abus détecté.",
+  },
+  {
+    icon: Fingerprint,
+    title: "Traçabilité",
+    body: "Historique complet côté utilisateur et côté administration, consultable à tout moment.",
+  },
+];
+
+const FAQ = [
+  {
+    q: "Quelles sources sont interrogées ?",
+    a: "Registres publics, annuaires télécoms, bases de fuites (ULP, combolists), APIs OSINT réseaux sociaux et renseignement réseau. Le catalogue complet est visible sur la page Sources.",
+  },
+  {
+    q: "Comment fonctionnent les crédits ?",
+    a: "Une requête consomme un crédit, quel que soit le nombre de sources interrogées. Les crédits ne sont pas décomptés si aucun connecteur ne répond.",
+  },
+  {
+    q: "Puis-je brancher mes propres API ?",
+    a: "Oui. Chaque source du catalogue est un connecteur : on ajoute votre clé API côté serveur et la source devient interrogeable depuis la console.",
+  },
+  {
+    q: "Mes recherches sont-elles visibles par d'autres ?",
+    a: "Non. Votre historique est strictement privé ; seule l'administration dispose d'un journal d'audit agrégé pour la conformité.",
+  },
+];
+
+
+
 function LandingPage() {
   return (
     <div className="relative min-h-screen">
