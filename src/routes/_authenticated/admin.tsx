@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { ConnectorsPanel } from "@/components/admin/ConnectorsPanel";
 import { getAdminOverview, setUserBanned, setUserCredits, toggleSource } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -30,7 +31,7 @@ function AdminPage() {
   const ban = useServerFn(setUserBanned);
   const credits = useServerFn(setUserCredits);
   const flipSource = useServerFn(toggleSource);
-  const [tab, setTab] = useState<"users" | "sources" | "logs">("users");
+  const [tab, setTab] = useState<"users" | "connectors" | "sources" | "logs">("users");
 
   const q = useQuery({ queryKey: ["admin"], queryFn: () => overview({}), retry: false });
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin"] });
@@ -115,6 +116,7 @@ function AdminPage() {
             {(
               [
                 ["users", "Utilisateurs"],
+                ["connectors", "Connecteurs API"],
                 ["sources", "Sources"],
                 ["logs", "Journaux"],
               ] as const
@@ -147,6 +149,8 @@ function AdminPage() {
               ))}
             </div>
           )}
+
+          {tab === "connectors" && <ConnectorsPanel />}
 
           {tab === "sources" && (
             <div className="panel mt-4 divide-y divide-border/60">

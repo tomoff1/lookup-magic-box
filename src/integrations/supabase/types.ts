@@ -14,6 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      api_connectors: {
+        Row: {
+          active: boolean
+          api_key: string | null
+          body_template: string | null
+          category: string
+          created_at: string
+          id: string
+          key_location: string
+          key_param: string
+          last_called_at: string | null
+          last_status: string | null
+          method: string
+          name: string
+          results_path: string | null
+          updated_at: string
+          url_template: string
+        }
+        Insert: {
+          active?: boolean
+          api_key?: string | null
+          body_template?: string | null
+          category: string
+          created_at?: string
+          id?: string
+          key_location?: string
+          key_param?: string
+          last_called_at?: string | null
+          last_status?: string | null
+          method?: string
+          name: string
+          results_path?: string | null
+          updated_at?: string
+          url_template: string
+        }
+        Update: {
+          active?: boolean
+          api_key?: string | null
+          body_template?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          key_location?: string
+          key_param?: string
+          last_called_at?: string | null
+          last_status?: string | null
+          method?: string
+          name?: string
+          results_path?: string | null
+          updated_at?: string
+          url_template?: string
+        }
+        Relationships: []
+      }
       data_sources: {
         Row: {
           active: boolean

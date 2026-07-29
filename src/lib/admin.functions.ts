@@ -85,3 +85,95 @@ export const toggleSource = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+const connectorSchema = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(2).max(80),
+  category: z.string().trim().min(2).max(40),
+  method: z.enum(["GET", "POST"]).default("GET"),
+  url_template: z.string().trim().url().max(1000),
+  api_key: z.string().trim().max(500).optional().nullable(),
+  key_location: z.enum(["query", "header", "bearer", "none"]).default("query"),
+  key_param: z.string().trim().max(60).default("key"),
+  body_template: z.string().trim().max(2000).optional().nullable(),
+  results_path: z.string().trim().max(120).optional().nullable(),
+  active: z.boolean().default(true),
+});
+
+async function assertAdmin(context: { supabase: any; userId: string }) {
+  const { data: isAdmin } = await context.supabase.rpc("has_role", {
+    _user_id: context.userId,
+    _role: "admin",
+  });
+  if (!isAdmin) throw new Error("Accès refusé.");
+}
+
+export const listConnectors = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const { data } = await context.supabase
+      .from("api_connectors")
+      .select("*")
+      .order("created_at", { ascending: false });
+    return (data ?? []).map((c) => ({
+      ...c,
+      api_key: c.api_key ? `••••${c.api_key.slice(-4)}` : null,
+      has_key: Boolean(c.api_key),
+    }));
+  });
+
+export const saveConnector = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => connectorSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const payload: Record<string, unknown> = { ...data };
+    if (!data.api_key) delete payload.api_key;
+    if (data.id) {
+      const { id, ...rest } = payload as { id: string } & Record<string, unknown>;
+      const { error } = await context.supabase
+        .from("api_connectors")
+        .update(rest as any)
+        .eq("id", id);
+      if (error) throw new Error(error.message);
+      return { ok: true, id };
+    }
+    delete payload.id;
+    const { error } = await context.supabase.from("api_connectors").insert(payload as any);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const deleteConnector = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase.from("api_connectors").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const testConnector = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ id: z.string().uuid(), query: z.string().trim().min(1).max(200) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: connector } = await supabaseAdmin
+      .from("api_connectors")
+      .select("*")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (!connector) throw new Error("Connecteur introuvable.");
+    const { callConnector } = await import("./connector-runtime");
+    const res = await callConnector(connector as never, data.query);
+    await supabaseAdmin
+      .from("api_connectors")
+      .update({ last_status: res.status, last_called_at: new Date().toISOString() })
+      .eq("id", data.id);
+    return { status: res.status, sample: res.records.slice(0, 3) };
+  });
