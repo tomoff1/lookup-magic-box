@@ -132,7 +132,10 @@ export const saveConnector = createServerFn({ method: "POST" })
     if (!data.api_key) delete payload.api_key;
     if (data.id) {
       const { id, ...rest } = payload as { id: string } & Record<string, unknown>;
-      const { error } = await context.supabase.from("api_connectors").update(rest).eq("id", id);
+      const { error } = await context.supabase
+        .from("api_connectors")
+        .update(rest as any)
+        .eq("id", id);
       if (error) throw new Error(error.message);
       return { ok: true, id };
     }
