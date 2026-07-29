@@ -43,7 +43,32 @@ export const runLookup = createServerFn({ method: "POST" })
       .select("name, category, entries_count")
       .eq("active", true);
 
+    // Connecteurs API réels configurés par l'admin (clés jamais exposées au client).
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: connectors } = await supabaseAdmin
+      .from("api_connectors")
+      .select("*")
+      .eq("active", true)
+      .in("category", [data.type, "all"]);
+
+    const { callConnector } = await import("./connector-runtime");
+    const liveResults = await Promise.all(
+      (connectors ?? []).map(async (c) => {
+        const res = await callConnector(c as never, data.query);
+        await supabaseAdmin
+          .from("api_connectors")
+          .update({ last_status: res.status, last_called_at: new Date().toISOString() })
+          .eq("id", c.id);
+        return res.records;
+      }),
+    );
+    const liveRecords = liveResults.flat();
+
     const dossier = buildDossier(data.type as SearchTypeId, data.query, sources ?? []);
+    if (liveRecords.length) {
+      dossier.records = [...liveRecords, ...dossier.records];
+    }
+
 
     const { error: creditError } = await supabase
       .from("profiles")
