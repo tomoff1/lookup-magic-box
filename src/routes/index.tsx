@@ -1,5 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Database, Lock, Search, Sparkles, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Database,
+  FileJson,
+  Fingerprint,
+  Lock,
+  Scale,
+  Search,
+  ServerCog,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  Zap,
+} from "lucide-react";
 import orb from "@/assets/orb.png";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
