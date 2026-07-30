@@ -132,38 +132,60 @@ function ResetPasswordPage() {
             Choisis un mot de passe d'au moins 8 caractères.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="password">Mot de passe</Label>
-              <Input
-                id="password"
-                type="password"
-                required
-                minLength={8}
-                maxLength={72}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-              />
+          {status === "checking" && (
+            <div className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" /> Vérification du lien…
             </div>
+          )}
 
-            {error && (
+          {status === "invalid" && (
+            <div className="mt-6 space-y-4">
               <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {error}
               </p>
-            )}
-            {done && (
-              <p className="rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-sm text-success">
-                Mot de passe mis à jour — redirection…
-              </p>
-            )}
+              <Link to="/auth" className="block">
+                <Button variant="hero" size="lg" className="w-full">
+                  Redemander un lien
+                </Button>
+              </Link>
+            </div>
+          )}
 
-            <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
-              {loading && <Loader2 className="animate-spin" />}
-              Enregistrer
-            </Button>
-          </form>
+          {status === "ready" && (
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="password">Mot de passe</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  required
+                  minLength={8}
+                  maxLength={72}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                />
+              </div>
+
+              {error && (
+                <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  {error}
+                </p>
+              )}
+              {done && (
+                <p className="rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-sm text-success">
+                  Mot de passe mis à jour — redirection…
+                </p>
+              )}
+
+              <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
+                {loading && <Loader2 className="animate-spin" />}
+                Enregistrer
+              </Button>
+            </form>
+          )}
         </div>
+
 
         <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
           <ShieldCheck className="size-3.5" />
