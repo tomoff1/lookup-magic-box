@@ -6,6 +6,8 @@ import {
   FileJson,
   Fingerprint,
   Lock,
+  Plus,
+  Quote,
   Scale,
   Search,
   ServerCog,
