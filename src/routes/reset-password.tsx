@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,71 @@ function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [status, setStatus] = useState<"checking" | "ready" | "invalid">("checking");
+
+  // Le lien de récupération arrive sous plusieurs formes selon le client mail :
+  // #access_token=..., ?code=... (PKCE) ou ?token_hash=...&type=recovery.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function establishSession() {
+      const url = new URL(window.location.href);
+      const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
+
+      const hashError = hash.get("error_description") ?? url.searchParams.get("error_description");
+
+      try {
+        const accessToken = hash.get("access_token");
+        const refreshToken = hash.get("refresh_token");
+        const tokenHash = url.searchParams.get("token_hash") ?? hash.get("token_hash");
+        const code = url.searchParams.get("code");
+
+        if (accessToken && refreshToken) {
+          const { error: err } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (err) throw err;
+        } else if (tokenHash) {
+          const { error: err } = await supabase.auth.verifyOtp({
+            type: "recovery",
+            token_hash: tokenHash,
+          });
+          if (err) throw err;
+        } else if (code) {
+          const { error: err } = await supabase.auth.exchangeCodeForSession(code);
+          if (err) throw err;
+        }
+
+        const { data } = await supabase.auth.getSession();
+        if (cancelled) return;
+
+        if (data.session) {
+          window.history.replaceState({}, "", "/reset-password");
+          setStatus("ready");
+        } else {
+          setStatus("invalid");
+          setError(
+            hashError ??
+              "Lien expiré ou déjà utilisé. Redemande un email de réinitialisation depuis la page de connexion.",
+          );
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setStatus("invalid");
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Lien invalide — redemande un email de réinitialisation.",
+        );
+      }
+    }
+
+    establishSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -52,6 +117,7 @@ function ResetPasswordPage() {
       setLoading(false);
     }
   }
+
 
   return (
     <div className="relative flex min-h-screen items-center justify-center px-5 py-14">
