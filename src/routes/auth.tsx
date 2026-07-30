@@ -203,13 +203,24 @@ function AuthPage() {
             </Button>
           </form>
 
+          {!isSignup && (
+            <button
+              type="button"
+              onClick={handleForgot}
+              className="mt-4 w-full text-center text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Mot de passe oublié ?
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setIsSignup((v) => !v)}
-            className="mt-5 w-full text-center text-sm text-muted-foreground transition-colors hover:text-foreground"
+            className="mt-3 w-full text-center text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             {isSignup ? "Déjà un compte ? Se connecter" : "Pas de compte ? S'inscrire"}
           </button>
+
         </div>
 
         <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">
