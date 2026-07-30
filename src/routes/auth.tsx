@@ -80,6 +80,22 @@ function AuthPage() {
     }
   }
 
+  async function handleForgot() {
+    setError(null);
+    setNotice(null);
+    if (!email) {
+      setError("Saisis d'abord ton email.");
+      return;
+    }
+    setLoading(true);
+    const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setLoading(false);
+    if (err) setError(err.message);
+    else setNotice("Email de réinitialisation envoyé. Vérifie ta boîte mail.");
+  }
+
   async function handleGoogle() {
     setError(null);
     const result = await lovable.auth.signInWithOAuth("google", {
@@ -92,6 +108,7 @@ function AuthPage() {
     if (result.redirected) return;
     navigate({ to: "/recherche" });
   }
+
 
   return (
     <div className="relative flex min-h-screen items-center justify-center px-5 py-14">
