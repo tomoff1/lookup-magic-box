@@ -6,6 +6,8 @@ import {
   FileJson,
   Fingerprint,
   Lock,
+  Plus,
+  Quote,
   Scale,
   Search,
   ServerCog,
@@ -17,6 +19,7 @@ import {
 import orb from "@/assets/orb.png";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
+import { ConsoleDemo } from "@/components/site/ConsoleDemo";
 import { SEARCH_TYPES } from "@/lib/search-types";
 
 export const Route = createFileRoute("/")({
@@ -131,6 +134,38 @@ const FAQ = [
 
 
 
+const TRUST = [
+  "Cabinets d'investigation",
+  "Services conformité",
+  "Recouvrement de créances",
+  "Cyber threat intel",
+  "Journalisme d'enquête",
+  "Assurance & fraude",
+  "Due diligence",
+  "Sûreté d'entreprise",
+];
+
+const TESTIMONIALS = [
+  {
+    quote:
+      "On a remplacé cinq abonnements par une seule console. Le dossier consolidé nous fait gagner une heure par dossier.",
+    author: "M. Renaud",
+    role: "Directeur d'agence d'enquête",
+  },
+  {
+    quote:
+      "La traçabilité par requête était notre condition d'entrée. Le journal d'audit répond exactement à nos obligations.",
+    author: "S. Berthier",
+    role: "Responsable conformité",
+  },
+  {
+    quote:
+      "Brancher nos propres clés API en quelques minutes, sans développeur : c'est ce qui a fait la différence.",
+    author: "K. Almeida",
+    role: "Analyste CTI",
+  },
+];
+
 function LandingPage() {
   return (
     <div className="relative min-h-screen">
@@ -141,56 +176,73 @@ function LandingPage() {
         <div className="pointer-events-none absolute inset-0 grid-backdrop" />
         <div className="pointer-events-none absolute left-1/2 top-40 -z-0 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-primary/25 blur-[140px]" />
 
-        <div className="relative mx-auto max-w-6xl px-5 pb-24 pt-16 text-center sm:pt-24">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
-            <span className="size-1.5 rounded-full bg-success animate-pulse-dot" />
-            Base mise à jour il y a 4 minutes
-          </div>
+        <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-14 sm:pt-20">
+          <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
+            <div className="text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
+                <span className="size-1.5 rounded-full bg-success animate-pulse-dot" />
+                Base mise à jour il y a 4 minutes
+              </div>
 
-          <h1 className="mx-auto mt-6 max-w-3xl text-balance text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl md:text-7xl">
-            Le moteur OSINT
-            <br />
-            <span className="text-brand-gradient">tout-en-un</span>
-          </h1>
+              <h1 className="mt-6 text-balance text-5xl font-bold leading-[1.03] tracking-tight sm:text-6xl lg:text-[4.25rem]">
+                Le moteur OSINT
+                <br />
+                <span className="text-brand-gradient">tout-en-un</span>
+              </h1>
 
-          <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground">
-            Identité, téléphone, email, ULP, Discord ID, IP, plaques — LookupDB agrège les meilleures
-            sources publiques et privées en un dossier unique.
-          </p>
+              <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground lg:mx-0">
+                Identité, téléphone, email, ULP, Discord ID, IP, plaques — LookupDB agrège vos
+                sources publiques, privées et vos propres API en un dossier unique, scoré et
+                exportable.
+              </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link to="/recherche">
-              <Button variant="hero" size="lg">
-                Onglet Recherche <ArrowRight />
-              </Button>
-            </Link>
-            <Link to="/tarifs">
-              <Button variant="surface" size="lg">
-                Voir les tarifs
-              </Button>
-            </Link>
-          </div>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+                <Link to="/recherche">
+                  <Button variant="hero" size="lg">
+                    Onglet Recherche <ArrowRight />
+                  </Button>
+                </Link>
+                <Link to="/tarifs">
+                  <Button variant="surface" size="lg">
+                    Voir les tarifs
+                  </Button>
+                </Link>
+              </div>
 
-          {/* ORB */}
-          <div className="relative mx-auto mt-16 flex h-[380px] max-w-lg items-center justify-center sm:h-[460px]">
-            <div className="absolute inset-0 rounded-full bg-primary/20 blur-3xl glow-soft" />
-            <img
-              src={orb}
-              alt="Sphère de recherche OSINT LookupDB"
-              width={520}
-              height={520}
-              className="relative z-10 animate-orb select-none"
-              draggable={false}
-            />
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-mono text-xs text-muted-foreground lg:justify-start">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="size-3.5 text-success" /> 25 crédits offerts
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="size-3.5 text-success" /> sans carte bancaire
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="size-3.5 text-success" /> historique privé
+                </span>
+              </div>
+            </div>
+
+            {/* CONSOLE + ORB */}
+            <div className="relative">
+              <div className="pointer-events-none absolute -inset-10 rounded-full bg-primary/15 blur-3xl" />
+              <img
+                src={orb}
+                alt="Sphère de recherche OSINT LookupDB"
+                width={320}
+                height={320}
+                className="pointer-events-none absolute -bottom-20 left-1/2 z-0 hidden w-64 -translate-x-1/2 animate-orb select-none opacity-50 lg:block"
+                draggable={false}
+              />
+              <div className="relative z-10">
+                <ConsoleDemo />
+              </div>
+            </div>
           </div>
 
           {/* STATS */}
-          <div className="relative -mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+          <div className="relative mt-14 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
             {STATS.map((s) => (
-              <div
-                key={s.label}
-                className="panel px-4 py-5 text-left"
-              >
+              <div key={s.label} className="panel hairline-top relative px-4 py-5 text-left">
                 <div className="text-2xl font-bold tracking-tight sm:text-3xl">{s.value}</div>
                 <div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">
                   {s.label}
@@ -201,12 +253,31 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* TRUST MARQUEE */}
+      <section className="border-y border-border/60 bg-surface/20 py-6">
+        <p className="mb-4 text-center font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+          Utilisé par des équipes en
+        </p>
+        <div className="marquee-mask overflow-hidden">
+          <div className="flex w-max animate-marquee gap-10 pr-10">
+            {[...TRUST, ...TRUST].map((t, i) => (
+              <span
+                key={`${t}-${i}`}
+                className="whitespace-nowrap text-sm font-semibold text-muted-foreground/70"
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* SEARCH TYPES */}
-      <section className="border-t border-border/60 bg-surface/30 py-20">
+      <section className="bg-surface/30 py-20">
         <div className="mx-auto max-w-6xl px-5">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="text-xs uppercase tracking-widest text-primary">Types de recherche</div>
+              <div className="section-label">Types de recherche</div>
               <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Neuf pistes d'investigation</h2>
             </div>
             <p className="max-w-md text-sm text-muted-foreground">
@@ -219,10 +290,7 @@ function LandingPage() {
             {SEARCH_TYPES.map((t) => {
               const Icon = t.icon;
               return (
-                <div
-                  key={t.id}
-                  className="panel group relative overflow-hidden p-5 transition-colors hover:border-primary/50"
-                >
+                <div key={t.id} className="panel lift group relative overflow-hidden p-5">
                   <div className="mb-3 inline-flex size-10 items-center justify-center rounded-lg bg-primary/15 text-primary-glow ring-1 ring-primary/30">
                     <Icon className="size-5" />
                   </div>
@@ -235,18 +303,19 @@ function LandingPage() {
         </div>
       </section>
 
+
       {/* FEATURES */}
       <section className="py-20">
         <div className="mx-auto max-w-6xl px-5">
           <div className="mb-10 max-w-2xl">
-            <div className="text-xs uppercase tracking-widest text-primary">Plateforme</div>
+            <div className="section-label">Plateforme</div>
             <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Pensée pour les investigateurs</h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {FEATURES.map((f) => {
               const Icon = f.icon;
               return (
-                <div key={f.title} className="panel p-6">
+                <div key={f.title} className="panel lift hairline-top relative p-6">
                   <div className="mb-4 inline-flex size-11 items-center justify-center rounded-lg bg-primary/15 text-primary-glow ring-1 ring-primary/30">
                     <Icon className="size-5" />
                   </div>
@@ -263,14 +332,14 @@ function LandingPage() {
       <section className="border-y border-border/60 bg-surface/30 py-20">
         <div className="mx-auto max-w-6xl px-5">
           <div className="mb-10 max-w-2xl">
-            <div className="text-xs uppercase tracking-widest text-primary">Méthodologie</div>
+            <div className="section-label">Méthodologie</div>
             <h2 className="mt-2 text-3xl font-bold sm:text-4xl">De la requête au dossier</h2>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             {WORKFLOW.map((w) => {
               const Icon = w.icon;
               return (
-                <div key={w.step} className="panel relative overflow-hidden p-6">
+                <div key={w.step} className="panel lift relative overflow-hidden p-6">
                   <div className="absolute right-4 top-3 font-mono text-4xl font-bold text-primary/15">
                     {w.step}
                   </div>
@@ -286,18 +355,42 @@ function LandingPage() {
         </div>
       </section>
 
-      {/* COMPLIANCE */}
+      {/* TESTIMONIALS */}
       <section className="py-20">
         <div className="mx-auto max-w-6xl px-5">
           <div className="mb-10 max-w-2xl">
-            <div className="text-xs uppercase tracking-widest text-primary">Conformité</div>
+            <div className="section-label">Terrain</div>
+            <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Ce qu'en disent les équipes</h2>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {TESTIMONIALS.map((t) => (
+              <figure key={t.author} className="panel lift relative flex h-full flex-col p-6">
+                <Quote className="mb-4 size-6 text-primary/40" />
+                <blockquote className="flex-1 text-sm leading-relaxed text-foreground/90">
+                  « {t.quote} »
+                </blockquote>
+                <figcaption className="mt-5 border-t border-border/60 pt-4">
+                  <div className="text-sm font-semibold">{t.author}</div>
+                  <div className="font-mono text-xs text-muted-foreground">{t.role}</div>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* COMPLIANCE */}
+      <section className="border-y border-border/60 bg-surface/30 py-20">
+        <div className="mx-auto max-w-6xl px-5">
+          <div className="mb-10 max-w-2xl">
+            <div className="section-label">Conformité</div>
             <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Un cadre d'usage maîtrisé</h2>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
             {COMPLIANCE.map((c) => {
               const Icon = c.icon;
               return (
-                <div key={c.title} className="panel p-6">
+                <div key={c.title} className="panel lift p-6">
                   <Icon className="mb-4 size-5 text-primary-glow" />
                   <h3 className="text-base font-semibold">{c.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{c.body}</p>
@@ -309,18 +402,21 @@ function LandingPage() {
       </section>
 
       {/* FAQ */}
-      <section className="border-t border-border/60 bg-surface/30 py-20">
+      <section className="py-20">
         <div className="mx-auto max-w-4xl px-5">
           <div className="mb-10">
-            <div className="text-xs uppercase tracking-widest text-primary">FAQ</div>
+            <div className="section-label">FAQ</div>
             <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Questions fréquentes</h2>
           </div>
           <div className="grid gap-3">
             {FAQ.map((f) => (
-              <details key={f.q} className="panel group p-5 [&_summary::-webkit-details-marker]:hidden">
+              <details
+                key={f.q}
+                className="panel group p-5 [&_summary::-webkit-details-marker]:hidden"
+              >
                 <summary className="flex cursor-pointer items-center justify-between gap-4 text-base font-semibold">
                   {f.q}
-                  <CheckCircle2 className="size-4 shrink-0 text-primary-glow transition-transform group-open:rotate-90" />
+                  <Plus className="size-4 shrink-0 text-primary-glow transition-transform duration-300 group-open:rotate-45" />
                 </summary>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
               </details>
@@ -329,27 +425,35 @@ function LandingPage() {
         </div>
       </section>
 
-
       {/* CTA */}
       <section className="pb-24">
-        <div className="mx-auto max-w-4xl px-5">
-          <div className="panel relative overflow-hidden px-8 py-14 text-center">
+        <div className="mx-auto max-w-5xl px-5">
+          <div className="panel hairline-top relative overflow-hidden px-8 py-14 text-center">
             <div className="pointer-events-none absolute inset-0 opacity-40 grid-backdrop" />
-            <Sparkles className="mx-auto mb-4 size-8 text-primary-glow" />
-            <h2 className="text-3xl font-bold sm:text-4xl">25 crédits offerts à l'inscription</h2>
-            <p className="mx-auto mt-3 max-w-md text-muted-foreground">
-              Testez toutes les catégories de recherche sans engagement. Aucune carte requise.
-            </p>
-            <div className="mt-6 flex justify-center gap-3">
-              <Link to="/auth" search={{ mode: "signup" }}>
-                <Button variant="hero" size="lg">
-                  Créer un compte <ArrowRight />
-                </Button>
-              </Link>
+            <div className="pointer-events-none absolute left-1/2 top-full h-64 w-[420px] -translate-x-1/2 -translate-y-24 rounded-full bg-primary/25 blur-[120px]" />
+            <div className="relative">
+              <Sparkles className="mx-auto mb-4 size-8 text-primary-glow" />
+              <h2 className="text-3xl font-bold sm:text-4xl">25 crédits offerts à l'inscription</h2>
+              <p className="mx-auto mt-3 max-w-md text-muted-foreground">
+                Testez toutes les catégories de recherche sans engagement. Aucune carte requise.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Link to="/auth" search={{ mode: "signup" }}>
+                  <Button variant="hero" size="lg">
+                    Créer un compte <ArrowRight />
+                  </Button>
+                </Link>
+                <Link to="/sources">
+                  <Button variant="surface" size="lg">
+                    Explorer les sources
+                  </Button>
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </section>
+
 
       <SiteFooter />
     </div>

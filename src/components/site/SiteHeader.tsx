@@ -108,11 +108,81 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border/70 py-10">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 text-sm text-muted-foreground sm:flex-row">
-        <Brand />
-        <p>© {new Date().getFullYear()} LookupDB — usage légal et conformité RGPD requis.</p>
+    <footer className="border-t border-border/70 bg-surface/20">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="sm:col-span-2 lg:col-span-1">
+          <Brand />
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
+            Moteur de recherche OSINT multi-sources. Dossiers consolidés, scorés et traçables.
+          </p>
+          <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 font-mono text-[11px] text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-success animate-pulse-dot" />
+            Tous les systèmes opérationnels
+          </div>
+        </div>
+
+        <div>
+          <div className="section-label">Produit</div>
+          <ul className="mt-4 space-y-2.5 text-sm">
+            <li>
+              <Link to="/recherche" className="text-muted-foreground hover:text-foreground">
+                Console de recherche
+              </Link>
+            </li>
+            <li>
+              <Link to="/sources" className="text-muted-foreground hover:text-foreground">
+                Catalogue de sources
+              </Link>
+            </li>
+            <li>
+              <Link to="/tarifs" className="text-muted-foreground hover:text-foreground">
+                Tarifs & crédits
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <div className="section-label">Compte</div>
+          <ul className="mt-4 space-y-2.5 text-sm">
+            <li>
+              <Link
+                to="/auth"
+                search={{ mode: "login" }}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Connexion
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/auth"
+                search={{ mode: "signup" }}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Créer un compte
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <div className="section-label">Cadre d'usage</div>
+          <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
+            <li>Usage strictement licite</li>
+            <li>Requêtes journalisées et attribuées</li>
+            <li>Conformité RGPD requise</li>
+          </ul>
+        </div>
+      </div>
+
+      <div className="border-t border-border/70">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-6 text-xs text-muted-foreground sm:flex-row">
+          <p>© {new Date().getFullYear()} LookupDB. Tous droits réservés.</p>
+          <p className="font-mono">Données fictives en démonstration · v1.0</p>
+        </div>
       </div>
     </footer>
   );
 }
+
