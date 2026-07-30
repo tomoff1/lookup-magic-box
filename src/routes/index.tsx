@@ -230,7 +230,7 @@ function LandingPage() {
                 alt="Sphère de recherche OSINT LookupDB"
                 width={320}
                 height={320}
-                className="pointer-events-none absolute -top-24 left-1/2 z-0 hidden w-56 -translate-x-1/2 animate-orb select-none opacity-70 lg:block"
+                className="pointer-events-none absolute -bottom-20 left-1/2 z-0 hidden w-64 -translate-x-1/2 animate-orb select-none opacity-50 lg:block"
                 draggable={false}
               />
               <div className="relative z-10">
