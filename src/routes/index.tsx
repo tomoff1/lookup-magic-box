@@ -17,6 +17,7 @@ import {
 import orb from "@/assets/orb.png";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
+import { ConsoleDemo } from "@/components/site/ConsoleDemo";
 import { SEARCH_TYPES } from "@/lib/search-types";
 
 export const Route = createFileRoute("/")({
