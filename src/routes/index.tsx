@@ -436,7 +436,63 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* USE CASES */}
+      <section className="border-t border-border/60 py-20">
+        <div className="mx-auto max-w-6xl px-5">
+          <div className="mb-10 max-w-2xl">
+            <div className="section-label">Cas d'usage</div>
+            <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Ce que vous en faites concrètement</h2>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {USE_CASES.map((u) => (
+              <div key={u.title} className="panel lift hairline-top relative p-6">
+                <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary-glow">
+                  {u.tag}
+                </span>
+                <h3 className="mt-2 text-lg font-semibold">{u.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{u.body}</p>
+                <ul className="mt-4 space-y-1.5">
+                  {u.bullets.map((b) => (
+                    <li key={b} className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+                      <CheckCircle2 className="size-3.5 shrink-0 text-success" /> {b}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* COMPARISON */}
+      <section className="border-t border-border/60 bg-surface/30 py-20">
+        <div className="mx-auto max-w-5xl px-5">
+          <div className="mb-10 max-w-2xl">
+            <div className="section-label">Comparatif</div>
+            <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Une console plutôt que dix onglets</h2>
+          </div>
+          <div className="panel overflow-hidden p-0">
+            <div className="grid grid-cols-[1.4fr_1fr_1fr] border-b border-border/60 bg-surface/50 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:px-6">
+              <span>Critère</span>
+              <span className="text-primary-glow">LookupDB</span>
+              <span>Outils isolés</span>
+            </div>
+            {COMPARISON.map((c) => (
+              <div
+                key={c.feature}
+                className="grid grid-cols-[1.4fr_1fr_1fr] items-start gap-2 border-b border-border/40 px-4 py-3.5 text-xs last:border-0 sm:px-6 sm:text-sm"
+              >
+                <span className="text-muted-foreground">{c.feature}</span>
+                <span className="font-medium text-foreground">{c.us}</span>
+                <span className="text-muted-foreground/70">{c.them}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* COMPLIANCE */}
+
       <section className="border-y border-border/60 bg-surface/30 py-20">
         <div className="mx-auto max-w-6xl px-5">
           <div className="mb-10 max-w-2xl">
