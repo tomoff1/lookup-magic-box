@@ -458,7 +458,45 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* SECURITY */}
+      <section className="py-20">
+        <div className="mx-auto max-w-6xl px-5">
+          <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+            <div>
+              <div className="section-label">Sécurité</div>
+              <h2 className="mt-2 text-3xl font-bold sm:text-4xl">
+                Vos clés, vos données, sous contrôle
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                L'architecture sépare strictement le navigateur du moteur : aucune clé API, aucun
+                secret et aucune requête d'un autre compte n'est accessible côté client.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {["RLS", "Clés chiffrées", "TLS 1.3", "Audit log", "2FA-ready"].map((b) => (
+                  <span
+                    key={b}
+                    className="rounded-md border border-border bg-surface/70 px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+                  >
+                    {b}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {SECURITY.map((s) => (
+                <div key={s.title} className="panel lift p-5">
+                  <ShieldCheck className="mb-3 size-5 text-primary-glow" />
+                  <h3 className="text-sm font-semibold">{s.title}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{s.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* FAQ */}
+
       <section className="py-20">
         <div className="mx-auto max-w-4xl px-5">
           <div className="mb-10">
