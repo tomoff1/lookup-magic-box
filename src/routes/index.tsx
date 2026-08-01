@@ -361,7 +361,59 @@ function LandingPage() {
       </section>
 
 
+      {/* CONNECTORS */}
+      <section className="border-t border-border/60 py-20">
+        <div className="mx-auto max-w-6xl px-5">
+          <div className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
+            <div>
+              <div className="section-label">Connecteurs</div>
+              <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Branchez vos propres API</h2>
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                Vous avez un lien et une clé ? Collez-les dans l'espace admin, choisissez la
+                catégorie et l'emplacement de la clé (paramètre, en-tête ou Bearer), testez en un
+                clic. La source devient interrogeable immédiatement depuis la console.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {CONNECTORS.map((c) => (
+                  <span
+                    key={c}
+                    className="rounded-full border border-border bg-surface/70 px-3 py-1 text-xs text-muted-foreground"
+                  >
+                    {c}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="panel hairline-top overflow-hidden p-0">
+              <div className="flex items-center gap-2 border-b border-border/60 px-4 py-2.5">
+                <span className="size-2.5 rounded-full bg-destructive/70" />
+                <span className="size-2.5 rounded-full bg-warning/70" />
+                <span className="size-2.5 rounded-full bg-success/70" />
+                <span className="ml-2 font-mono text-[11px] text-muted-foreground">
+                  connector.config
+                </span>
+              </div>
+              <pre className="overflow-x-auto px-4 py-4 font-mono text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
+{`{
+  "name": "Ma source ULP",
+  "category": "ulp",
+  "method": "GET",
+  "url": "https://api.exemple.io/search?q={query}",
+  "key_location": "header",
+  "key_param": "X-API-Key",
+  "results_path": "data.results"
+}`}
+              </pre>
+              <div className="border-t border-border/60 px-4 py-3 font-mono text-[11px] text-success">
+                ✓ test réussi — 34 enregistrements en 412 ms
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* FEATURES */}
+
       <section className="py-20">
         <div className="mx-auto max-w-6xl px-5">
           <div className="mb-10 max-w-2xl">
