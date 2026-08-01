@@ -166,6 +166,63 @@ const TESTIMONIALS = [
   },
 ];
 
+const USE_CASES = [
+  {
+    tag: "Enquête",
+    title: "Retrouver une personne",
+    body: "Croisez état civil, téléphonie, adresses et alias en une requête. Le dossier remonte les liens entre identités.",
+    bullets: ["Identité + téléphone + adresse", "Alias & pseudos corrélés", "Historique daté"],
+  },
+  {
+    tag: "Cyber",
+    title: "Évaluer une exposition",
+    body: "Vérifiez la présence d'un email ou d'un domaine dans les fuites ULP et combolists indexées.",
+    bullets: ["Fuites ULP & combolists", "Score de fraîcheur", "Export JSON"],
+  },
+  {
+    tag: "Fraude",
+    title: "Vérifier un contact",
+    body: "Confirmez la cohérence entre un numéro, un email, une IP et un compte avant d'engager une relation.",
+    bullets: ["Réputation IP", "Opérateur & portabilité", "Faisceau d'indices"],
+  },
+  {
+    tag: "Conformité",
+    title: "Documenter un dossier",
+    body: "Chaque requête est journalisée, attribuée et exportable pour constituer une piste d'audit défendable.",
+    bullets: ["Journal d'audit", "Attribution nominative", "Rapport exportable"],
+  },
+];
+
+const COMPARISON = [
+  { feature: "Sources interrogées en une requête", us: "9 vecteurs, N connecteurs", them: "1 outil = 1 source" },
+  { feature: "Vos propres clés API", us: "Branchées en 2 minutes", them: "Développement requis" },
+  { feature: "Dossier consolidé & dédupliqué", us: "Automatique", them: "Copier-coller manuel" },
+  { feature: "Score de confiance", us: "Par enregistrement", them: "Absent" },
+  { feature: "Journal d'audit", us: "Intégré", them: "À reconstituer" },
+  { feature: "Coût", us: "1 crédit / requête", them: "Abonnements cumulés" },
+];
+
+const SECURITY = [
+  { title: "Clés côté serveur", body: "Vos clés API sont stockées chiffrées et ne transitent jamais par le navigateur." },
+  { title: "Isolation par compte", body: "RLS stricte : chaque utilisateur ne voit que ses propres requêtes et son historique." },
+  { title: "Quotas & anti-abus", body: "Crédits, limitation de débit et suspension immédiate en cas d'usage anormal." },
+  { title: "Journalisation intégrale", body: "Type de requête, horodatage, volume de résultats et coût, conservés pour audit." },
+];
+
+const CONNECTORS = [
+  "Registres publics",
+  "Annuaires télécoms",
+  "Bases ULP",
+  "Combolists",
+  "Réputation IP",
+  "Discord API",
+  "Réseaux sociaux",
+  "Immatriculations",
+  "Géocodage",
+  "Vos API privées",
+];
+
+
 function LandingPage() {
   return (
     <div className="relative min-h-screen">
