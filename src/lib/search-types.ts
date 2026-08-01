@@ -25,11 +25,4 @@ export type SearchTypeId =
   | "adresse";
 
 export interface SearchTypeDef {
-  id: SearchTypeId;
-  label: string;
-  placeholder: string;
-  hint: string;
-  icon: LucideIcon;
-}
-
-export const SEARCH_TYPES: SearchTypeDef
+  id: Sear
