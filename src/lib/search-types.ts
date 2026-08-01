@@ -3,6 +3,7 @@ import {
   Car,
   Fingerprint,
   Globe,
+  Globe2,
   IdCard,
   KeyRound,
   MessageSquare,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 
 export type SearchTypeId =
+  | "all"
   | "identite"
   | "telephone"
   | "email"
@@ -31,6 +33,7 @@ export interface SearchTypeDef {
 }
 
 export const SEARCH_TYPES: SearchTypeDef[] = [
+  { id: "all", label: "Recherche ALL", placeholder: "nom, email, IP, pseudo…", hint: "Toutes les bases en même temps", icon: Globe2 },
   { id: "identite", label: "Identité", placeholder: "Jean Dupont", hint: "Nom + prénom", icon: User },
   { id: "telephone", label: "Téléphone", placeholder: "+33 6 12 34 56 78", hint: "Fixe ou mobile", icon: Phone },
   { id: "email", label: "Email", placeholder: "cible@exemple.com", hint: "Adresse email", icon: AtSign },

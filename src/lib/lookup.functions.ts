@@ -10,6 +10,7 @@ export const runLookup = createServerFn({ method: "POST" })
     z
       .object({
         type: z.enum([
+          "all",
           "identite",
           "telephone",
           "email",
@@ -20,6 +21,7 @@ export const runLookup = createServerFn({ method: "POST" })
           "plaque",
           "adresse",
         ]),
+
         query: z.string().trim().min(2, "Requête trop courte").max(200, "Requête trop longue"),
       })
       .parse(input),
@@ -45,11 +47,12 @@ export const runLookup = createServerFn({ method: "POST" })
 
     // Connecteurs API réels configurés par l'admin (clés jamais exposées au client).
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: connectors } = await supabaseAdmin
-      .from("api_connectors")
-      .select("*")
-      .eq("active", true)
-      .in("category", [data.type, "all"]);
+    const connectorsQuery = supabaseAdmin.from("api_connectors").select("*").eq("active", true);
+    const { data: connectors } =
+      data.type === "all"
+        ? await connectorsQuery
+        : await connectorsQuery.in("category", [data.type, "all"]);
+
 
     const { callConnector } = await import("./connector-runtime");
     const liveResults = await Promise.all(
@@ -64,10 +67,14 @@ export const runLookup = createServerFn({ method: "POST" })
     );
     const liveRecords = liveResults.flat();
 
-    const dossier = buildDossier(data.type as SearchTypeId, data.query, sources ?? []);
+    const dossier =
+      data.type === "all"
+        ? { query: data.query, type: data.type, records: [], scannedSources: (sources ?? []).length }
+        : buildDossier(data.type as SearchTypeId, data.query, sources ?? []);
     if (liveRecords.length) {
       dossier.records = [...liveRecords, ...dossier.records];
     }
+
 
 
     const { error: creditError } = await supabase
