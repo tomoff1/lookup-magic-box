@@ -10,6 +10,7 @@ export const runLookup = createServerFn({ method: "POST" })
     z
       .object({
         type: z.enum([
+          "all",
           "identite",
           "telephone",
           "email",
@@ -20,6 +21,7 @@ export const runLookup = createServerFn({ method: "POST" })
           "plaque",
           "adresse",
         ]),
+
         query: z.string().trim().min(2, "Requête trop courte").max(200, "Requête trop longue"),
       })
       .parse(input),
