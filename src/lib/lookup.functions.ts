@@ -67,10 +67,14 @@ export const runLookup = createServerFn({ method: "POST" })
     );
     const liveRecords = liveResults.flat();
 
-    const dossier = buildDossier(data.type as SearchTypeId, data.query, sources ?? []);
+    const dossier =
+      data.type === "all"
+        ? { query: data.query, type: data.type, records: [], scannedSources: (sources ?? []).length }
+        : buildDossier(data.type as SearchTypeId, data.query, sources ?? []);
     if (liveRecords.length) {
       dossier.records = [...liveRecords, ...dossier.records];
     }
+
 
 
     const { error: creditError } = await supabase
