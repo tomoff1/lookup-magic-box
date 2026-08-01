@@ -166,6 +166,63 @@ const TESTIMONIALS = [
   },
 ];
 
+const USE_CASES = [
+  {
+    tag: "Enquête",
+    title: "Retrouver une personne",
+    body: "Croisez état civil, téléphonie, adresses et alias en une requête. Le dossier remonte les liens entre identités.",
+    bullets: ["Identité + téléphone + adresse", "Alias & pseudos corrélés", "Historique daté"],
+  },
+  {
+    tag: "Cyber",
+    title: "Évaluer une exposition",
+    body: "Vérifiez la présence d'un email ou d'un domaine dans les fuites ULP et combolists indexées.",
+    bullets: ["Fuites ULP & combolists", "Score de fraîcheur", "Export JSON"],
+  },
+  {
+    tag: "Fraude",
+    title: "Vérifier un contact",
+    body: "Confirmez la cohérence entre un numéro, un email, une IP et un compte avant d'engager une relation.",
+    bullets: ["Réputation IP", "Opérateur & portabilité", "Faisceau d'indices"],
+  },
+  {
+    tag: "Conformité",
+    title: "Documenter un dossier",
+    body: "Chaque requête est journalisée, attribuée et exportable pour constituer une piste d'audit défendable.",
+    bullets: ["Journal d'audit", "Attribution nominative", "Rapport exportable"],
+  },
+];
+
+const COMPARISON = [
+  { feature: "Sources interrogées en une requête", us: "9 vecteurs, N connecteurs", them: "1 outil = 1 source" },
+  { feature: "Vos propres clés API", us: "Branchées en 2 minutes", them: "Développement requis" },
+  { feature: "Dossier consolidé & dédupliqué", us: "Automatique", them: "Copier-coller manuel" },
+  { feature: "Score de confiance", us: "Par enregistrement", them: "Absent" },
+  { feature: "Journal d'audit", us: "Intégré", them: "À reconstituer" },
+  { feature: "Coût", us: "1 crédit / requête", them: "Abonnements cumulés" },
+];
+
+const SECURITY = [
+  { title: "Clés côté serveur", body: "Vos clés API sont stockées chiffrées et ne transitent jamais par le navigateur." },
+  { title: "Isolation par compte", body: "RLS stricte : chaque utilisateur ne voit que ses propres requêtes et son historique." },
+  { title: "Quotas & anti-abus", body: "Crédits, limitation de débit et suspension immédiate en cas d'usage anormal." },
+  { title: "Journalisation intégrale", body: "Type de requête, horodatage, volume de résultats et coût, conservés pour audit." },
+];
+
+const CONNECTORS = [
+  "Registres publics",
+  "Annuaires télécoms",
+  "Bases ULP",
+  "Combolists",
+  "Réputation IP",
+  "Discord API",
+  "Réseaux sociaux",
+  "Immatriculations",
+  "Géocodage",
+  "Vos API privées",
+];
+
+
 function LandingPage() {
   return (
     <div className="relative min-h-screen">
@@ -304,7 +361,59 @@ function LandingPage() {
       </section>
 
 
+      {/* CONNECTORS */}
+      <section className="border-t border-border/60 py-20">
+        <div className="mx-auto max-w-6xl px-5">
+          <div className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
+            <div>
+              <div className="section-label">Connecteurs</div>
+              <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Branchez vos propres API</h2>
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                Vous avez un lien et une clé ? Collez-les dans l'espace admin, choisissez la
+                catégorie et l'emplacement de la clé (paramètre, en-tête ou Bearer), testez en un
+                clic. La source devient interrogeable immédiatement depuis la console.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {CONNECTORS.map((c) => (
+                  <span
+                    key={c}
+                    className="rounded-full border border-border bg-surface/70 px-3 py-1 text-xs text-muted-foreground"
+                  >
+                    {c}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="panel hairline-top overflow-hidden p-0">
+              <div className="flex items-center gap-2 border-b border-border/60 px-4 py-2.5">
+                <span className="size-2.5 rounded-full bg-destructive/70" />
+                <span className="size-2.5 rounded-full bg-warning/70" />
+                <span className="size-2.5 rounded-full bg-success/70" />
+                <span className="ml-2 font-mono text-[11px] text-muted-foreground">
+                  connector.config
+                </span>
+              </div>
+              <pre className="overflow-x-auto px-4 py-4 font-mono text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
+{`{
+  "name": "Ma source ULP",
+  "category": "ulp",
+  "method": "GET",
+  "url": "https://api.exemple.io/search?q={query}",
+  "key_location": "header",
+  "key_param": "X-API-Key",
+  "results_path": "data.results"
+}`}
+              </pre>
+              <div className="border-t border-border/60 px-4 py-3 font-mono text-[11px] text-success">
+                ✓ test réussi — 34 enregistrements en 412 ms
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* FEATURES */}
+
       <section className="py-20">
         <div className="mx-auto max-w-6xl px-5">
           <div className="mb-10 max-w-2xl">
@@ -379,7 +488,63 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* USE CASES */}
+      <section className="border-t border-border/60 py-20">
+        <div className="mx-auto max-w-6xl px-5">
+          <div className="mb-10 max-w-2xl">
+            <div className="section-label">Cas d'usage</div>
+            <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Ce que vous en faites concrètement</h2>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {USE_CASES.map((u) => (
+              <div key={u.title} className="panel lift hairline-top relative p-6">
+                <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary-glow">
+                  {u.tag}
+                </span>
+                <h3 className="mt-2 text-lg font-semibold">{u.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{u.body}</p>
+                <ul className="mt-4 space-y-1.5">
+                  {u.bullets.map((b) => (
+                    <li key={b} className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+                      <CheckCircle2 className="size-3.5 shrink-0 text-success" /> {b}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* COMPARISON */}
+      <section className="border-t border-border/60 bg-surface/30 py-20">
+        <div className="mx-auto max-w-5xl px-5">
+          <div className="mb-10 max-w-2xl">
+            <div className="section-label">Comparatif</div>
+            <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Une console plutôt que dix onglets</h2>
+          </div>
+          <div className="panel overflow-hidden p-0">
+            <div className="grid grid-cols-[1.4fr_1fr_1fr] border-b border-border/60 bg-surface/50 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:px-6">
+              <span>Critère</span>
+              <span className="text-primary-glow">LookupDB</span>
+              <span>Outils isolés</span>
+            </div>
+            {COMPARISON.map((c) => (
+              <div
+                key={c.feature}
+                className="grid grid-cols-[1.4fr_1fr_1fr] items-start gap-2 border-b border-border/40 px-4 py-3.5 text-xs last:border-0 sm:px-6 sm:text-sm"
+              >
+                <span className="text-muted-foreground">{c.feature}</span>
+                <span className="font-medium text-foreground">{c.us}</span>
+                <span className="text-muted-foreground/70">{c.them}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* COMPLIANCE */}
+
       <section className="border-y border-border/60 bg-surface/30 py-20">
         <div className="mx-auto max-w-6xl px-5">
           <div className="mb-10 max-w-2xl">
@@ -401,7 +566,45 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* SECURITY */}
+      <section className="py-20">
+        <div className="mx-auto max-w-6xl px-5">
+          <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+            <div>
+              <div className="section-label">Sécurité</div>
+              <h2 className="mt-2 text-3xl font-bold sm:text-4xl">
+                Vos clés, vos données, sous contrôle
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                L'architecture sépare strictement le navigateur du moteur : aucune clé API, aucun
+                secret et aucune requête d'un autre compte n'est accessible côté client.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {["RLS", "Clés chiffrées", "TLS 1.3", "Audit log", "2FA-ready"].map((b) => (
+                  <span
+                    key={b}
+                    className="rounded-md border border-border bg-surface/70 px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+                  >
+                    {b}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {SECURITY.map((s) => (
+                <div key={s.title} className="panel lift p-5">
+                  <ShieldCheck className="mb-3 size-5 text-primary-glow" />
+                  <h3 className="text-sm font-semibold">{s.title}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{s.body}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* FAQ */}
+
       <section className="py-20">
         <div className="mx-auto max-w-4xl px-5">
           <div className="mb-10">
