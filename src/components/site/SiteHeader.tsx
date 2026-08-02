@@ -4,6 +4,7 @@ import { Eye, LogOut, Menu } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
+import { OnlineDot, useOnlineCount } from "@/hooks/useOnlineCount";
 
 export function Brand({ className }: { className?: string }) {
   return (
