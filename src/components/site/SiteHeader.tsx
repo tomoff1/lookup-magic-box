@@ -41,12 +41,17 @@ export function SiteHeader() {
 
   const nav = (
     <>
+      <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/60 px-3 py-1 text-xs font-medium text-muted-foreground">
+        <OnlineDot count={online} />
+        <span className="font-mono text-foreground">{online || 1}</span> en ligne
+      </span>
       <Link
         to="/tarifs"
         className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         Tarifs
       </Link>
+
       <Link
         to="/sources"
         className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
