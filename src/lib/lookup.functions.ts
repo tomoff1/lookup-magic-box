@@ -1,8 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { SearchTypeId } from "./search-types";
-import { buildDossier } from "./lookup-engine";
 
 export const runLookup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
