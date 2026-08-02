@@ -22,6 +22,7 @@ export function Brand({ className }: { className?: string }) {
 export function SiteHeader() {
   const [email, setEmail] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const online = useOnlineCount();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
