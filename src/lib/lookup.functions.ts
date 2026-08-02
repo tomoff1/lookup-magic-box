@@ -48,7 +48,7 @@ export const runLookup = createServerFn({ method: "POST" })
     const connectorsQuery = supabaseAdmin.from("api_connectors").select("*").eq("active", true);
     const { data: connectors } =
       data.type === "all"
-        ? await connectorsQuery
+        ? await connectorsQuery.eq("category", "all")
         : await connectorsQuery.in("category", [data.type, "all"]);
 
 
