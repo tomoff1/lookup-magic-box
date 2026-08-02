@@ -180,7 +180,7 @@ function SearchConsole() {
                 </div>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2">
-                  {mutation.data.records.map((r, i) => (
+                  {mutation.data.records.map((r: { source: string; category: string; confidence: number; fields: Record<string, string> }, i: number) => (
                     <article key={i} className="panel p-5">
                       <div className="mb-4 flex items-center justify-between gap-3">
                         <div>
