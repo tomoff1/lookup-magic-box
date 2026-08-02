@@ -4,6 +4,7 @@ import { Eye, LogOut, Menu } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
+import { OnlineDot, useOnlineCount } from "@/hooks/useOnlineCount";
 
 export function Brand({ className }: { className?: string }) {
   return (
@@ -21,6 +22,7 @@ export function Brand({ className }: { className?: string }) {
 export function SiteHeader() {
   const [email, setEmail] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const online = useOnlineCount();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -41,12 +43,17 @@ export function SiteHeader() {
 
   const nav = (
     <>
+      <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/60 px-3 py-1 text-xs font-medium text-muted-foreground">
+        <OnlineDot count={online} />
+        <span className="font-mono text-foreground">{online || 1}</span> en ligne
+      </span>
       <Link
         to="/tarifs"
         className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         Tarifs
       </Link>
+
       <Link
         to="/sources"
         className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"

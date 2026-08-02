@@ -1,8 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { SearchTypeId } from "./search-types";
-import { buildDossier } from "./lookup-engine";
 
 export const runLookup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -67,13 +65,13 @@ export const runLookup = createServerFn({ method: "POST" })
     );
     const liveRecords = liveResults.flat();
 
-    const dossier =
-      data.type === "all"
-        ? { query: data.query, type: data.type, records: [], scannedSources: (sources ?? []).length }
-        : buildDossier(data.type as SearchTypeId, data.query, sources ?? []);
-    if (liveRecords.length) {
-      dossier.records = [...liveRecords, ...dossier.records];
-    }
+    const dossier = {
+      query: data.query,
+      type: data.type,
+      records: liveRecords,
+      scannedSources: (connectors ?? []).length,
+    };
+
 
 
 

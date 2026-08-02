@@ -34,10 +34,18 @@ const PLANS = [
     highlight: false,
   },
   {
-    name: "Analyste",
-    price: "29 €",
+    name: "Starter",
+    price: "2,99 €",
     period: "/ mois",
-    credits: "1 500 crédits / mois",
+    credits: "100 crédits / mois",
+    features: ["Toutes les sources actives", "Historique 30 jours", "Export JSON"],
+    highlight: false,
+  },
+  {
+    name: "Pro",
+    price: "7,99 €",
+    period: "/ mois",
+    credits: "400 crédits / mois",
     features: [
       "Toutes les sources actives",
       "Historique illimité",
@@ -47,8 +55,21 @@ const PLANS = [
     highlight: true,
   },
   {
+    name: "Analyste",
+    price: "19,99 €",
+    period: "/ mois",
+    credits: "1 500 crédits / mois",
+    features: [
+      "Toutes les sources actives",
+      "Recherches en lot",
+      "Export JSON & CSV",
+      "Support prioritaire",
+    ],
+    highlight: false,
+  },
+  {
     name: "Agence",
-    price: "129 €",
+    price: "49 €",
     period: "/ mois",
     credits: "10 000 crédits / mois",
     features: [
@@ -60,6 +81,7 @@ const PLANS = [
     highlight: false,
   },
 ];
+
 
 function PricingPage() {
   return (
@@ -79,7 +101,7 @@ function PricingPage() {
             </p>
           </div>
 
-          <div className="mt-14 grid gap-4 lg:grid-cols-3">
+          <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {PLANS.map((p) => (
               <div
                 key={p.name}
