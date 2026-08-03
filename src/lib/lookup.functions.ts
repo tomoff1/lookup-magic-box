@@ -19,7 +19,6 @@ export const runLookup = createServerFn({ method: "POST" })
           "plaque",
           "adresse",
         ]),
-
         query: z.string().trim().min(2, "Requête trop courte").max(200, "Requête trop longue"),
       })
       .parse(input),
@@ -38,43 +37,54 @@ export const runLookup = createServerFn({ method: "POST" })
     if (profile.banned) throw new Error("Votre compte est suspendu.");
     if (profile.credits < 1) throw new Error("Crédits épuisés. Rechargez votre compte.");
 
-
-    // Connecteurs API réels configurés par l'admin (clés jamais exposées au client).
+    // Connecteurs API réels configurés par l'admin.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const connectorsQuery = supabaseAdmin.from("api_connectors").select("*").eq("active", true);
-    const { data: connectors } =
-    const connectors = data.type === "all"
-      ? (await connectorsQuery).data
-      : (await connectorsQuery.in("category", [data.type, "all"])).data;
+    
+    const queryBuilder = supabaseAdmin.from("api_connectors").select("*").eq("active", true);
+    const { data: connectors, error: connectorsError } = 
+      data.type === "all"
+        ? await queryBuilder
+        : await queryBuilder.in("category", [data.type, "all"]);
 
+    if (connectorsError) throw new Error("Erreur lors de la récupération des connecteurs.");
+    if (!connectors || connectors.length === 0) {
+      throw new Error(`Aucun connecteur API configuré pour le type: ${data.type}`);
+    }
 
     const { callConnector } = await import("./connector-runtime");
+    const connectorStats: Record<string, string> = {};
+    
     const liveResults = await Promise.all(
-      (connectors ?? []).map(async (c) => {
-        const res = await callConnector(c as never, data.query);
+      connectors.map(async (c) => {
+        const res = await callConnector(c as any, data.query);
+        connectorStats[c.name] = res.status;
+        
+        // Update last status in DB
         await supabaseAdmin
           .from("api_connectors")
           .update({ last_status: res.status, last_called_at: new Date().toISOString() })
           .eq("id", c.id);
+          
         return res.records;
       }),
     );
+    
     const liveRecords = liveResults.flat();
 
     const dossier = {
       query: data.query,
       type: data.type,
       records: liveRecords,
-      scannedSources: (connectors ?? []).length,
+      scannedSources: connectors.length,
+      connectorStats,
     };
 
-
-
-
+    // Charge le crédit seulement si on a pu interroger des sources.
     const { error: creditError } = await supabase
       .from("profiles")
       .update({ credits: profile.credits - 1 })
       .eq("id", userId);
+      
     if (creditError) throw new Error(creditError.message);
 
     await supabase.from("search_logs").insert({
