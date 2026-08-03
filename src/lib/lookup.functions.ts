@@ -43,21 +43,18 @@ export const runLookup = createServerFn({ method: "POST" })
     const queryBuilder = supabaseAdmin.from("api_connectors").select("*").eq("active", true);
     const { data: connectors, error: connectorsError } = 
       data.type === "all"
-        ? await queryBuilder
+        ? await queryBuilder.eq("category", "all")
         : await queryBuilder.in("category", [data.type, "all"]);
 
     if (connectorsError) throw new Error("Erreur lors de la récupération des connecteurs.");
     if (!connectors || connectors.length === 0) {
-      throw new Error(`Aucun connecteur API configuré pour le type: ${data.type}`);
+      throw new Error("Aucune API active pour ce type de recherche. Aucun crédit n’a été utilisé.");
     }
 
     const { callConnector } = await import("./connector-runtime");
-    const connectorStats: Record<string, string> = {};
-    
     const liveResults = await Promise.all(
       connectors.map(async (c) => {
-        const res = await callConnector(c as any, data.query);
-        connectorStats[c.name] = res.status;
+        const res = await callConnector(c as never, data.query);
         
         // Update last status in DB
         await supabaseAdmin
@@ -65,18 +62,29 @@ export const runLookup = createServerFn({ method: "POST" })
           .update({ last_status: res.status, last_called_at: new Date().toISOString() })
           .eq("id", c.id);
           
-        return res.records;
+        return { name: c.name, records: res.records, ok: res.ok, status: res.status, latencyMs: res.latencyMs };
       }),
     );
-    
-    const liveRecords = liveResults.flat();
+    const operationalSources = liveResults.filter((result) => result.ok);
+    if (operationalSources.length === 0) {
+      const details = liveResults.map((result) => `${result.name}: ${result.status}`).join(" · ");
+      throw new Error(`Les API sont indisponibles. Aucun crédit n’a été utilisé. ${details}`);
+    }
+    const seen = new Set<string>();
+    const liveRecords = operationalSources.flatMap((result) => result.records).filter((record) => {
+      const fingerprint = JSON.stringify([record.source, record.fields]);
+      if (seen.has(fingerprint)) return false;
+      seen.add(fingerprint);
+      return true;
+    });
 
     const dossier = {
       query: data.query,
       type: data.type,
       records: liveRecords,
-      scannedSources: connectors.length,
-      connectorStats,
+      scannedSources: operationalSources.length,
+      totalSources: connectors.length,
+      sourceStatuses: liveResults.map(({ name, ok, status, latencyMs }) => ({ name, ok, status, latencyMs })),
     };
 
     // Charge le crédit seulement si on a pu interroger des sources.

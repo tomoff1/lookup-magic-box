@@ -22,7 +22,14 @@ export interface ConnectorRecord {
   source: string;
   category: string;
   fields: Record<string, string>;
-  confidence: number;
+}
+
+export interface ConnectorCallResult {
+  records: ConnectorRecord[];
+  status: string;
+  ok: boolean;
+  httpStatus: number | null;
+  latencyMs: number;
 }
 
 function interpolate(template: string, query: string, apiKey: string | null): string {
@@ -108,7 +115,6 @@ export function extractRecords(
       source: connector.name,
       category: connector.category,
       fields: trimmed,
-      confidence: 90,
     };
   });
 }
@@ -116,29 +122,42 @@ export function extractRecords(
 export async function callConnector(
   connector: ConnectorConfig,
   query: string,
-  timeoutMs = 12000,
-): Promise<{ records: ConnectorRecord[]; status: string }> {
+  timeoutMs = 20000,
+): Promise<ConnectorCallResult> {
   const { url, init } = buildRequest(connector, query);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const startedAt = Date.now();
   try {
     const res = await fetch(url, { ...init, signal: controller.signal });
     const text = await res.text();
     if (!res.ok) {
-      return { records: [], status: `HTTP ${res.status}: ${text.slice(0, 200)}` };
+      return { records: [], status: `HTTP ${res.status}: ${text.slice(0, 160)}`, ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
     }
     let payload: unknown;
     try {
       payload = JSON.parse(text);
     } catch {
-      return { records: [], status: "Réponse non-JSON" };
+      return { records: [], status: "Réponse non-JSON", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
+    }
+    if (payload && typeof payload === "object") {
+      const envelope = payload as Record<string, unknown>;
+      if (envelope.success === false || (envelope.error && !getPath(payload, connector.results_path))) {
+        const detail = typeof envelope.message === "string" ? envelope.message : typeof envelope.error === "string" ? envelope.error : "Erreur signalée par l’API";
+        return { records: [], status: detail.slice(0, 160), ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
+      }
     }
     const records = extractRecords(connector, payload);
-    return { records, status: `OK (${records.length})` };
+    const latencyMs = Date.now() - startedAt;
+    return { records, status: `OK · ${records.length} résultat${records.length > 1 ? "s" : ""} · ${latencyMs} ms`, ok: true, httpStatus: res.status, latencyMs };
   } catch (err) {
+    const timedOut = err instanceof Error && err.name === "AbortError";
     return {
       records: [],
-      status: err instanceof Error ? err.message.slice(0, 200) : "Erreur inconnue",
+      status: timedOut ? `Délai dépassé (${Math.round(timeoutMs / 1000)} s)` : err instanceof Error ? err.message.slice(0, 160) : "Erreur réseau inconnue",
+      ok: false,
+      httpStatus: null,
+      latencyMs: Date.now() - startedAt,
     };
   } finally {
     clearTimeout(timer);
