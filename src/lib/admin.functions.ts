@@ -12,21 +12,27 @@ export const getAdminOverview = createServerFn({ method: "GET" })
     });
     if (!isAdmin) throw new Error("Accès refusé.");
 
-    const [users, logs, sources] = await Promise.all([
+    const [users, logs, sources, currentAdmin] = await Promise.all([
       supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("search_logs").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("data_sources").select("*").order("category"),
+      supabase.from("profiles").select("display_name, email").eq("id", userId).maybeSingle(),
     ]);
 
     const allLogs = logs.data ?? [];
+    const allUsers = users.data ?? [];
     return {
-      users: users.data ?? [],
-      logs: allLogs,
+      currentAdmin: currentAdmin.data,
+      users: allUsers,
+      logs: allLogs.map((log) => {
+        const actor = allUsers.find((user) => user.id === log.user_id);
+        return { ...log, actorName: actor?.display_name ?? "Utilisateur", actorEmail: actor?.email ?? null };
+      }),
       sources: sources.data ?? [],
       stats: {
-        totalUsers: (users.data ?? []).length,
+        totalUsers: allUsers.length,
         totalSearches: allLogs.length,
-        banned: (users.data ?? []).filter((u) => u.banned).length,
+        banned: allUsers.filter((u) => u.banned).length,
         creditsSpent: allLogs.reduce((acc, l) => acc + (l.credits_used ?? 0), 0),
       },
     };
@@ -86,32 +92,11 @@ export const toggleSource = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-const connectorSchema = z.object({
-  id: z.string().uuid().optional(),
-  name: z.string().trim().min(2).max(80),
-  category: z.string().trim().min(2).max(40),
-  method: z.enum(["GET", "POST"]).default("GET"),
-  url_template: z.string().trim().url().max(1000),
-  api_key: z.string().trim().max(500).optional().nullable(),
-  key_location: z.enum(["query", "header", "bearer", "none"]).default("query"),
-  key_param: z.string().trim().max(60).default("key"),
-  body_template: z.string().trim().max(2000).optional().nullable(),
-  results_path: z.string().trim().max(120).optional().nullable(),
-  active: z.boolean().default(true),
-});
-
-async function assertAdmin(context: { supabase: any; userId: string }) {
-  const { data: isAdmin } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "admin",
-  });
-  if (!isAdmin) throw new Error("Accès refusé.");
-}
-
 export const listConnectors = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Accès refusé.");
     const { data } = await context.supabase
       .from("api_connectors")
       .select("*")
@@ -125,9 +110,10 @@ export const listConnectors = createServerFn({ method: "GET" })
 
 export const saveConnector = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => connectorSchema.parse(input))
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid().optional(), name: z.string().trim().min(2).max(80), category: z.string().trim().min(2).max(40), method: z.enum(["GET", "POST"]).default("GET"), url_template: z.string().trim().url().max(1000), api_key: z.string().trim().max(500).optional().nullable(), key_location: z.enum(["query", "header", "bearer", "none"]).default("query"), key_param: z.string().trim().max(60).default("key"), body_template: z.string().trim().max(2000).optional().nullable(), results_path: z.string().trim().max(120).optional().nullable(), active: z.boolean().default(true) }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Accès refusé.");
     const payload: Record<string, unknown> = { ...data };
     if (!data.api_key) delete payload.api_key;
     if (data.id) {
@@ -149,7 +135,8 @@ export const deleteConnector = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Accès refusé.");
     const { error } = await context.supabase.from("api_connectors").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -161,7 +148,8 @@ export const testConnector = createServerFn({ method: "POST" })
     z.object({ id: z.string().uuid(), query: z.string().trim().min(1).max(200) }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Accès refusé.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: connector } = await supabaseAdmin
       .from("api_connectors")
@@ -175,5 +163,5 @@ export const testConnector = createServerFn({ method: "POST" })
       .from("api_connectors")
       .update({ last_status: res.status, last_called_at: new Date().toISOString() })
       .eq("id", data.id);
-    return { status: res.status, sample: res.records.slice(0, 3) };
+    return { status: res.status, ok: res.ok, latencyMs: res.latencyMs, sample: res.records.slice(0, 3) };
   });

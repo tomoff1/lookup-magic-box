@@ -2,20 +2,22 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Activity, Ban, Coins, Database, Loader2, ShieldCheck, Users } from "lucide-react";
+import { Activity, Ban, Coins, Database, Loader2, ShieldCheck, Users, Search, Clock, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { ConnectorsPanel } from "@/components/admin/ConnectorsPanel";
 import { getAdminOverview, setUserBanned, setUserCredits, toggleSource } from "@/lib/admin.functions";
+import { formatDistanceToNow } from "date-fns";
+import { fr } from "date-fns/locale";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
-      { title: "Espace admin — LookupDB" },
+      { title: "Console d'administration — LookupDB" },
       { name: "description", content: "Gestion des utilisateurs, crédits, sources et journaux LookupDB." },
-      { property: "og:title", content: "Espace admin — LookupDB" },
+      { property: "og:title", content: "Console d'administration — LookupDB" },
       { property: "og:description", content: "Administration de la plateforme LookupDB." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -54,7 +56,7 @@ function AdminPage() {
       <div className="min-h-screen">
         <SiteHeader />
         <div className="flex items-center justify-center py-32 text-muted-foreground">
-          <Loader2 className="mr-2 animate-spin" /> Chargement…
+          <Loader2 className="mr-2 animate-spin" /> Chargement de la console…
         </div>
       </div>
     );
@@ -66,12 +68,12 @@ function AdminPage() {
         <SiteHeader />
         <div className="mx-auto max-w-md px-5 py-32 text-center">
           <ShieldCheck className="mx-auto mb-4 size-10 text-destructive" />
-          <h1 className="text-2xl font-bold">Accès refusé</h1>
+          <h1 className="text-2xl font-bold">Accès Restreint</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Cet espace est réservé aux administrateurs.
+            Privilèges insuffisants pour accéder à l'interface d'administration.
           </p>
           <Link to="/recherche" className="mt-6 inline-block">
-            <Button variant="surface">Retour à la recherche</Button>
+            <Button variant="surface">Retour au tableau de bord</Button>
           </Link>
         </div>
       </div>
@@ -81,44 +83,55 @@ function AdminPage() {
   const data = q.data!;
   const stats = [
     { icon: Users, label: "Utilisateurs", value: data.stats.totalUsers },
-    { icon: Activity, label: "Recherches", value: data.stats.totalSearches },
-    { icon: Coins, label: "Crédits consommés", value: data.stats.creditsSpent },
-    { icon: Ban, label: "Comptes suspendus", value: data.stats.banned },
+    { icon: Activity, label: "Requêtes", value: data.stats.totalSearches },
+    { icon: Coins, label: "Consommation", value: `${data.stats.creditsSpent} pts` },
+    { icon: Ban, label: "Suspensions", value: data.stats.banned },
   ];
 
   return (
     <div className="min-h-screen">
       <SiteHeader />
       <div className="relative">
-        <div className="pointer-events-none absolute inset-0 grid-backdrop" />
+        <div className="pointer-events-none absolute inset-0 grid-backdrop opacity-50" />
         <div className="relative mx-auto max-w-6xl px-5 py-10">
-          <h1 className="text-3xl font-bold tracking-tight">Espace administrateur</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Pilotage des comptes, crédits, sources et journaux d'activité.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-xs text-primary-glow"><ShieldCheck className="size-3.5" /> ADMINISTRATEUR</div>
+              <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">Console Admin</h1>
+            </div>
+            <div className="panel flex items-center gap-3 px-4 py-3">
+              <UserIcon className="size-5 text-primary-glow" />
+              <div><div className="text-sm font-semibold">{data.currentAdmin?.display_name ?? "Admin"}</div><div className="text-xs text-muted-foreground">{data.currentAdmin?.email}</div></div>
+            </div>
+            <p className="text-sm text-muted-foreground sm:text-base">
+              Supervision globale : comptes, connecteurs API et journaux de sécurité.
+            </p>
+          </div>
 
-          <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {stats.map((s) => {
               const Icon = s.icon;
               return (
-                <div key={s.label} className="panel p-5">
-                  <Icon className="mb-3 size-5 text-primary-glow" />
-                  <div className="text-2xl font-bold">{s.value}</div>
-                  <div className="mt-0.5 text-xs uppercase tracking-wider text-muted-foreground">
-                    {s.label}
+                <div key={s.label} className="panel flex flex-col justify-between border-border/50 bg-surface/40 p-5 backdrop-blur-sm transition-colors hover:bg-surface/60">
+                  <Icon className="mb-4 size-5 text-primary-glow" />
+                  <div>
+                    <div className="text-2xl font-bold tracking-tight">{s.value}</div>
+                    <div className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/80">
+                      {s.label}
+                    </div>
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <div className="mt-8 flex gap-2">
+          <div className="mt-10 flex gap-1.5 overflow-x-auto pb-2 scrollbar-none">
             {(
               [
                 ["users", "Utilisateurs"],
-                ["connectors", "Connecteurs API"],
-                ["sources", "Sources"],
-                ["logs", "Journaux"],
+                ["connectors", "Passerelles API"],
+                ["sources", "Bases de données"],
+                ["logs", "Journal d'activité"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -126,10 +139,10 @@ function AdminPage() {
                 type="button"
                 onClick={() => setTab(id)}
                 className={
-                  "rounded-lg border px-4 py-2 text-sm font-medium transition-all " +
+                  "whitespace-nowrap rounded-full border px-5 py-2 text-xs font-semibold uppercase tracking-wider transition-all " +
                   (tab === id
-                    ? "border-primary/60 bg-primary/15 text-foreground"
-                    : "border-border bg-surface/60 text-muted-foreground hover:text-foreground")
+                    ? "border-primary/50 bg-primary/10 text-primary-glow"
+                    : "border-border/50 bg-surface/50 text-muted-foreground hover:border-border hover:bg-surface hover:text-foreground")
                 }
               >
                 {label}
@@ -138,7 +151,7 @@ function AdminPage() {
           </div>
 
           {tab === "users" && (
-            <div className="panel mt-4 divide-y divide-border/60">
+            <div className="panel mt-4 overflow-hidden border-border/40 divide-y divide-border/40">
               {data.users.map((u) => (
                 <UserRow
                   key={u.id}
@@ -153,15 +166,17 @@ function AdminPage() {
           {tab === "connectors" && <ConnectorsPanel />}
 
           {tab === "sources" && (
-            <div className="panel mt-4 divide-y divide-border/60">
+            <div className="panel mt-4 overflow-hidden border-border/40 divide-y divide-border/40">
               {data.sources.map((s) => (
-                <div key={s.id} className="flex items-center justify-between gap-4 px-5 py-3.5">
-                  <div className="flex items-center gap-3">
-                    <Database className="size-4 text-muted-foreground" />
+                <div key={s.id} className="flex items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-surface/30">
+                  <div className="flex items-center gap-4">
+                    <div className="flex size-9 items-center justify-center rounded-lg border border-border/50 bg-surface/50">
+                      <Database className="size-4 text-muted-foreground" />
+                    </div>
                     <div>
-                      <div className="text-sm font-medium">{s.name}</div>
-                      <div className="font-mono text-xs text-muted-foreground">
-                        {s.category} · {Number(s.entries_count ?? 0).toLocaleString("fr-FR")} entrées
+                      <div className="text-sm font-bold tracking-tight">{s.name}</div>
+                      <div className="font-mono text-[10px] text-muted-foreground uppercase tracking-tight">
+                        {s.category} • {Number(s.entries_count ?? 0).toLocaleString("fr-FR")} entrées
                       </div>
                     </div>
                   </div>
@@ -175,19 +190,42 @@ function AdminPage() {
           )}
 
           {tab === "logs" && (
-            <div className="panel mt-4 divide-y divide-border/60">
-              {data.logs.map((l) => (
-                <div key={l.id} className="flex items-center justify-between gap-4 px-5 py-3 text-sm">
-                  <span className="font-mono">{l.query}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {l.search_type} · {l.result_count} rés. ·{" "}
-                    {new Date(l.created_at).toLocaleString("fr-FR")}
-                  </span>
-                </div>
-              ))}
+            <div className="panel mt-4 overflow-hidden border-border/40">
+              <div className="hidden grid-cols-6 border-b border-border/40 bg-surface/50 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground sm:grid">
+                <div className="col-span-2 flex items-center gap-2"><Search className="size-3" /> Requête</div>
+                <div>Type</div>
+                <div>Utilisateur</div>
+                <div>Résultats</div>
+                <div className="text-right flex items-center justify-end gap-2"><Clock className="size-3" /> Date</div>
+              </div>
+              <div className="divide-y divide-border/40">
+                {data.logs.map((l) => (
+                  <div key={l.id} className="flex flex-col gap-2 px-6 py-4 text-sm transition-colors hover:bg-surface/30 sm:grid sm:grid-cols-6 sm:items-center sm:gap-4">
+                    <div className="col-span-2 font-mono text-xs font-semibold text-primary-glow truncate">
+                      {l.query}
+                    </div>
+                    <div className="flex items-center sm:block">
+                      <span className="rounded bg-surface-lighter px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:bg-transparent sm:p-0">
+                        {l.search_type}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
+                      <UserIcon className="size-3 shrink-0" />
+                       <span>{l.actorName}</span>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {l.result_count} <span className="opacity-60">trouvés</span>
+                    </div>
+                    <div className="text-right text-[10px] text-muted-foreground/60 sm:text-xs">
+                      {formatDistanceToNow(new Date(l.created_at), { addSuffix: true, locale: fr })}
+                    </div>
+                  </div>
+                ))}
+              </div>
               {data.logs.length === 0 && (
-                <div className="p-8 text-center text-sm text-muted-foreground">
-                  Aucune recherche enregistrée.
+                <div className="p-12 text-center">
+                  <Activity className="mx-auto mb-3 size-8 text-muted-foreground/20" />
+                  <p className="text-sm text-muted-foreground">Aucun événement enregistré dans les journaux.</p>
                 </div>
               )}
             </div>
@@ -210,31 +248,45 @@ function UserRow({
   const [value, setValue] = useState(String(user.credits));
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-      <div className="min-w-0">
-        <div className="truncate text-sm font-medium">
-          {user.display_name ?? "—"}
-          {user.banned && (
-            <span className="ml-2 rounded-full bg-destructive/15 px-2 py-0.5 text-xs text-destructive">
-              suspendu
-            </span>
-          )}
+    <div className="flex flex-col gap-5 px-6 py-5 transition-colors hover:bg-surface/30 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className="flex min-w-0 items-center gap-4">
+        <div className={`flex size-10 shrink-0 items-center justify-center rounded-full border ${user.banned ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-border/50 bg-surface/50 text-muted-foreground'}`}>
+          <UserIcon className="size-5" />
         </div>
-        <div className="truncate font-mono text-xs text-muted-foreground">{user.email ?? user.id}</div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 truncate text-sm font-bold tracking-tight">
+            {user.display_name || (user.email ? user.email.split('@')[0] : "Anonyme")}
+            {user.banned && (
+              <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-destructive">
+                Suspendu
+              </span>
+            )}
+          </div>
+          <div className="truncate font-mono text-[10px] text-muted-foreground/70">{user.email ?? user.id}</div>
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        <Input
-          value={value}
-          onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
-          className="h-9 w-24 font-mono"
-          aria-label="Crédits"
-        />
-        <Button variant="surface" size="sm" onClick={() => onCredits(Number(value || 0))}>
-          Appliquer
-        </Button>
+      <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
+        <div className="flex flex-1 items-center gap-2 sm:flex-initial">
+          <Input
+            value={value}
+            onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
+            className="h-9 w-20 border-border/50 bg-surface/50 font-mono text-xs text-center"
+            aria-label="Crédits"
+          />
+          <Button 
+            variant="surface" 
+            size="sm" 
+            className="h-9 text-[10px] font-bold uppercase tracking-wider"
+            onClick={() => onCredits(Number(value || 0))}
+          >
+            Mettre à jour
+          </Button>
+        </div>
+        <div className="h-4 w-px bg-border/40 hidden sm:block" />
         <Button
           variant={user.banned ? "surface" : "destructive"}
           size="sm"
+          className="h-9 text-[10px] font-bold uppercase tracking-wider"
           onClick={() => onBan(!user.banned)}
         >
           {user.banned ? "Réactiver" : "Suspendre"}

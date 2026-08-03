@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Eye, LogOut, Menu } from "lucide-react";
+import { Eye, LogOut, Menu, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
@@ -21,15 +21,40 @@ export function Brand({ className }: { className?: string }) {
 
 export function SiteHeader() {
   const [email, setEmail] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [open, setOpen] = useState(false);
   const online = useOnlineCount();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? null));
+    async function checkUser() {
+      const { data } = await supabase.auth.getSession();
+      const user = data.session?.user;
+      setEmail(user?.email ?? null);
+      
+      if (user) {
+        const { data: adminCheck } = await supabase.rpc("has_role", {
+          _user_id: user.id,
+          _role: "admin",
+        });
+        setIsAdmin(!!adminCheck);
+      } else {
+        setIsAdmin(false);
+      }
+    }
+
+    checkUser();
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       setEmail(session?.user.email ?? null);
+      if (session?.user) {
+        supabase.rpc("has_role", {
+          _user_id: session.user.id,
+          _role: "admin",
+        }).then(({ data }) => setIsAdmin(!!data));
+      } else {
+        setIsAdmin(false);
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -68,8 +93,16 @@ export function SiteHeader() {
           >
             Recherche
           </Link>
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="flex items-center gap-1.5 text-sm font-semibold text-primary-glow transition-colors hover:opacity-80"
+            >
+              <Shield className="size-3.5" /> Administration
+            </Link>
+          )}
           <Button variant="surface" size="sm" onClick={signOut}>
-            <LogOut /> Quitter
+            <LogOut className="size-3.5 mr-1" /> Quitter
           </Button>
         </>
       ) : (
@@ -105,7 +138,7 @@ export function SiteHeader() {
         </Button>
       </div>
       {open && (
-        <nav className="flex flex-col items-start gap-4 border-t border-border/70 px-5 py-5 md:hidden">
+        <nav className="flex flex-col items-start gap-4 border-t border-border/70 px-5 py-5 md:hidden bg-background">
           {nav}
         </nav>
       )}
@@ -192,4 +225,3 @@ export function SiteFooter() {
     </footer>
   );
 }
-

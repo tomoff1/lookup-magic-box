@@ -19,7 +19,6 @@ export const runLookup = createServerFn({ method: "POST" })
           "plaque",
           "adresse",
         ]),
-
         query: z.string().trim().min(2, "Requête trop courte").max(200, "Requête trop longue"),
       })
       .parse(input),
@@ -38,47 +37,62 @@ export const runLookup = createServerFn({ method: "POST" })
     if (profile.banned) throw new Error("Votre compte est suspendu.");
     if (profile.credits < 1) throw new Error("Crédits épuisés. Rechargez votre compte.");
 
-    const { data: sources } = await supabase
-      .from("data_sources")
-      .select("name, category, entries_count")
-      .eq("active", true);
-
-    // Connecteurs API réels configurés par l'admin (clés jamais exposées au client).
+    // Connecteurs API réels configurés par l'admin.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const connectorsQuery = supabaseAdmin.from("api_connectors").select("*").eq("active", true);
-    const { data: connectors } =
+    
+    const queryBuilder = supabaseAdmin.from("api_connectors").select("*").eq("active", true);
+    const { data: connectors, error: connectorsError } = 
       data.type === "all"
-        ? await connectorsQuery.eq("category", "all")
-        : await connectorsQuery.in("category", [data.type, "all"]);
+        ? await queryBuilder.eq("category", "all")
+        : await queryBuilder.in("category", [data.type, "all"]);
 
+    if (connectorsError) throw new Error("Erreur lors de la récupération des connecteurs.");
+    if (!connectors || connectors.length === 0) {
+      throw new Error("Aucune API active pour ce type de recherche. Aucun crédit n’a été utilisé.");
+    }
 
     const { callConnector } = await import("./connector-runtime");
     const liveResults = await Promise.all(
-      (connectors ?? []).map(async (c) => {
+      connectors.map(async (c) => {
         const res = await callConnector(c as never, data.query);
+        
+        // Update last status in DB
         await supabaseAdmin
           .from("api_connectors")
           .update({ last_status: res.status, last_called_at: new Date().toISOString() })
           .eq("id", c.id);
-        return res.records;
+          
+        return { name: c.name, records: res.records, ok: res.ok, status: res.status, latencyMs: res.latencyMs };
       }),
     );
-    const liveRecords = liveResults.flat();
+    const operationalSources = liveResults.filter((result) => result.ok);
+    if (operationalSources.length === 0) {
+      const details = liveResults.map((result) => `${result.name}: ${result.status}`).join(" · ");
+      throw new Error(`Les API sont indisponibles. Aucun crédit n’a été utilisé. ${details}`);
+    }
+    const seen = new Set<string>();
+    const liveRecords = operationalSources.flatMap((result) => result.records).filter((record) => {
+      const fingerprint = JSON.stringify([record.source, record.fields]);
+      if (seen.has(fingerprint)) return false;
+      seen.add(fingerprint);
+      return true;
+    });
 
     const dossier = {
       query: data.query,
       type: data.type,
       records: liveRecords,
-      scannedSources: (connectors ?? []).length,
+      scannedSources: operationalSources.length,
+      totalSources: connectors.length,
+      sourceStatuses: liveResults.map(({ name, ok, status, latencyMs }) => ({ name, ok, status, latencyMs })),
     };
 
-
-
-
+    // Charge le crédit seulement si on a pu interroger des sources.
     const { error: creditError } = await supabase
       .from("profiles")
       .update({ credits: profile.credits - 1 })
       .eq("id", userId);
+      
     if (creditError) throw new Error(creditError.message);
 
     await supabase.from("search_logs").insert({
