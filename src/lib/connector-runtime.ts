@@ -108,7 +108,7 @@ export function extractRecords(
       source: connector.name,
       category: connector.category,
       fields: trimmed,
-      confidence: 100,
+      confidence: 90,
     };
   });
 }

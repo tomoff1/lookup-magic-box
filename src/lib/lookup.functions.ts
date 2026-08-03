@@ -38,18 +38,14 @@ export const runLookup = createServerFn({ method: "POST" })
     if (profile.banned) throw new Error("Votre compte est suspendu.");
     if (profile.credits < 1) throw new Error("Crédits épuisés. Rechargez votre compte.");
 
-    const { data: sources } = await supabase
-      .from("data_sources")
-      .select("name, category, entries_count")
-      .eq("active", true);
 
     // Connecteurs API réels configurés par l'admin (clés jamais exposées au client).
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const connectorsQuery = supabaseAdmin.from("api_connectors").select("*").eq("active", true);
     const { data: connectors } =
-      data.type === "all"
-        ? await connectorsQuery.eq("category", "all")
-        : await connectorsQuery.in("category", [data.type, "all"]);
+    const connectors = data.type === "all"
+      ? (await connectorsQuery).data
+      : (await connectorsQuery.in("category", [data.type, "all"])).data;
 
 
     const { callConnector } = await import("./connector-runtime");
