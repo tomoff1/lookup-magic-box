@@ -80,7 +80,7 @@ export function ConnectorsPanel() {
   const testMutation = useMutation({
     mutationFn: (id: string) => test({ data: { id, query: testQuery } }),
     onSuccess: (r) => {
-      setTestResult({ status: r.status, success: r.status.startsWith("OK") });
+      setTestResult({ status: r.status, success: r.ok });
       invalidate();
     },
     onError: (e: unknown) =>

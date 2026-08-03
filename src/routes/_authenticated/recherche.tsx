@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { AlertTriangle, Coins, Download, History, Loader2, Search, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Coins, Download, History, Loader2, Search, ShieldCheck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -166,7 +166,7 @@ function SearchConsole() {
                   {mutation.data.records.length} correspondance
                   {mutation.data.records.length > 1 ? "s" : ""}
                   <span className="ml-2 font-mono text-sm font-normal text-muted-foreground">
-                    {mutation.data.scannedSources} sources scannées
+                    {mutation.data.scannedSources}/{mutation.data.totalSources} API opérationnelles
                   </span>
                 </h2>
                 <Button variant="surface" size="sm" onClick={download}>
@@ -180,7 +180,7 @@ function SearchConsole() {
                 </div>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2">
-                  {mutation.data.records.map((r: { source: string; category: string; confidence: number; fields: Record<string, string> }, i: number) => (
+                  {mutation.data.records.map((r: { source: string; category: string; fields: Record<string, string> }, i: number) => (
                     <article key={i} className="panel p-5">
                       <div className="mb-4 flex items-center justify-between gap-3">
                         <div>
@@ -189,17 +189,8 @@ function SearchConsole() {
                             {r.category}
                           </div>
                         </div>
-                        <span
-                          className={
-                            "rounded-full px-2.5 py-1 font-mono text-xs " +
-                            (r.confidence > 85
-                              ? "bg-success/15 text-success"
-                              : r.confidence > 70
-                                ? "bg-warning/15 text-warning"
-                                : "bg-muted text-muted-foreground")
-                          }
-                        >
-                          {r.confidence}%
+                        <span className="rounded-full bg-success/15 px-2.5 py-1 font-mono text-xs text-success">
+                          donnée API
                         </span>
                       </div>
                       <dl className="space-y-2 text-sm">
@@ -214,6 +205,17 @@ function SearchConsole() {
                   ))}
                 </div>
               )}
+              <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                {mutation.data.sourceStatuses.map((source) => (
+                  <div key={source.name} className="flex items-start gap-2 rounded-lg border border-border bg-surface/50 px-3 py-2 text-xs">
+                    {source.ok ? <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" /> : <XCircle className="mt-0.5 size-3.5 shrink-0 text-destructive" />}
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{source.name}</div>
+                      <div className="break-words font-mono text-muted-foreground">{source.status}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </section>
           )}
 

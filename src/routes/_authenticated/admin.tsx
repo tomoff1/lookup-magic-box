@@ -94,10 +94,15 @@ function AdminPage() {
       <div className="relative">
         <div className="pointer-events-none absolute inset-0 grid-backdrop opacity-50" />
         <div className="relative mx-auto max-w-6xl px-5 py-10">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-              Console Système
-            </h1>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-xs text-primary-glow"><ShieldCheck className="size-3.5" /> ADMINISTRATEUR</div>
+              <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">Console Admin</h1>
+            </div>
+            <div className="panel flex items-center gap-3 px-4 py-3">
+              <UserIcon className="size-5 text-primary-glow" />
+              <div><div className="text-sm font-semibold">{data.currentAdmin?.display_name ?? "Admin"}</div><div className="text-xs text-muted-foreground">{data.currentAdmin?.email}</div></div>
+            </div>
             <p className="text-sm text-muted-foreground sm:text-base">
               Supervision globale : comptes, connecteurs API et journaux de sécurité.
             </p>
@@ -194,7 +199,7 @@ function AdminPage() {
                 <div className="text-right flex items-center justify-end gap-2"><Clock className="size-3" /> Date</div>
               </div>
               <div className="divide-y divide-border/40">
-                {data.logs.map((l: any) => (
+                {data.logs.map((l) => (
                   <div key={l.id} className="flex flex-col gap-2 px-6 py-4 text-sm transition-colors hover:bg-surface/30 sm:grid sm:grid-cols-6 sm:items-center sm:gap-4">
                     <div className="col-span-2 font-mono text-xs font-semibold text-primary-glow truncate">
                       {l.query}
@@ -206,7 +211,7 @@ function AdminPage() {
                     </div>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
                       <UserIcon className="size-3 shrink-0" />
-                      <span>{l.profile?.display_name || l.profile?.email?.split('@')[0] || "Anonyme"}</span>
+                       <span>{l.actorName}</span>
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {l.result_count} <span className="opacity-60">trouvés</span>
