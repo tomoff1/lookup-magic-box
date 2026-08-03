@@ -14,7 +14,7 @@ export const getAdminOverview = createServerFn({ method: "GET" })
 
     const [users, logs, sources] = await Promise.all([
       supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(200),
-      supabase.from("search_logs").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase.from("search_logs").select("*, profile:profiles(email, display_name)").order("created_at", { ascending: false }).limit(100),
       supabase.from("data_sources").select("*").order("category"),
     ]);
 
