@@ -41,9 +41,9 @@ export const runLookup = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     
     const queryBuilder = supabaseAdmin.from("api_connectors").select("*").eq("active", true);
-    const { data: connectors, error: connectorsError } = 
+    const { data: connectors, error: connectorsError } =
       data.type === "all"
-        ? await queryBuilder.eq("category", "all")
+        ? await queryBuilder
         : await queryBuilder.in("category", [data.type, "all"]);
 
     if (connectorsError) throw new Error("Erreur lors de la récupération des connecteurs.");
