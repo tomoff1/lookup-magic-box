@@ -122,7 +122,7 @@ export function extractRecords(
 export async function callConnector(
   connector: ConnectorConfig,
   query: string,
-  timeoutMs = 20000,
+  timeoutMs = 45000,
 ): Promise<ConnectorCallResult> {
   const { url, init } = buildRequest(connector, query);
   const controller = new AbortController();
