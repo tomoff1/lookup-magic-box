@@ -49,7 +49,8 @@ function SearchConsole() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["account"] }),
   });
 
-  const active = SEARCH_TYPES.find((t) => t.id === type) ?? SEARCH_TYPES[0];
+  const effectiveType = visibleTypes.some((t) => t.id === type) ? type : (visibleTypes[0]?.id ?? type);
+  const active = visibleTypes.find((t) => t.id === effectiveType) ?? SEARCH_TYPES[0];
   if (!active) return null;
   const credits = accountQuery.data?.profile?.credits ?? 0;
   const isAdmin = accountQuery.data?.isAdmin;
