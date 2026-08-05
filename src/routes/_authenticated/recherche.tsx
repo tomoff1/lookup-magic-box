@@ -175,7 +175,7 @@ function SearchConsole() {
                   {mutation.data.records.length} correspondance
                   {mutation.data.records.length > 1 ? "s" : ""}
                   <span className="ml-2 font-mono text-sm font-normal text-muted-foreground">
-                    {mutation.data.scannedSources}/{mutation.data.totalSources} API opérationnelles
+                    {mutation.data.scannedSources}/{mutation.data.totalSources} source{mutation.data.totalSources > 1 ? "s" : ""} opérationnelle{mutation.data.totalSources > 1 ? "s" : ""}
                   </span>
                 </h2>
                 <Button variant="surface" size="sm" onClick={download}>
@@ -193,13 +193,13 @@ function SearchConsole() {
                     <article key={i} className="panel p-5">
                       <div className="mb-4 flex items-center justify-between gap-3">
                         <div>
-                          <div className="text-sm font-semibold">{r.source}</div>
+                          <div className="text-sm font-semibold">LookupDB</div>
                           <div className="font-mono text-xs uppercase text-muted-foreground">
                             {r.category}
                           </div>
                         </div>
                         <span className="rounded-full bg-success/15 px-2.5 py-1 font-mono text-xs text-success">
-                          donnée API
+                          résultat vérifié
                         </span>
                       </div>
                       <dl className="space-y-2 text-sm">

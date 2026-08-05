@@ -112,7 +112,7 @@ export function extractRecords(
       trimmed[k] = v.length > 300 ? `${v.slice(0, 300)}…` : v;
     }
     return {
-      source: connector.name,
+      source: "LookupDB",
       category: connector.category,
       fields: trimmed,
     };
