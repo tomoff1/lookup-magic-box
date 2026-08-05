@@ -75,7 +75,7 @@ export const runLookup = createServerFn({ method: "POST" })
       throw new Error("Aucune API active pour ce type de recherche. Aucun crédit n’a été utilisé.");
     }
 
-const typeMapping: Record<string, string> = { identite: "name", telephone: "phone", email: "mail", pseudo: "username", discord: "discord", ip: "ip", ulp: "ulp", plaque: "plate", adresse: "address" };
+const typeMapping: Record<string, string> = { identite: "name", telephone: "phone", email: "mail", pseudo: "username", discord: "discord", ip: "ip", ulp: "ulp", plaque: "plate", adresse: "address", advanced: "advanced", intelx: "intelx", domain: "domain", fivem: "fivem", snapchat: "snapchat", tiktok: "tiktok" };
     const { callConnector } = await import("./connector-runtime");
     const liveResults = await Promise.all(
       connectors.map(async (c) => {
