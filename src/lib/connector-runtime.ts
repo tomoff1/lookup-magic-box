@@ -55,13 +55,34 @@ function providerErrorMessage(httpStatus: number, body: string): string {
   return httpStatus >= 400 ? `Requête refusée par le fournisseur (${httpStatus})` : "Réponse fournisseur invalide";
 }
 
-function interpolate(template: string, query: string, apiKey: string | null, type?: string): string {
+/**
+ * {smart_query} : certaines sources (X4LT) ne gèrent pas les requêtes multi-mots
+ * sur le paramètre `query`. Pour un « nom prénom », on bascule automatiquement
+ * sur les paramètres dédiés nom= / prenom=.
+ */
+function buildSmartQuery(query: string, swap: boolean): string {
+  const parts = query.trim().split(/\s+/).filter(Boolean);
+  if (parts.length !== 2) return `query=${encodeURIComponent(query)}`;
+  const [a, b] = swap ? [parts[1], parts[0]] : parts;
+  return `nom=${encodeURIComponent(a)}&prenom=${encodeURIComponent(b)}`;
+}
+
+export function isSmartQueryRetryable(connector: ConnectorConfig, query: string): boolean {
+  return (
+    connector.url_template.includes("{smart_query}") &&
+    query.trim().split(/\s+/).filter(Boolean).length === 2
+  );
+}
+
+function interpolate(template: string, query: string, apiKey: string | null, type?: string, swap = false): string {
   return template
+    .replaceAll("{smart_query}", buildSmartQuery(query, swap))
     .replaceAll("{query}", encodeURIComponent(query))
     .replaceAll("{raw_query}", query)
     .replaceAll("{type}", type ?? "")
     .replaceAll("{key}", apiKey ?? "");
 }
+
 
 function interpolateJson(template: string, query: string, apiKey: string | null, type?: string): string {
   const escapeJsonString = (value: string) => JSON.stringify(value).slice(1, -1);
@@ -95,10 +116,12 @@ export function buildRequest(
   connector: ConnectorConfig,
   query: string,
   type?: string,
+  swap = false,
 ): { url: string; init: RequestInit } {
   const method = (connector.method || "GET").toUpperCase();
-  let url = interpolate(connector.url_template, query, connector.api_key, type);
+  let url = interpolate(connector.url_template, query, connector.api_key, type, swap);
   assertSafeConnectorUrl(url);
+  
   
   // Standard User-Agent to avoid Cloudflare/WAF blocking common in OSINT APIs.
   const headers: Record<string, string> = { 
@@ -225,7 +248,23 @@ export async function callConnector(
   type?: string,
   timeoutMs = 40000,
 ): Promise<ConnectorCallResult> {
-  const { url, init } = buildRequest(connector, query, type);
+  const first = await callConnectorOnce(connector, query, type, timeoutMs, false);
+  // « nom prénom » : si l'ordre inversé peut donner un résultat, on retente une fois.
+  if (first.ok && first.records.length === 0 && isSmartQueryRetryable(connector, query)) {
+    const second = await callConnectorOnce(connector, query, type, timeoutMs, true);
+    if (second.ok && second.records.length > 0) return second;
+  }
+  return first;
+}
+
+async function callConnectorOnce(
+  connector: ConnectorConfig,
+  query: string,
+  type: string | undefined,
+  timeoutMs: number,
+  swap: boolean,
+): Promise<ConnectorCallResult> {
+  const { url, init } = buildRequest(connector, query, type, swap);
   const startedAt = Date.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
