@@ -103,27 +103,33 @@ export type Database = {
           banned: boolean
           created_at: string
           credits: number
+          daily_limit: number
           display_name: string | null
           email: string | null
           id: string
+          plan: string
           updated_at: string
         }
         Insert: {
           banned?: boolean
           created_at?: string
           credits?: number
+          daily_limit?: number
           display_name?: string | null
           email?: string | null
           id: string
+          plan?: string
           updated_at?: string
         }
         Update: {
           banned?: boolean
           created_at?: string
           credits?: number
+          daily_limit?: number
           display_name?: string | null
           email?: string | null
           id?: string
+          plan?: string
           updated_at?: string
         }
         Relationships: []

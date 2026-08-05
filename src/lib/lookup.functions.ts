@@ -26,16 +26,34 @@ export const runLookup = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    const { data: profile, error: profileError } = await supabase
+    const { data: profileRow, error: profileError } = await supabase
       .from("profiles")
-      .select("credits, banned")
+      .select("*")
       .eq("id", userId)
       .maybeSingle();
 
     if (profileError) throw new Error(profileError.message);
-    if (!profile) throw new Error("Profil introuvable.");
+    if (!profileRow) throw new Error("Profil introuvable.");
+    const profile = profileRow as typeof profileRow & { daily_limit?: number; plan?: string };
     if (profile.banned) throw new Error("Votre compte est suspendu.");
     if (profile.credits < 1) throw new Error("Crédits épuisés. Rechargez votre compte.");
+
+    // Quota journalier par utilisateur (protège le quota global des API).
+    const dailyLimit = profile.daily_limit ?? 25;
+    const startOfDay = new Date();
+    startOfDay.setUTCHours(0, 0, 0, 0);
+    const { count: usedToday } = await supabase
+      .from("search_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .gte("created_at", startOfDay.toISOString());
+
+    if ((usedToday ?? 0) >= dailyLimit) {
+      throw new Error(
+        `Quota journalier atteint (${dailyLimit} recherches / jour sur la formule ${profile.plan ?? "Découverte"}). Passez à une formule supérieure pour continuer aujourd’hui.`,
+      );
+    }
+
 
     // Connecteurs API réels configurés par l'admin.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -103,7 +121,12 @@ export const runLookup = createServerFn({ method: "POST" })
       credits_used: 1,
     });
 
-    return { ...dossier, creditsLeft: profile.credits - 1 };
+    return {
+      ...dossier,
+      creditsLeft: profile.credits - 1,
+      dailyLimit,
+      dailyLeft: Math.max(0, dailyLimit - ((usedToday ?? 0) + 1)),
+    };
   });
 
 export const getMyAccount = createServerFn({ method: "GET" })
