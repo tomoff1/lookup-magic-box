@@ -231,18 +231,14 @@ export async function callConnector(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    // Le runtime de production accepte "follow" et "manual", mais pas "error".
-    // On utilise manual afin de ne jamais suivre une redirection vers une adresse interne.
-    const res = await fetch(url, { ...init, cache: "no-store", redirect: "manual", signal: controller.signal });
+    // Cloudflare Workers explicitly does not support the 'cache' property in RequestInit.
+    // 'redirect: error' can also cause issues in some runtimes; 'manual' is safer for outbound.
+    const res = await fetch(url, { ...init, redirect: "manual", signal: controller.signal });
+    
     if (res.status >= 300 && res.status < 400) {
-      return {
-        records: [],
-        status: "Redirection inattendue du fournisseur",
-        ok: false,
-        httpStatus: res.status,
-        latencyMs: Date.now() - startedAt,
-      };
+      return { records: [], status: "Redirection inattendue du fournisseur", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
     }
+
     const contentLength = Number(res.headers.get("content-length") ?? 0);
     if (contentLength > 2_000_000) {
       return { records: [], status: "Réponse fournisseur trop volumineuse", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
@@ -280,23 +276,25 @@ export async function callConnector(
         latencyMs: Date.now() - startedAt,
       };
     }
-    const timedOut = err instanceof Error && err.name === "AbortError";
-    let status = "La source a rencontré une erreur réseau";
-    if (timedOut) {
-      status = `Source temporairement saturée (${Math.round(timeoutMs / 1000)} s)`;
-    } else {
-      console.error(`Connector call failed for ${connector.name}:`, err);
-    }
+    if (payload && typeof payload === "object") {
+      const envelope = payload as Record<string, unknown>;
+      if (envelope.success === false || (envelope.error && !getPath(payload, connector.results_path))) {
+        const detail = typeof envelope.message === "string" ? envelope.message : typeof envelope.error === "string" ? envelope.error : "Erreur signalée par l’API";
+        return { records: [], status: providerErrorMessage(res.status, JSON.stringify({ error: detail })), ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
+      }
     }
     const records = extractRecords(connector, payload);
     const latencyMs = Date.now() - startedAt;
     return { records, status: `OK · ${records.length} résultat${records.length > 1 ? "s" : ""} · ${latencyMs} ms`, ok: true, httpStatus: res.status, latencyMs };
   } catch (err) {
     const timedOut = err instanceof Error && err.name === "AbortError";
-    if (err instanceof Error) console.error("Connector request failed", err);
-    const status = timedOut
-      ? `Source temporairement saturée (${Math.round(timeoutMs / 1000)} s)`
-      : "Connexion impossible avec le fournisseur";
+    // Sanitize error message to avoid technical leakage (like "Invalid redirect value").
+    let status = "La source a rencontré une erreur réseau";
+    if (timedOut) {
+      status = `Source temporairement saturée (${Math.round(timeoutMs / 1000)} s)`;
+    } else {
+      console.error(`Connector call failed for ${connector.name}:`, err);
+    }
     return { records: [], status, ok: false, httpStatus: null, latencyMs: Date.now() - startedAt };
   } finally {
     clearTimeout(timer);
