@@ -140,7 +140,7 @@ function SearchConsole() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (query.trim().length >= 2) mutation.mutate({ type, query: query.trim() });
+              if (query.trim().length >= 2) mutation.mutate({ type: effectiveType, query: query.trim() });
             }}
             className="panel flex flex-col gap-3 p-3 sm:flex-row sm:items-center"
           >
