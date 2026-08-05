@@ -652,12 +652,15 @@ function LandingPage() {
                     Créer un compte <ArrowRight />
                   </Button>
                 </Link>
-                <Link to="/sources">
+                <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener">
                   <Button variant="surface" size="lg">
-                    Explorer les sources
+                    <DiscordIcon className="size-4" /> Rejoindre la communauté
                   </Button>
-                </Link>
+                </a>
               </div>
+              <p className="mt-4 font-mono text-xs text-muted-foreground">
+                Support, annonces et nouvelles sources sur discord.gg/lookupdefou
+              </p>
             </div>
           </div>
         </div>
