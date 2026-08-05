@@ -1,16 +1,36 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Eye, LogOut, Menu, Shield } from "lucide-react";
+import { LogOut, Menu, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { OnlineDot, useOnlineCount } from "@/hooks/useOnlineCount";
 
+export function BrandMark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M16 2.5 28 9.2v13.6L16 29.5 4 22.8V9.2z" opacity="0.55" />
+      <circle cx="14.5" cy="14.5" r="5.2" />
+      <path d="M18.4 18.4 24 24" />
+      <path d="M14.5 8.6v2M14.5 18.4v2M8.6 14.5h2M18.4 14.5h2" opacity="0.8" />
+    </svg>
+  );
+}
+
 export function Brand({ className }: { className?: string }) {
   return (
     <Link to="/" className={"flex items-center gap-2.5 " + (className ?? "")}>
-      <span className="relative grid size-9 place-items-center rounded-lg bg-primary/15 ring-1 ring-primary/40">
-        <Eye className="size-4.5 text-primary-glow" />
+      <span className="relative grid size-9 place-items-center rounded-xl bg-primary/12 ring-1 ring-primary/40 shadow-[0_0_24px_-8px_var(--color-primary)]">
+        <BrandMark className="size-5 text-primary" />
       </span>
       <span className="text-lg font-bold tracking-tight">
         LOOKUP<span className="text-brand-gradient">DB</span>
@@ -18,6 +38,7 @@ export function Brand({ className }: { className?: string }) {
     </Link>
   );
 }
+
 
 export function SiteHeader() {
   const [email, setEmail] = useState<string | null>(null);
