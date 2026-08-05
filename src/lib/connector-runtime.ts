@@ -32,6 +32,29 @@ export interface ConnectorCallResult {
   latencyMs: number;
 }
 
+function providerErrorMessage(httpStatus: number, body: string): string {
+  let detail = "";
+  try {
+    const parsed = JSON.parse(body) as Record<string, unknown>;
+    const providerDetail = [parsed.error, parsed.message].find((value) => typeof value === "string");
+    detail = typeof providerDetail === "string" ? providerDetail : "";
+  } catch {
+    detail = body;
+  }
+
+  const normalized = detail.toLowerCase();
+  if (normalized.includes("endpoint bloqué") || normalized.includes("endpoint bloque")) {
+    return "Module non inclus dans l’accès de cette clé API";
+  }
+  if (httpStatus === 401 || normalized.includes("clé api invalide") || normalized.includes("cle api invalide")) {
+    return "Clé API absente ou invalide";
+  }
+  if (httpStatus === 403) return "Accès refusé par le fournisseur";
+  if (httpStatus === 429) return "Quota quotidien du fournisseur atteint";
+  if (httpStatus >= 500) return "Service fournisseur temporairement indisponible";
+  return detail.trim().slice(0, 160) || `Erreur HTTP ${httpStatus}`;
+}
+
 function interpolate(template: string, query: string, apiKey: string | null, type?: string): string {
   return template
     .replaceAll("{query}", encodeURIComponent(query))
@@ -182,7 +205,7 @@ export async function callConnector(
     const res = await fetch(url, { ...init, cache: "no-store", signal: controller.signal });
     const text = await res.text();
     if (!res.ok) {
-      return { records: [], status: `HTTP ${res.status}: ${text.slice(0, 160)}`, ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
+      return { records: [], status: providerErrorMessage(res.status, text), ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
     }
     let payload: unknown;
     try {
@@ -201,7 +224,7 @@ export async function callConnector(
       const envelope = payload as Record<string, unknown>;
       if (envelope.success === false || (envelope.error && !getPath(payload, connector.results_path))) {
         const detail = typeof envelope.message === "string" ? envelope.message : typeof envelope.error === "string" ? envelope.error : "Erreur signalée par l’API";
-        return { records: [], status: detail.slice(0, 160), ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
+        return { records: [], status: providerErrorMessage(res.status, JSON.stringify({ error: detail })), ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
       }
     }
     const records = extractRecords(connector, payload);
