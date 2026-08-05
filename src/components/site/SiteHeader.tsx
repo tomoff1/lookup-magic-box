@@ -29,17 +29,28 @@ export function BrandMark({ className }: { className?: string }) {
 
 export function Brand({ className }: { className?: string }) {
   return (
-    <Link to="/" className={"flex items-center gap-2 " + (className ?? "")}>
-      <img
-        src={brandLogo.url}
-        alt="Lookup IP EXE"
-        width={96}
-        height={36}
-        className="h-7 w-auto max-w-24 object-contain drop-shadow-[0_0_8px_var(--color-primary)]"
-      />
+    <Link to="/" className={"group flex items-center gap-2.5 " + (className ?? "")}>
+      <span className="relative grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-lg border border-primary/30 bg-card ring-1 ring-primary/10 transition-colors group-hover:border-primary/60">
+        <img
+          src={brandLogo.url}
+          alt="Lookup IP EXE"
+          width={32}
+          height={32}
+          className="h-full w-full scale-[1.6] object-cover object-center"
+        />
+      </span>
+      <span className="flex flex-col leading-none">
+        <span className="text-[13px] font-semibold tracking-[0.16em] text-foreground">
+          LOOKUP<span className="text-primary"> IP</span>
+        </span>
+        <span className="mt-0.5 text-[9px] font-medium tracking-[0.3em] text-muted-foreground">
+          EXE
+        </span>
+      </span>
     </Link>
   );
 }
+
 
 
 export function SiteHeader() {
