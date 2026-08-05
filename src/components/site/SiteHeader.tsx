@@ -7,6 +7,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { OnlineDot, useOnlineCount } from "@/hooks/useOnlineCount";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 
+export const DISCORD_URL = "https://discord.gg/lookupdefou";
+
+export function DiscordIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
+      <path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.2.4c1.6.4 2.9 1 4.2 1.8a13.9 13.9 0 0 0-11-.6c-.4.1-.9.3-1.4.6.5-.3 1-.6 1.6-.9.9-.4 1.7-.7 2.6-.9L11 3a19.8 19.8 0 0 0-4.9 1.4C2.6 9.5 1.7 14.5 2.2 19.4A19.9 19.9 0 0 0 8.2 22l1.2-1.7c-1-.4-2-.9-2.9-1.5l.7-.5a14.2 14.2 0 0 0 12 0l.7.5c-.9.6-1.9 1.1-2.9 1.5L18.2 22a19.9 19.9 0 0 0 6-2.6c.6-5.7-1-10.7-3.9-15zM8.9 16c-1.2 0-2.1-1.1-2.1-2.4S7.7 11.2 8.9 11.2s2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4zm6.2 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4z" />
+    </svg>
+  );
+}
+
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg
