@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SEARCH_TYPES, type SearchTypeId } from "@/lib/search-types";
-import { getMyAccount, runLookup } from "@/lib/lookup.functions";
+import { getAvailableTypes, getMyAccount, runLookup } from "@/lib/lookup.functions";
 import { formatFields } from "@/lib/field-labels";
 
 export const Route = createFileRoute("/_authenticated/recherche")({
@@ -37,13 +37,20 @@ function SearchConsole() {
   const [query, setQuery] = useState("");
 
   const accountQuery = useQuery({ queryKey: ["account"], queryFn: () => account({}) });
+  const availableFn = useServerFn(getAvailableTypes);
+  const availableQuery = useQuery({ queryKey: ["available-types"], queryFn: () => availableFn({}) });
+  const availableTypes = availableQuery.data;
+  const visibleTypes = availableTypes
+    ? SEARCH_TYPES.filter((t) => availableTypes.includes(t.id))
+    : SEARCH_TYPES;
 
   const mutation = useMutation({
     mutationFn: (vars: { type: SearchTypeId; query: string }) => lookup({ data: vars }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["account"] }),
   });
 
-  const active = SEARCH_TYPES.find((t) => t.id === type) ?? SEARCH_TYPES[0];
+  const effectiveType = visibleTypes.some((t) => t.id === type) ? type : (visibleTypes[0]?.id ?? type);
+  const active = visibleTypes.find((t) => t.id === effectiveType) ?? SEARCH_TYPES[0];
   if (!active) return null;
   const credits = accountQuery.data?.profile?.credits ?? 0;
   const isAdmin = accountQuery.data?.isAdmin;
@@ -106,9 +113,9 @@ function SearchConsole() {
 
           {/* type selector */}
           <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            {SEARCH_TYPES.map((t) => {
+            {visibleTypes.map((t) => {
               const Icon = t.icon;
-              const selected = t.id === type;
+              const selected = t.id === effectiveType;
               return (
                 <Button
                   key={t.id}
@@ -133,7 +140,7 @@ function SearchConsole() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (query.trim().length >= 2) mutation.mutate({ type, query: query.trim() });
+              if (query.trim().length >= 2) mutation.mutate({ type: effectiveType, query: query.trim() });
             }}
             className="panel flex flex-col gap-3 p-3 sm:flex-row sm:items-center"
           >
