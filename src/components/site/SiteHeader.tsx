@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { OnlineDot, useOnlineCount } from "@/hooks/useOnlineCount";
-import brandLogo from "@/assets/lookup-ip-exe-logo.png.asset.json";
+import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 
 export function BrandMark({ className }: { className?: string }) {
   return (
@@ -33,20 +33,16 @@ export function Brand({ className }: { className?: string }) {
       <span className="relative grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-lg border border-primary/30 bg-card ring-1 ring-primary/10 transition-colors group-hover:border-primary/60">
         <img
           src={brandLogo.url}
-          alt="Lookup IP EXE"
+          alt="LookupDB"
           width={32}
           height={32}
-          className="h-full w-full scale-[1.6] object-cover object-center"
+          className="h-6 w-6 object-contain"
         />
       </span>
-      <span className="flex flex-col leading-none">
-        <span className="text-[13px] font-semibold tracking-[0.16em] text-foreground">
-          LOOKUP<span className="text-primary"> IP</span>
-        </span>
-        <span className="mt-0.5 text-[9px] font-medium tracking-[0.3em] text-muted-foreground">
-          EXE
-        </span>
+      <span className="text-[15px] font-semibold tracking-tight text-foreground">
+        Lookup<span className="text-primary">DB</span>
       </span>
+
     </Link>
   );
 }
@@ -252,7 +248,7 @@ export function SiteFooter() {
 
       <div className="border-t border-border/70">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-6 text-xs text-muted-foreground sm:flex-row">
-          <p>© {new Date().getFullYear()} Lookup IP EXE. Tous droits réservés.</p>
+          <p>© {new Date().getFullYear()} LookupDB. Tous droits réservés.</p>
           <p className="font-mono">Résultats issus des API actives · v1.0</p>
         </div>
       </div>

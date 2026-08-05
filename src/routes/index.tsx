@@ -287,7 +287,7 @@ function LandingPage() {
               </div>
               <img
                 src={brandVisual.url}
-                alt="Identité visuelle Lookup IP EXE"
+                alt="Identité visuelle LookupDB"
                 width={852}
                 height={1847}
                 loading="lazy"
