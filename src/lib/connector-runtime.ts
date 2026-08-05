@@ -223,7 +223,7 @@ export async function callConnector(
   connector: ConnectorConfig,
   query: string,
   type?: string,
-  timeoutMs = 25000,
+  timeoutMs = 40000,
 ): Promise<ConnectorCallResult> {
   const { url, init } = buildRequest(connector, query, type);
   const startedAt = Date.now();
