@@ -237,7 +237,8 @@ export async function callConnector(
       return { records: [], status: "Réponse fournisseur trop volumineuse", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
     }
     const reader = res.body?.getReader();
-    const chunks: Uint8Array[] = [];
+    const decoder = new TextDecoder();
+    let text = "";
     let received = 0;
     if (reader) {
       while (true) {
@@ -248,19 +249,10 @@ export async function callConnector(
           controller.abort();
           return { records: [], status: "Réponse fournisseur trop volumineuse", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
         }
-        chunks.push(value);
+        text += decoder.decode(value, { stream: true });
       }
+      text += decoder.decode();
     }
-    const text = new TextDecoder().decode(
-      chunks.length === 1
-        ? chunks[0]
-        : chunks.reduce((all, chunk) => {
-            const merged = new Uint8Array(all.length + chunk.length);
-            merged.set(all);
-            merged.set(chunk, all.length);
-            return merged;
-          }, new Uint8Array()),
-    );
     if (!res.ok) {
       return { records: [], status: providerErrorMessage(res.status, text), ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
     }
