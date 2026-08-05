@@ -1,0 +1,1 @@
+update public.api_connectors set url_template = 'https://x4ltosint.fr/search.php?apikey={key}&query={query}&valeur={query}' where url_template like 'https://x4ltosint.fr/search.php%' and url_template not like '%valeur=%';
