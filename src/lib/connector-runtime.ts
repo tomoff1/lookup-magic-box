@@ -280,12 +280,13 @@ export async function callConnector(
         latencyMs: Date.now() - startedAt,
       };
     }
-    if (payload && typeof payload === "object") {
-      const envelope = payload as Record<string, unknown>;
-      if (envelope.success === false || (envelope.error && !getPath(payload, connector.results_path))) {
-        const detail = typeof envelope.message === "string" ? envelope.message : typeof envelope.error === "string" ? envelope.error : "Erreur signalée par l’API";
-        return { records: [], status: providerErrorMessage(res.status, JSON.stringify({ error: detail })), ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
-      }
+    const timedOut = err instanceof Error && err.name === "AbortError";
+    let status = "La source a rencontré une erreur réseau";
+    if (timedOut) {
+      status = `Source temporairement saturée (${Math.round(timeoutMs / 1000)} s)`;
+    } else {
+      console.error(`Connector call failed for ${connector.name}:`, err);
+    }
     }
     const records = extractRecords(connector, payload);
     const latencyMs = Date.now() - startedAt;
