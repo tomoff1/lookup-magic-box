@@ -211,10 +211,12 @@ function AdminPage() {
           <div className="mt-10 flex gap-1.5 overflow-x-auto pb-2 scrollbar-none">
             {(
               [
+                ["analytics", "Statistiques"],
                 ["users", "Utilisateurs"],
                 ["connectors", "Passerelles API"],
                 ["sources", "Bases de données"],
                 ["logs", "Journal d'activité"],
+                ["maintenance", "Maintenance"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -233,20 +235,52 @@ function AdminPage() {
             ))}
           </div>
 
+          {tab === "analytics" && <AnalyticsPanel />}
+          {tab === "maintenance" && <MaintenancePanel />}
+
           {tab === "users" && (
-            <div className="panel mt-4 overflow-hidden border-border/40 divide-y divide-border/40">
-              {data.users.map((u) => (
-                <UserRow
-                  key={u.id}
-                  user={u}
-                  onBan={(banned) => banMutation.mutate({ userId: u.id, banned })}
-                  onCredits={(c) => creditsMutation.mutate({ userId: u.id, credits: c })}
-                />
-              ))}
-            </div>
+            <>
+              <div className="panel mt-4 flex flex-wrap items-center gap-3 border-border/40 p-4">
+                <div className="relative min-w-[200px] flex-1">
+                  <Filter className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={userFilter}
+                    onChange={(e) => setUserFilter(e.target.value)}
+                    placeholder="Rechercher un compte (email, nom, offre)…"
+                    className="h-9 border-border/50 bg-surface/50 pl-9 text-xs"
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Switch checked={onlyBanned} onCheckedChange={setOnlyBanned} />
+                  Suspendus uniquement
+                </label>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/70">
+                  {filteredUsers.length} compte(s)
+                </span>
+              </div>
+              <div className="panel mt-3 overflow-hidden border-border/40 divide-y divide-border/40">
+                {filteredUsers.map((u) => (
+                  <UserRow
+                    key={u.id}
+                    user={u}
+                    isAdmin={adminIds.has(u.id)}
+                    onBan={(banned) => banMutation.mutate({ userId: u.id, banned })}
+                    onCredits={(c) => creditsMutation.mutate({ userId: u.id, credits: c })}
+                    onRole={(grant) => roleMutation.mutate({ userId: u.id, grant })}
+                    onPlan={(plan) => planMutation.mutate({ userId: u.id, plan })}
+                    onLimit={(dailyLimit) => planMutation.mutate({ userId: u.id, dailyLimit })}
+                  />
+                ))}
+                {filteredUsers.length === 0 && (
+                  <div className="p-10 text-center text-sm text-muted-foreground">Aucun compte correspondant.</div>
+                )}
+              </div>
+            </>
           )}
 
           {tab === "connectors" && <ConnectorsPanel />}
+
+
 
           {tab === "sources" && (
             <div className="panel mt-4 overflow-hidden border-border/40 divide-y divide-border/40">
