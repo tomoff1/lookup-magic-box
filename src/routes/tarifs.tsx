@@ -30,7 +30,7 @@ const PLANS = [
     price: "0 €",
     period: "à vie",
     credits: "25 crédits offerts",
-    features: ["Tous les types de recherche", "Historique 7 jours", "1 requête / minute"],
+    features: ["Tous les types de recherche", "25 recherches / jour", "Historique 7 jours"],
     highlight: false,
   },
   {
@@ -38,7 +38,7 @@ const PLANS = [
     price: "2,99 €",
     period: "/ mois",
     credits: "100 crédits / mois",
-    features: ["Toutes les sources actives", "Historique 30 jours", "Export JSON"],
+    features: ["Toutes les sources actives", "100 recherches / jour", "Historique 30 jours", "Export JSON"],
     highlight: false,
   },
   {
@@ -48,6 +48,7 @@ const PLANS = [
     credits: "400 crédits / mois",
     features: [
       "Toutes les sources actives",
+      "400 recherches / jour",
       "Historique illimité",
       "Export JSON & CSV",
       "Support prioritaire",
@@ -61,6 +62,7 @@ const PLANS = [
     credits: "1 500 crédits / mois",
     features: [
       "Toutes les sources actives",
+      "1 500 recherches / jour",
       "Recherches en lot",
       "Export JSON & CSV",
       "Support prioritaire",
@@ -74,6 +76,7 @@ const PLANS = [
     credits: "10 000 crédits / mois",
     features: [
       "Accès API complet",
+      "Quota journalier étendu",
       "Comptes multi-utilisateurs",
       "Recherches en lot",
       "Account manager dédié",
