@@ -169,3 +169,14 @@ export const getSources = createServerFn({ method: "GET" })
       .order("entries_count", { ascending: false });
     return data ?? [];
   });
+
+export const getAvailableTypes = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("api_connectors")
+      .select("category")
+      .eq("active", true);
+    return Array.from(new Set((data ?? []).map((row) => row.category as string)));
+  });
