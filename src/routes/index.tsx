@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import brandVisual from "@/assets/lookup-ip-exe-brand.png.asset.json";
 import { Button } from "@/components/ui/button";
-import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
+import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
 import { ConsoleDemo } from "@/components/site/ConsoleDemo";
 import { SEARCH_TYPES } from "@/lib/search-types";
 
