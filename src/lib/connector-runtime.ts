@@ -63,6 +63,25 @@ function interpolate(template: string, query: string, apiKey: string | null, typ
     .replaceAll("{key}", apiKey ?? "");
 }
 
+function assertSafeConnectorUrl(value: string): void {
+  const parsed = new URL(value);
+  const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const blockedHostname =
+    hostname === "localhost" ||
+    hostname === "0.0.0.0" ||
+    hostname === "::1" ||
+    hostname.endsWith(".local") ||
+    /^127\./.test(hostname) ||
+    /^10\./.test(hostname) ||
+    /^192\.168\./.test(hostname) ||
+    /^169\.254\./.test(hostname) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(hostname);
+
+  if (parsed.protocol !== "https:" || blockedHostname) {
+    throw new Error("URL de connecteur refusée : HTTPS public requis");
+  }
+}
+
 export function buildRequest(
   connector: ConnectorConfig,
   query: string,
@@ -70,6 +89,7 @@ export function buildRequest(
 ): { url: string; init: RequestInit } {
   const method = (connector.method || "GET").toUpperCase();
   let url = interpolate(connector.url_template, query, connector.api_key, type);
+  assertSafeConnectorUrl(url);
   
   // Standard User-Agent to avoid Cloudflare/WAF blocking common in OSINT APIs.
   const headers: Record<string, string> = { 
