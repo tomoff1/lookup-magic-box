@@ -248,7 +248,23 @@ export async function callConnector(
   type?: string,
   timeoutMs = 40000,
 ): Promise<ConnectorCallResult> {
-  const { url, init } = buildRequest(connector, query, type);
+  const first = await callConnectorOnce(connector, query, type, timeoutMs, false);
+  // « nom prénom » : si l'ordre inversé peut donner un résultat, on retente une fois.
+  if (first.ok && first.records.length === 0 && isSmartQueryRetryable(connector, query)) {
+    const second = await callConnectorOnce(connector, query, type, timeoutMs, true);
+    if (second.ok && second.records.length > 0) return second;
+  }
+  return first;
+}
+
+async function callConnectorOnce(
+  connector: ConnectorConfig,
+  query: string,
+  type: string | undefined,
+  timeoutMs: number,
+  swap: boolean,
+): Promise<ConnectorCallResult> {
+  const { url, init } = buildRequest(connector, query, type, swap);
   const startedAt = Date.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
