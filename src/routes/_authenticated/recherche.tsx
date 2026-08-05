@@ -170,7 +170,7 @@ function SearchConsole() {
               <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-primary/25 to-transparent animate-scan" />
               <div className="flex h-full flex-col items-center justify-center gap-2 px-5 text-center">
                 <div className="font-mono text-sm text-foreground">Interrogation sécurisée en cours</div>
-                <div className="text-xs text-muted-foreground">La source peut prendre jusqu’à une minute. Ne fermez pas cette page.</div>
+                <div className="text-xs text-muted-foreground">Réponse habituelle en 2 à 15 secondes. Ne fermez pas cette page.</div>
               </div>
             </div>
           )}

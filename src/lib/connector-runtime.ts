@@ -32,20 +32,27 @@ export interface ConnectorCallResult {
   latencyMs: number;
 }
 
-function interpolate(template: string, query: string, apiKey: string | null): string {
+function interpolate(template: string, query: string, apiKey: string | null, type?: string): string {
   return template
     .replaceAll("{query}", encodeURIComponent(query))
     .replaceAll("{raw_query}", query)
+    .replaceAll("{type}", type ?? "")
     .replaceAll("{key}", apiKey ?? "");
 }
 
 export function buildRequest(
   connector: ConnectorConfig,
   query: string,
+  type?: string,
 ): { url: string; init: RequestInit } {
   const method = (connector.method || "GET").toUpperCase();
-  let url = interpolate(connector.url_template, query, connector.api_key);
-  const headers: Record<string, string> = { Accept: "application/json" };
+  let url = interpolate(connector.url_template, query, connector.api_key, type);
+  
+  // Standard User-Agent to avoid Cloudflare/WAF blocking common in OSINT APIs.
+  const headers: Record<string, string> = { 
+    Accept: "application/json",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  };
 
   const key = connector.api_key?.trim();
   if (key) {
@@ -62,7 +69,7 @@ export function buildRequest(
   if (method !== "GET" && method !== "HEAD") {
     headers["Content-Type"] = "application/json";
     init.body = connector.body_template
-      ? interpolate(connector.body_template, query, key ?? null)
+      ? interpolate(connector.body_template, query, key ?? null, type)
       : JSON.stringify({ query });
   }
   return { url, init };
@@ -126,51 +133,52 @@ export function extractRecords(
 export async function callConnector(
   connector: ConnectorConfig,
   query: string,
-  timeoutMs = 35000,
+  type?: string,
+  timeoutMs = 25000,
 ): Promise<ConnectorCallResult> {
-  const { url, init } = buildRequest(connector, query);
+  const { url, init } = buildRequest(connector, query, type);
   const startedAt = Date.now();
-  let lastError = "Erreur réseau inconnue";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-  // X4LT can occasionally leave a request hanging. A single retry is more
-  // reliable than one very long request and still keeps provider usage bounded.
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetch(url, { ...init, signal: controller.signal });
-      const text = await res.text();
-      if (!res.ok) {
-        return { records: [], status: `HTTP ${res.status}: ${text.slice(0, 160)}`, ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
-      }
-      let payload: unknown;
-      try {
-        payload = JSON.parse(text);
-      } catch {
-        return { records: [], status: "Réponse non-JSON", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
-      }
-      if (payload && typeof payload === "object") {
-        const envelope = payload as Record<string, unknown>;
-        if (envelope.success === false || (envelope.error && !getPath(payload, connector.results_path))) {
-          const detail = typeof envelope.message === "string" ? envelope.message : typeof envelope.error === "string" ? envelope.error : "Erreur signalée par l’API";
-          return { records: [], status: detail.slice(0, 160), ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
-        }
-      }
-      const records = extractRecords(connector, payload);
-      const latencyMs = Date.now() - startedAt;
-      return { records, status: `OK · ${records.length} résultat${records.length > 1 ? "s" : ""} · ${latencyMs} ms`, ok: true, httpStatus: res.status, latencyMs };
-    } catch (err) {
-      const timedOut = err instanceof Error && err.name === "AbortError";
-      lastError = timedOut
-        ? `La source n’a pas répondu en ${Math.round(timeoutMs / 1000)} s`
-        : err instanceof Error
-          ? err.message.slice(0, 160)
-          : "Erreur réseau inconnue";
-      if (!timedOut || attempt === 2) break;
-    } finally {
-      clearTimeout(timer);
+  try {
+    const res = await fetch(url, { ...init, cache: "no-store", signal: controller.signal });
+    const text = await res.text();
+    if (!res.ok) {
+      return { records: [], status: `HTTP ${res.status}: ${text.slice(0, 160)}`, ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
     }
+    let payload: unknown;
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      const isCloudflare = text.toLowerCase().includes("cloudflare") || text.toLowerCase().includes("ray-id");
+      return {
+        records: [],
+        status: isCloudflare ? "Source momentanément bloquée" : "La source a renvoyé une réponse invalide",
+        ok: false,
+        httpStatus: res.status,
+        latencyMs: Date.now() - startedAt,
+      };
+    }
+    if (payload && typeof payload === "object") {
+      const envelope = payload as Record<string, unknown>;
+      if (envelope.success === false || (envelope.error && !getPath(payload, connector.results_path))) {
+        const detail = typeof envelope.message === "string" ? envelope.message : typeof envelope.error === "string" ? envelope.error : "Erreur signalée par l’API";
+        return { records: [], status: detail.slice(0, 160), ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
+      }
+    }
+    const records = extractRecords(connector, payload);
+    const latencyMs = Date.now() - startedAt;
+    return { records, status: `OK · ${records.length} résultat${records.length > 1 ? "s" : ""} · ${latencyMs} ms`, ok: true, httpStatus: res.status, latencyMs };
+  } catch (err) {
+    const timedOut = err instanceof Error && err.name === "AbortError";
+    const status = timedOut
+      ? `Source temporairement saturée (${Math.round(timeoutMs / 1000)} s)`
+      : err instanceof Error
+        ? err.message.slice(0, 160)
+        : "Erreur réseau inconnue";
+    return { records: [], status, ok: false, httpStatus: null, latencyMs: Date.now() - startedAt };
+  } finally {
+    clearTimeout(timer);
   }
-
-  return { records: [], status: `${lastError} après 2 tentatives`, ok: false, httpStatus: null, latencyMs: Date.now() - startedAt };
 }
