@@ -308,7 +308,7 @@ export const updateUserPlan = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
-    const patch: Record<string, unknown> = {};
+    const patch: { plan?: string; daily_limit?: number } = {};
     if (data.plan) patch.plan = data.plan;
     if (typeof data.dailyLimit === "number") patch.daily_limit = data.dailyLimit;
     if (!Object.keys(patch).length) return { ok: true };
