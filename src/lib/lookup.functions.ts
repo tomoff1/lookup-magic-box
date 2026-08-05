@@ -38,7 +38,10 @@ export const runLookup = createServerFn({ method: "POST" })
       .eq("id", userId)
       .maybeSingle();
 
-    if (profileError) throw new Error(profileError.message);
+    if (profileError) {
+      console.error("Profile lookup failed", profileError);
+      throw new Error("Impossible de vérifier votre compte.");
+    }
     if (!profileRow) throw new Error("Profil introuvable.");
     const profile = profileRow as typeof profileRow & { daily_limit?: number; plan?: string };
     if (profile.banned) throw new Error("Votre compte est suspendu.");
@@ -123,7 +126,17 @@ const typeMapping: Record<string, string> = { identite: "name", telephone: "phon
         _result_count: dossier.records.length,
       },
     );
-    if (creditError) throw new Error(creditError.message);
+    if (creditError) {
+      console.error("Atomic credit consumption failed", creditError);
+      const knownMessage = creditError.message.includes("Quota journalier")
+        ? "Quota journalier atteint."
+        : creditError.message.includes("Crédits épuisés")
+          ? "Crédits épuisés. Rechargez votre compte."
+          : creditError.message.includes("suspendu")
+            ? "Votre compte est suspendu."
+            : "Impossible de valider la consommation du crédit.";
+      throw new Error(knownMessage);
+    }
     const consumption = consumptionRows?.[0];
     if (!consumption) throw new Error("Impossible de valider la consommation du crédit.");
 

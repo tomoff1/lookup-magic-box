@@ -63,6 +63,15 @@ function interpolate(template: string, query: string, apiKey: string | null, typ
     .replaceAll("{key}", apiKey ?? "");
 }
 
+function interpolateJson(template: string, query: string, apiKey: string | null, type?: string): string {
+  const escapeJsonString = (value: string) => JSON.stringify(value).slice(1, -1);
+  return template
+    .replaceAll("{query}", escapeJsonString(query))
+    .replaceAll("{raw_query}", escapeJsonString(query))
+    .replaceAll("{type}", escapeJsonString(type ?? ""))
+    .replaceAll("{key}", escapeJsonString(apiKey ?? ""));
+}
+
 function assertSafeConnectorUrl(value: string): void {
   const parsed = new URL(value);
   const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
@@ -112,7 +121,7 @@ export function buildRequest(
   if (method !== "GET" && method !== "HEAD") {
     headers["Content-Type"] = "application/json";
     init.body = connector.body_template
-      ? interpolate(connector.body_template, query, key ?? null, type)
+      ? interpolateJson(connector.body_template, query, key ?? null, type)
       : JSON.stringify({ query });
   }
   return { url, init };
@@ -222,8 +231,36 @@ export async function callConnector(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(url, { ...init, cache: "no-store", signal: controller.signal });
-    const text = await res.text();
+    const res = await fetch(url, { ...init, cache: "no-store", redirect: "error", signal: controller.signal });
+    const contentLength = Number(res.headers.get("content-length") ?? 0);
+    if (contentLength > 2_000_000) {
+      return { records: [], status: "Réponse fournisseur trop volumineuse", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
+    }
+    const reader = res.body?.getReader();
+    const chunks: Uint8Array[] = [];
+    let received = 0;
+    if (reader) {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        received += value.byteLength;
+        if (received > 2_000_000) {
+          controller.abort();
+          return { records: [], status: "Réponse fournisseur trop volumineuse", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
+        }
+        chunks.push(value);
+      }
+    }
+    const text = new TextDecoder().decode(
+      chunks.length === 1
+        ? chunks[0]
+        : chunks.reduce((all, chunk) => {
+            const merged = new Uint8Array(all.length + chunk.length);
+            merged.set(all);
+            merged.set(chunk, all.length);
+            return merged;
+          }, new Uint8Array()),
+    );
     if (!res.ok) {
       return { records: [], status: providerErrorMessage(res.status, text), ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
     }
