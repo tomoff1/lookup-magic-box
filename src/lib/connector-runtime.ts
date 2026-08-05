@@ -55,13 +55,34 @@ function providerErrorMessage(httpStatus: number, body: string): string {
   return httpStatus >= 400 ? `Requête refusée par le fournisseur (${httpStatus})` : "Réponse fournisseur invalide";
 }
 
-function interpolate(template: string, query: string, apiKey: string | null, type?: string): string {
+/**
+ * {smart_query} : certaines sources (X4LT) ne gèrent pas les requêtes multi-mots
+ * sur le paramètre `query`. Pour un « nom prénom », on bascule automatiquement
+ * sur les paramètres dédiés nom= / prenom=.
+ */
+function buildSmartQuery(query: string, swap: boolean): string {
+  const parts = query.trim().split(/\s+/).filter(Boolean);
+  if (parts.length !== 2) return `query=${encodeURIComponent(query)}`;
+  const [a, b] = swap ? [parts[1], parts[0]] : parts;
+  return `nom=${encodeURIComponent(a)}&prenom=${encodeURIComponent(b)}`;
+}
+
+export function isSmartQueryRetryable(connector: ConnectorConfig, query: string): boolean {
+  return (
+    connector.url_template.includes("{smart_query}") &&
+    query.trim().split(/\s+/).filter(Boolean).length === 2
+  );
+}
+
+function interpolate(template: string, query: string, apiKey: string | null, type?: string, swap = false): string {
   return template
+    .replaceAll("{smart_query}", buildSmartQuery(query, swap))
     .replaceAll("{query}", encodeURIComponent(query))
     .replaceAll("{raw_query}", query)
     .replaceAll("{type}", type ?? "")
     .replaceAll("{key}", apiKey ?? "");
 }
+
 
 function interpolateJson(template: string, query: string, apiKey: string | null, type?: string): string {
   const escapeJsonString = (value: string) => JSON.stringify(value).slice(1, -1);
