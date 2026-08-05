@@ -190,6 +190,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_update_profile: {
+        Args: {
+          _banned?: boolean
+          _credits?: number
+          _daily_limit?: number
+          _plan?: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
       consume_lookup_credit: {
         Args: {
           _query: string
