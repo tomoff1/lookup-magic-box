@@ -203,10 +203,10 @@ function SearchConsole() {
                         </span>
                       </div>
                       <dl className="space-y-2 text-sm">
-                        {Object.entries(r.fields).map(([k, v]) => (
-                          <div key={k} className="flex gap-3 border-b border-border/60 pb-2 last:border-0">
-                            <dt className="w-40 shrink-0 text-muted-foreground">{k}</dt>
-                            <dd className="break-all font-mono">{v}</dd>
+                        {formatFields(r.fields).map((f) => (
+                          <div key={f.key} className="flex gap-3 border-b border-border/60 pb-2 last:border-0">
+                            <dt className="w-40 shrink-0 text-muted-foreground">{f.label}</dt>
+                            <dd className="break-all font-mono">{f.value}</dd>
                           </div>
                         ))}
                       </dl>
