@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { OnlineDot, useOnlineCount } from "@/hooks/useOnlineCount";
+import brandLogo from "@/assets/lookup-ip-exe-logo.png.asset.json";
 
 export function BrandMark({ className }: { className?: string }) {
   return (
@@ -29,12 +30,13 @@ export function BrandMark({ className }: { className?: string }) {
 export function Brand({ className }: { className?: string }) {
   return (
     <Link to="/" className={"flex items-center gap-2.5 " + (className ?? "")}>
-      <span className="relative grid size-9 place-items-center rounded-xl bg-primary/12 ring-1 ring-primary/40 shadow-[0_0_24px_-8px_var(--color-primary)]">
-        <BrandMark className="size-5 text-primary" />
-      </span>
-      <span className="text-lg font-bold tracking-tight">
-        LOOKUP<span className="text-brand-gradient">DB</span>
-      </span>
+      <img
+        src={brandLogo.url}
+        alt="Lookup IP EXE"
+        width={144}
+        height={54}
+        className="h-11 w-auto max-w-36 object-contain drop-shadow-[0_0_12px_var(--color-primary)]"
+      />
     </Link>
   );
 }
@@ -239,8 +241,8 @@ export function SiteFooter() {
 
       <div className="border-t border-border/70">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-6 text-xs text-muted-foreground sm:flex-row">
-          <p>© {new Date().getFullYear()} LookupDB. Tous droits réservés.</p>
-          <p className="font-mono">Données fictives en démonstration · v1.0</p>
+          <p>© {new Date().getFullYear()} Lookup IP EXE. Tous droits réservés.</p>
+          <p className="font-mono">Résultats issus des API actives · v1.0</p>
         </div>
       </div>
     </footer>
