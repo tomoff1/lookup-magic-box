@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SEARCH_TYPES, type SearchTypeId } from "@/lib/search-types";
-import { getMyAccount, runLookup } from "@/lib/lookup.functions";
+import { getAvailableTypes, getMyAccount, runLookup } from "@/lib/lookup.functions";
 import { formatFields } from "@/lib/field-labels";
 
 export const Route = createFileRoute("/_authenticated/recherche")({
