@@ -69,6 +69,10 @@ export function buildRequest(
 }
 
 function getPath(value: unknown, path: string | null): unknown {
+  if (!path && value && typeof value === "object") {
+    const envelope = value as Record<string, unknown>;
+    if (Array.isArray(envelope.results)) return envelope.results;
+  }
   if (!path) return value;
   return path
     .split(".")

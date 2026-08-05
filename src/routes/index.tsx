@@ -16,7 +16,7 @@ import {
   Terminal,
   Zap,
 } from "lucide-react";
-import orb from "@/assets/orb.png";
+import brandVisual from "@/assets/lookup-ip-exe-brand.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
 import { ConsoleDemo } from "@/components/site/ConsoleDemo";
@@ -279,20 +279,21 @@ function LandingPage() {
               </div>
             </div>
 
-            {/* CONSOLE + ORB */}
+            {/* CONSOLE + BRAND VISUAL */}
             <div className="relative">
               <div className="pointer-events-none absolute -inset-10 rounded-full bg-primary/15 blur-3xl" />
-              <img
-                src={orb}
-                alt="Sphère de recherche OSINT LookupDB"
-                width={320}
-                height={320}
-                className="pointer-events-none absolute -bottom-20 left-1/2 z-0 hidden w-64 -translate-x-1/2 animate-orb select-none opacity-50 lg:block"
-                draggable={false}
-              />
               <div className="relative z-10">
                 <ConsoleDemo />
               </div>
+              <img
+                src={brandVisual.url}
+                alt="Identité visuelle Lookup IP EXE"
+                width={852}
+                height={1847}
+                loading="lazy"
+                className="pointer-events-none absolute -bottom-28 right-0 z-0 hidden h-96 w-auto select-none object-contain opacity-25 mix-blend-screen lg:block"
+                draggable={false}
+              />
             </div>
           </div>
 
