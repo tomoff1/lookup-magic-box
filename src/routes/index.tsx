@@ -264,6 +264,11 @@ function LandingPage() {
                     Voir les tarifs
                   </Button>
                 </Link>
+                <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener">
+                  <Button variant="surface" size="lg">
+                    <DiscordIcon className="size-4" /> Discord
+                  </Button>
+                </a>
               </div>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-mono text-xs text-muted-foreground lg:justify-start">
