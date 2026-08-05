@@ -36,7 +36,8 @@ function providerErrorMessage(httpStatus: number, body: string): string {
   let detail = "";
   try {
     const parsed = JSON.parse(body) as Record<string, unknown>;
-    detail = [parsed.error, parsed.message].find((value) => typeof value === "string") as string | undefined ?? "";
+    const providerDetail = [parsed.error, parsed.message].find((value) => typeof value === "string");
+    detail = typeof providerDetail === "string" ? providerDetail : "";
   } catch {
     detail = body;
   }
