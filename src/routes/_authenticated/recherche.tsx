@@ -37,6 +37,12 @@ function SearchConsole() {
   const [query, setQuery] = useState("");
 
   const accountQuery = useQuery({ queryKey: ["account"], queryFn: () => account({}) });
+  const availableFn = useServerFn(getAvailableTypes);
+  const availableQuery = useQuery({ queryKey: ["available-types"], queryFn: () => availableFn({}) });
+  const availableTypes = availableQuery.data;
+  const visibleTypes = availableTypes
+    ? SEARCH_TYPES.filter((t) => availableTypes.includes(t.id))
+    : SEARCH_TYPES;
 
   const mutation = useMutation({
     mutationFn: (vars: { type: SearchTypeId; query: string }) => lookup({ data: vars }),
