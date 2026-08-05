@@ -47,6 +47,7 @@ function SearchConsole() {
   const mutation = useMutation({
     mutationFn: (vars: { type: SearchTypeId; query: string }) => lookup({ data: vars }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["account"] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["available-types"] }),
   });
 
   const effectiveType = visibleTypes.some((t) => t.id === type) ? type : (visibleTypes[0]?.id ?? type);
@@ -144,7 +145,7 @@ function SearchConsole() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (query.trim().length >= 2) mutation.mutate({ type: effectiveType, query: query.trim() });
+              if (active && query.trim().length >= 2) mutation.mutate({ type: active.id, query: query.trim() });
             }}
             className="panel flex flex-col gap-3 p-3 sm:flex-row sm:items-center"
           >

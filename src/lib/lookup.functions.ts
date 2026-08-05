@@ -87,7 +87,11 @@ const typeMapping: Record<string, string> = { identite: "name", telephone: "phon
         // Update last status in DB
         await supabaseAdmin
           .from("api_connectors")
-          .update({ last_status: res.status, last_called_at: new Date().toISOString() })
+          .update({
+            last_status: res.status,
+            last_called_at: new Date().toISOString(),
+            ...(res.status === "Module non inclus dans l’accès de cette clé API" ? { active: false } : {}),
+          })
           .eq("id", c.id);
           
         return { name: c.name, records: res.records, ok: res.ok, status: res.status, latencyMs: res.latencyMs };
@@ -188,7 +192,8 @@ export const getAvailableTypes = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
       .from("api_connectors")
-      .select("category")
-      .eq("active", true);
+      .select("category,last_status")
+      .eq("active", true)
+      .neq("last_status", "Module non inclus dans l’accès de cette clé API");
     return Array.from(new Set((data ?? []).map((row) => row.category as string)));
   });
