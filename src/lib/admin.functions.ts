@@ -48,10 +48,10 @@ export const setUserBanned = createServerFn({ method: "POST" })
     const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
     if (!isAdmin) throw new Error("Accès refusé.");
 
-    const { error } = await supabase
-      .from("profiles")
-      .update({ banned: data.banned })
-      .eq("id", data.userId);
+    const { error } = await supabase.rpc("admin_update_profile", {
+      _user_id: data.userId,
+      _banned: data.banned,
+    });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -66,13 +66,14 @@ export const setUserCredits = createServerFn({ method: "POST" })
     const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
     if (!isAdmin) throw new Error("Accès refusé.");
 
-    const { error } = await supabase
-      .from("profiles")
-      .update({ credits: data.credits })
-      .eq("id", data.userId);
+    const { error } = await supabase.rpc("admin_update_profile", {
+      _user_id: data.userId,
+      _credits: data.credits,
+    });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
 
 export const toggleSource = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -308,14 +309,16 @@ export const updateUserPlan = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
-    const patch: { plan?: string; daily_limit?: number } = {};
-    if (data.plan) patch.plan = data.plan;
-    if (typeof data.dailyLimit === "number") patch.daily_limit = data.dailyLimit;
-    if (!Object.keys(patch).length) return { ok: true };
-    const { error } = await context.supabase.from("profiles").update(patch).eq("id", data.userId);
+    if (!data.plan && typeof data.dailyLimit !== "number") return { ok: true };
+    const { error } = await context.supabase.rpc("admin_update_profile", {
+      _user_id: data.userId,
+      ...(data.plan ? { _plan: data.plan } : {}),
+      ...(typeof data.dailyLimit === "number" ? { _daily_limit: data.dailyLimit } : {}),
+    });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
 
 export const bulkCreditAction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
