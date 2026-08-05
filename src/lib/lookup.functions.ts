@@ -69,10 +69,11 @@ export const runLookup = createServerFn({ method: "POST" })
       throw new Error("Aucune API active pour ce type de recherche. Aucun crédit n’a été utilisé.");
     }
 
+const typeMapping: Record<string, string> = { identite: "name", telephone: "phone", email: "mail", pseudo: "username", discord: "discord", ip: "ip", ulp: "ulp", plaque: "plate", adresse: "address" };
     const { callConnector } = await import("./connector-runtime");
     const liveResults = await Promise.all(
       connectors.map(async (c) => {
-        const res = await callConnector(c as never, data.query);
+        const res = await callConnector(c as never, data.query, typeMapping[data.type] || data.type);
         
         // Update last status in DB
         await supabaseAdmin

@@ -32,20 +32,27 @@ export interface ConnectorCallResult {
   latencyMs: number;
 }
 
-function interpolate(template: string, query: string, apiKey: string | null): string {
+function interpolate(template: string, query: string, apiKey: string | null, type?: string): string {
   return template
     .replaceAll("{query}", encodeURIComponent(query))
     .replaceAll("{raw_query}", query)
+    .replaceAll("{type}", type ?? "")
     .replaceAll("{key}", apiKey ?? "");
 }
 
 export function buildRequest(
   connector: ConnectorConfig,
   query: string,
+  type?: string,
 ): { url: string; init: RequestInit } {
   const method = (connector.method || "GET").toUpperCase();
-  let url = interpolate(connector.url_template, query, connector.api_key);
-  const headers: Record<string, string> = { Accept: "application/json" };
+  let url = interpolate(connector.url_template, query, connector.api_key, type);
+  
+  // Standard User-Agent to avoid Cloudflare/WAF blocking common in OSINT APIs.
+  const headers: Record<string, string> = { 
+    Accept: "application/json",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  };
 
   const key = connector.api_key?.trim();
   if (key) {
@@ -62,7 +69,7 @@ export function buildRequest(
   if (method !== "GET" && method !== "HEAD") {
     headers["Content-Type"] = "application/json";
     init.body = connector.body_template
-      ? interpolate(connector.body_template, query, key ?? null)
+      ? interpolate(connector.body_template, query, key ?? null, type)
       : JSON.stringify({ query });
   }
   return { url, init };
@@ -126,14 +133,16 @@ export function extractRecords(
 export async function callConnector(
   connector: ConnectorConfig,
   query: string,
-  timeoutMs = 35000,
+  type?: string,
+  timeoutMs = 25000,
 ): Promise<ConnectorCallResult> {
-  const { url, init } = buildRequest(connector, query);
+  const { url, init } = buildRequest(connector, query, type);
   const startedAt = Date.now();
   let lastError = "Erreur réseau inconnue";
 
   // X4LT can occasionally leave a request hanging. A single retry is more
   // reliable than one very long request and still keeps provider usage bounded.
+  // Sequential retries can worsen perceived latency if the endpoint is consistently timing out.
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -147,7 +156,15 @@ export async function callConnector(
       try {
         payload = JSON.parse(text);
       } catch {
-        return { records: [], status: "Réponse non-JSON", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
+        // If we get non-JSON, it might be a Cloudflare challenge page.
+        const isCloudflare = text.includes("cloudflare") || text.includes("ray-id");
+        return { 
+          records: [], 
+          status: isCloudflare ? "Bloqué par Cloudflare (WAF)" : "Réponse non-JSON", 
+          ok: false, 
+          httpStatus: res.status, 
+          latencyMs: Date.now() - startedAt 
+        };
       }
       if (payload && typeof payload === "object") {
         const envelope = payload as Record<string, unknown>;
@@ -166,6 +183,8 @@ export async function callConnector(
         : err instanceof Error
           ? err.message.slice(0, 160)
           : "Erreur réseau inconnue";
+      
+      // If it's a timeout, sequential retrying might worsen the issue if the provider is down.
       if (!timedOut || attempt === 2) break;
     } finally {
       clearTimeout(timer);
