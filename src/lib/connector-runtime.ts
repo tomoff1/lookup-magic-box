@@ -231,7 +231,18 @@ export async function callConnector(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(url, { ...init, cache: "no-store", redirect: "error", signal: controller.signal });
+    // Le runtime de production accepte "follow" et "manual", mais pas "error".
+    // On utilise manual afin de ne jamais suivre une redirection vers une adresse interne.
+    const res = await fetch(url, { ...init, cache: "no-store", redirect: "manual", signal: controller.signal });
+    if (res.status >= 300 && res.status < 400) {
+      return {
+        records: [],
+        status: "Redirection inattendue du fournisseur",
+        ok: false,
+        httpStatus: res.status,
+        latencyMs: Date.now() - startedAt,
+      };
+    }
     const contentLength = Number(res.headers.get("content-length") ?? 0);
     if (contentLength > 2_000_000) {
       return { records: [], status: "Réponse fournisseur trop volumineuse", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
@@ -281,11 +292,10 @@ export async function callConnector(
     return { records, status: `OK · ${records.length} résultat${records.length > 1 ? "s" : ""} · ${latencyMs} ms`, ok: true, httpStatus: res.status, latencyMs };
   } catch (err) {
     const timedOut = err instanceof Error && err.name === "AbortError";
+    if (err instanceof Error) console.error("Connector request failed", err);
     const status = timedOut
       ? `Source temporairement saturée (${Math.round(timeoutMs / 1000)} s)`
-      : err instanceof Error
-        ? err.message.slice(0, 160)
-        : "Erreur réseau inconnue";
+      : "Connexion impossible avec le fournisseur";
     return { records: [], status, ok: false, httpStatus: null, latencyMs: Date.now() - startedAt };
   } finally {
     clearTimeout(timer);
