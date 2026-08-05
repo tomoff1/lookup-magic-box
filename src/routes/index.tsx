@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import brandVisual from "@/assets/lookup-ip-exe-brand.png.asset.json";
 import { Button } from "@/components/ui/button";
-import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
+import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
 import { ConsoleDemo } from "@/components/site/ConsoleDemo";
 import { SEARCH_TYPES } from "@/lib/search-types";
 
@@ -264,6 +264,11 @@ function LandingPage() {
                     Voir les tarifs
                   </Button>
                 </Link>
+                <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener">
+                  <Button variant="surface" size="lg">
+                    <DiscordIcon className="size-4" /> Discord
+                  </Button>
+                </a>
               </div>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-mono text-xs text-muted-foreground lg:justify-start">
@@ -647,12 +652,15 @@ function LandingPage() {
                     Créer un compte <ArrowRight />
                   </Button>
                 </Link>
-                <Link to="/sources">
+                <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener">
                   <Button variant="surface" size="lg">
-                    Explorer les sources
+                    <DiscordIcon className="size-4" /> Rejoindre la communauté
                   </Button>
-                </Link>
+                </a>
               </div>
+              <p className="mt-4 font-mono text-xs text-muted-foreground">
+                Support, annonces et nouvelles sources sur discord.gg/lookupdefou
+              </p>
             </div>
           </div>
         </div>
