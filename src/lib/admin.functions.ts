@@ -165,3 +165,264 @@ export const testConnector = createServerFn({ method: "POST" })
       .eq("id", data.id);
     return { status: res.status, ok: res.ok, latencyMs: res.latencyMs, sample: res.records.slice(0, 3) };
   });
+
+// ============================================================
+// Extensions console admin
+// ============================================================
+
+const requireAdmin = async (context: any) => {
+  const { data: isAdmin } = await context.supabase.rpc("has_role", {
+    _user_id: context.userId,
+    _role: "admin",
+  });
+  if (!isAdmin) throw new Error("Accès refusé.");
+};
+
+export const getAdminAnalytics = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAdmin(context);
+    const { supabase } = context;
+
+    const since = new Date(Date.now() - 29 * 86400000).toISOString();
+    const [logsRes, usersRes, rolesRes, connRes] = await Promise.all([
+      supabase.from("search_logs").select("*").gte("created_at", since).order("created_at", { ascending: false }).limit(5000),
+      supabase.from("profiles").select("*"),
+      supabase.from("user_roles").select("*"),
+      supabase.from("api_connectors").select("id, name, category, active, last_status, last_called_at"),
+    ]);
+
+    const logs = logsRes.data ?? [];
+    const users = usersRes.data ?? [];
+    const roles = rolesRes.data ?? [];
+    const connectors = connRes.data ?? [];
+
+    const dayKey = (iso: string) => new Date(iso).toISOString().slice(0, 10);
+    const days: { day: string; count: number }[] = [];
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+      days.push({ day: d, count: 0 });
+    }
+    const dayIndex = new Map(days.map((d, i) => [d.day, i]));
+    const byType = new Map<string, number>();
+    const byUser = new Map<string, number>();
+    let zeroResults = 0;
+
+    for (const log of logs) {
+      const idx = dayIndex.get(dayKey(log.created_at));
+      if (idx !== undefined) days[idx]!.count += 1;
+      byType.set(log.search_type, (byType.get(log.search_type) ?? 0) + 1);
+      byUser.set(log.user_id, (byUser.get(log.user_id) ?? 0) + 1);
+      if ((log.result_count ?? 0) === 0) zeroResults += 1;
+    }
+
+    const startOfDay = new Date();
+    startOfDay.setUTCHours(0, 0, 0, 0);
+    const today = logs.filter((l) => new Date(l.created_at) >= startOfDay).length;
+    const last7 = logs.filter((l) => new Date(l.created_at) >= new Date(Date.now() - 7 * 86400000)).length;
+    const prev7 = logs.filter((l) => {
+      const t = new Date(l.created_at).getTime();
+      return t < Date.now() - 7 * 86400000 && t >= Date.now() - 14 * 86400000;
+    }).length;
+
+    const topUsers = [...byUser.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([id, count]) => {
+        const u = users.find((x) => x.id === id);
+        return { id, count, name: u?.display_name ?? "Utilisateur", email: u?.email ?? null };
+      });
+
+    const planCounts = users.reduce<Record<string, number>>((acc, u) => {
+      acc[u.plan] = (acc[u.plan] ?? 0) + 1;
+      return acc;
+    }, {});
+
+    return {
+      days,
+      today,
+      last7,
+      prev7,
+      growth: prev7 === 0 ? (last7 > 0 ? 100 : 0) : Math.round(((last7 - prev7) / prev7) * 100),
+      zeroResults,
+      successRate: logs.length ? Math.round(((logs.length - zeroResults) / logs.length) * 100) : 0,
+      topTypes: [...byType.entries()].sort((a, b) => b[1] - a[1]).map(([type, count]) => ({ type, count })),
+      topUsers,
+      planCounts,
+      admins: roles.filter((r) => r.role === "admin").length,
+      newUsers7: users.filter((u) => new Date(u.created_at) >= new Date(Date.now() - 7 * 86400000)).length,
+      creditsInCirculation: users.reduce((acc, u) => acc + (u.credits ?? 0), 0),
+      connectors: {
+        total: connectors.length,
+        active: connectors.filter((c) => c.active).length,
+        degraded: connectors.filter((c) => c.active && c.last_status && !/ok|200|succ/i.test(c.last_status)).length,
+        list: connectors,
+      },
+    };
+  });
+
+export const listUserRoles = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAdmin(context);
+    const { data } = await context.supabase.from("user_roles").select("*");
+    return data ?? [];
+  });
+
+export const setUserRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ userId: z.string().uuid(), role: z.enum(["admin", "user"]), grant: z.boolean() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    if (data.userId === context.userId && data.role === "admin" && !data.grant) {
+      throw new Error("Impossible de retirer votre propre accès administrateur.");
+    }
+    if (data.grant) {
+      const { error } = await context.supabase
+        .from("user_roles")
+        .upsert({ user_id: data.userId, role: data.role }, { onConflict: "user_id,role" });
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await context.supabase
+        .from("user_roles")
+        .delete()
+        .eq("user_id", data.userId)
+        .eq("role", data.role);
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+export const updateUserPlan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        userId: z.string().uuid(),
+        plan: z.enum(["decouverte", "starter", "pro", "illimite"]).optional(),
+        dailyLimit: z.number().int().min(0).max(100000).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const patch: Record<string, unknown> = {};
+    if (data.plan) patch.plan = data.plan;
+    if (typeof data.dailyLimit === "number") patch.daily_limit = data.dailyLimit;
+    if (!Object.keys(patch).length) return { ok: true };
+    const { error } = await context.supabase.from("profiles").update(patch).eq("id", data.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const bulkCreditAction = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        amount: z.number().int().min(-100000).max(100000),
+        mode: z.enum(["add", "set"]).default("add"),
+        target: z.enum(["all", "active"]).default("all"),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let query = supabaseAdmin.from("profiles").select("id, credits");
+    if (data.target === "active") query = query.eq("banned", false);
+    const { data: rows, error } = await query;
+    if (error) throw new Error(error.message);
+    const updates = (rows ?? []).map((r) => ({
+      id: r.id,
+      credits: data.mode === "set" ? data.amount : Math.max(0, (r.credits ?? 0) + data.amount),
+    }));
+    for (const chunkStart of [...Array(Math.ceil(updates.length / 100)).keys()]) {
+      const chunk = updates.slice(chunkStart * 100, chunkStart * 100 + 100);
+      await Promise.all(
+        chunk.map((u) => supabaseAdmin.from("profiles").update({ credits: u.credits }).eq("id", u.id)),
+      );
+    }
+    return { ok: true, affected: updates.length };
+  });
+
+export const purgeSearchLogs = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ olderThanDays: z.number().int().min(0).max(3650) }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const cutoff = new Date(Date.now() - data.olderThanDays * 86400000).toISOString();
+    const { error, count } = await supabaseAdmin
+      .from("search_logs")
+      .delete({ count: "exact" })
+      .lt("created_at", cutoff);
+    if (error) throw new Error(error.message);
+    return { ok: true, deleted: count ?? 0 };
+  });
+
+export const exportData = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ kind: z.enum(["users", "logs"]) }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    if (data.kind === "users") {
+      const { data: rows } = await context.supabase
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: false });
+      const header = "email,nom,plan,credits,limite_jour,suspendu,cree_le";
+      const lines = (rows ?? []).map((r) =>
+        [r.email, r.display_name, r.plan, r.credits, r.daily_limit, r.banned ? "oui" : "non", r.created_at]
+          .map(esc)
+          .join(","),
+      );
+      return { filename: "utilisateurs.csv", csv: [header, ...lines].join("\n") };
+    }
+    const { data: rows } = await context.supabase
+      .from("search_logs")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(5000);
+    const header = "date,type,requete,resultats,credits,utilisateur";
+    const lines = (rows ?? []).map((r) =>
+      [r.created_at, r.search_type, r.query, r.result_count, r.credits_used, r.user_id].map(esc).join(","),
+    );
+    return { filename: "journaux.csv", csv: [header, ...lines].join("\n") };
+  });
+
+export const toggleAllConnectors = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ active: z.boolean() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const { error } = await context.supabase
+      .from("api_connectors")
+      .update({ active: data.active })
+      .not("id", "is", null);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const healthCheckAll = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ query: z.string().trim().min(1).max(200) }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: connectors } = await supabaseAdmin.from("api_connectors").select("*").eq("active", true);
+    const { callConnector } = await import("./connector-runtime");
+    const results: { id: string; name: string; ok: boolean; status: string; latencyMs: number }[] = [];
+    for (const c of connectors ?? []) {
+      const res = await callConnector(c as never, data.query);
+      await supabaseAdmin
+        .from("api_connectors")
+        .update({ last_status: res.status, last_called_at: new Date().toISOString() })
+        .eq("id", c.id);
+      results.push({ id: c.id, name: c.name, ok: res.ok, status: res.status, latencyMs: res.latencyMs });
+    }
+    return { results };
+  });
