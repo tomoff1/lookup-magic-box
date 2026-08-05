@@ -115,6 +115,14 @@ export function SiteHeader() {
       >
         Sources
       </Link>
+      <a
+        href={DISCORD_URL}
+        target="_blank"
+        rel="noreferrer noopener"
+        className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm font-medium text-primary-glow transition-colors hover:border-primary/60 hover:bg-primary/15"
+      >
+        <DiscordIcon className="size-3.5" /> Discord
+      </a>
       {email ? (
         <>
           <Link
