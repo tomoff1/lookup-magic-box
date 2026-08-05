@@ -52,7 +52,7 @@ function providerErrorMessage(httpStatus: number, body: string): string {
   if (httpStatus === 403) return "Accès refusé par le fournisseur";
   if (httpStatus === 429) return "Quota quotidien du fournisseur atteint";
   if (httpStatus >= 500) return "Service fournisseur temporairement indisponible";
-  return detail.trim().slice(0, 160) || `Erreur HTTP ${httpStatus}`;
+  return httpStatus >= 400 ? `Requête refusée par le fournisseur (${httpStatus})` : "Réponse fournisseur invalide";
 }
 
 function interpolate(template: string, query: string, apiKey: string | null, type?: string): string {
