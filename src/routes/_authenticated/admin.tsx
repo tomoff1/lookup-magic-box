@@ -307,46 +307,63 @@ function AdminPage() {
           )}
 
           {tab === "logs" && (
-            <div className="panel mt-4 overflow-hidden border-border/40">
-              <div className="hidden grid-cols-6 border-b border-border/40 bg-surface/50 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground sm:grid">
-                <div className="col-span-2 flex items-center gap-2"><Search className="size-3" /> Requête</div>
-                <div>Type</div>
-                <div>Utilisateur</div>
-                <div>Résultats</div>
-                <div className="text-right flex items-center justify-end gap-2"><Clock className="size-3" /> Date</div>
-              </div>
-              <div className="divide-y divide-border/40">
-                {data.logs.map((l) => (
-                  <div key={l.id} className="flex flex-col gap-2 px-6 py-4 text-sm transition-colors hover:bg-surface/30 sm:grid sm:grid-cols-6 sm:items-center sm:gap-4">
-                    <div className="col-span-2 font-mono text-xs font-semibold text-primary-glow truncate">
-                      {l.query}
-                    </div>
-                    <div className="flex items-center sm:block">
-                      <span className="rounded bg-surface-lighter px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:bg-transparent sm:p-0">
-                        {l.search_type}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
-                      <UserIcon className="size-3 shrink-0" />
-                       <span>{l.actorName}</span>
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {l.result_count} <span className="opacity-60">trouvés</span>
-                    </div>
-                    <div className="text-right text-[10px] text-muted-foreground/60 sm:text-xs">
-                      {formatDistanceToNow(new Date(l.created_at), { addSuffix: true, locale: fr })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {data.logs.length === 0 && (
-                <div className="p-12 text-center">
-                  <Activity className="mx-auto mb-3 size-8 text-muted-foreground/20" />
-                  <p className="text-sm text-muted-foreground">Aucun événement enregistré dans les journaux.</p>
+            <>
+              <div className="panel mt-4 flex items-center gap-3 border-border/40 p-4">
+                <div className="relative flex-1">
+                  <Filter className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={logFilter}
+                    onChange={(e) => setLogFilter(e.target.value)}
+                    placeholder="Filtrer par requête, module ou utilisateur…"
+                    className="h-9 border-border/50 bg-surface/50 pl-9 text-xs"
+                  />
                 </div>
-              )}
-            </div>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/70">
+                  {filteredLogs.length} évènement(s)
+                </span>
+              </div>
+              <div className="panel mt-3 overflow-hidden border-border/40">
+                <div className="hidden grid-cols-6 border-b border-border/40 bg-surface/50 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground sm:grid">
+                  <div className="col-span-2 flex items-center gap-2"><Search className="size-3" /> Requête</div>
+                  <div>Type</div>
+                  <div>Utilisateur</div>
+                  <div>Résultats</div>
+                  <div className="text-right flex items-center justify-end gap-2"><Clock className="size-3" /> Date</div>
+                </div>
+                <div className="divide-y divide-border/40">
+                  {filteredLogs.map((l) => (
+                    <div key={l.id} className="flex flex-col gap-2 px-6 py-4 text-sm transition-colors hover:bg-surface/30 sm:grid sm:grid-cols-6 sm:items-center sm:gap-4">
+                      <div className="col-span-2 font-mono text-xs font-semibold text-primary-glow truncate">
+                        {l.query}
+                      </div>
+                      <div className="flex items-center sm:block">
+                        <span className="rounded bg-surface-lighter px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:bg-transparent sm:p-0">
+                          {l.search_type}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
+                        <UserIcon className="size-3 shrink-0" />
+                        <span>{l.actorName}</span>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {l.result_count} <span className="opacity-60">trouvés</span>
+                      </div>
+                      <div className="text-right text-[10px] text-muted-foreground/60 sm:text-xs">
+                        {formatDistanceToNow(new Date(l.created_at), { addSuffix: true, locale: fr })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {filteredLogs.length === 0 && (
+                  <div className="p-12 text-center">
+                    <Activity className="mx-auto mb-3 size-8 text-muted-foreground/20" />
+                    <p className="text-sm text-muted-foreground">Aucun évènement correspondant.</p>
+                  </div>
+                )}
+              </div>
+            </>
           )}
+
         </div>
       </div>
     </div>
