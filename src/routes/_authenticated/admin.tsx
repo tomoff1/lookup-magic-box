@@ -1,16 +1,42 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-import { Activity, Ban, Coins, Database, Loader2, ShieldCheck, Users, Search, Clock, User as UserIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import {
+  Activity,
+  Ban,
+  Coins,
+  Database,
+  Loader2,
+  ShieldCheck,
+  Users,
+  Search,
+  Clock,
+  User as UserIcon,
+  Crown,
+  Filter,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { ConnectorsPanel } from "@/components/admin/ConnectorsPanel";
-import { getAdminOverview, setUserBanned, setUserCredits, toggleSource } from "@/lib/admin.functions";
+import { AnalyticsPanel } from "@/components/admin/AnalyticsPanel";
+import { MaintenancePanel } from "@/components/admin/MaintenancePanel";
+import {
+  getAdminOverview,
+  listUserRoles,
+  setUserBanned,
+  setUserCredits,
+  setUserRole,
+  toggleSource,
+  updateUserPlan,
+} from "@/lib/admin.functions";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
+
+const PLANS = ["decouverte", "starter", "pro", "illimite"] as const;
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -30,13 +56,26 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function AdminPage() {
   const queryClient = useQueryClient();
   const overview = useServerFn(getAdminOverview);
+  const rolesFn = useServerFn(listUserRoles);
   const ban = useServerFn(setUserBanned);
   const credits = useServerFn(setUserCredits);
   const flipSource = useServerFn(toggleSource);
-  const [tab, setTab] = useState<"users" | "connectors" | "sources" | "logs">("users");
+  const roleFn = useServerFn(setUserRole);
+  const planFn = useServerFn(updateUserPlan);
+  const [tab, setTab] = useState<"analytics" | "users" | "connectors" | "sources" | "logs" | "maintenance">(
+    "analytics",
+  );
+  const [userFilter, setUserFilter] = useState("");
+  const [onlyBanned, setOnlyBanned] = useState(false);
+  const [logFilter, setLogFilter] = useState("");
 
   const q = useQuery({ queryKey: ["admin"], queryFn: () => overview({}), retry: false });
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin"] });
+  const rolesQ = useQuery({ queryKey: ["admin-roles"], queryFn: () => rolesFn({}), retry: false });
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["admin"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-roles"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-analytics"] });
+  };
 
   const banMutation = useMutation({
     mutationFn: (v: { userId: string; banned: boolean }) => ban({ data: v }),
@@ -44,12 +83,34 @@ function AdminPage() {
   });
   const creditsMutation = useMutation({
     mutationFn: (v: { userId: string; credits: number }) => credits({ data: v }),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      toast.success("Crédits mis à jour");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
   const sourceMutation = useMutation({
     mutationFn: (v: { id: string; active: boolean }) => flipSource({ data: v }),
     onSuccess: invalidate,
   });
+  const roleMutation = useMutation({
+    mutationFn: (v: { userId: string; grant: boolean }) =>
+      roleFn({ data: { userId: v.userId, role: "admin", grant: v.grant } }),
+    onSuccess: () => {
+      toast.success("Rôle mis à jour");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const planMutation = useMutation({
+    mutationFn: (v: { userId: string; plan?: string; dailyLimit?: number }) => planFn({ data: v as never }),
+    onSuccess: () => {
+      toast.success("Offre mise à jour");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   if (q.isLoading) {
     return (
