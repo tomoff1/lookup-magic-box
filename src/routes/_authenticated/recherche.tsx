@@ -74,6 +74,15 @@ function SearchConsole() {
               </p>
             </div>
             <div className="flex items-center gap-2">
+              {mutation.data?.dailyLimit != null && (
+                <div className="panel flex items-center gap-2 px-4 py-2 text-sm">
+                  <History className="size-4 text-primary-glow" />
+                  <span className="font-mono font-semibold">
+                    {mutation.data.dailyLeft}/{mutation.data.dailyLimit}
+                  </span>
+                  <span className="text-muted-foreground">aujourd’hui</span>
+                </div>
+              )}
               <div className="panel flex items-center gap-2 px-4 py-2 text-sm">
                 <Coins className="size-4 text-primary-glow" />
                 <span className="font-mono font-semibold">{credits}</span>
