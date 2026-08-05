@@ -42,7 +42,7 @@ function SearchConsole() {
   const availableTypes = availableQuery.data;
   const visibleTypes = availableTypes
     ? SEARCH_TYPES.filter((t) => availableTypes.includes(t.id))
-    : SEARCH_TYPES;
+    : [];
 
   const mutation = useMutation({
     mutationFn: (vars: { type: SearchTypeId; query: string }) => lookup({ data: vars }),
@@ -50,8 +50,7 @@ function SearchConsole() {
   });
 
   const effectiveType = visibleTypes.some((t) => t.id === type) ? type : (visibleTypes[0]?.id ?? type);
-  const active = visibleTypes.find((t) => t.id === effectiveType) ?? SEARCH_TYPES[0];
-  if (!active) return null;
+  const active = visibleTypes.find((t) => t.id === effectiveType);
   const credits = accountQuery.data?.profile?.credits ?? 0;
   const isAdmin = accountQuery.data?.isAdmin;
   const dailyLimit = accountQuery.data?.profile?.daily_limit ?? 25;
@@ -112,7 +111,12 @@ function SearchConsole() {
           </div>
 
           {/* type selector */}
-          <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <div className="mb-4 grid min-h-11 grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            {availableQuery.isPending && (
+              <div className="col-span-2 flex h-11 items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" /> Vérification des modules disponibles…
+              </div>
+            )}
             {visibleTypes.map((t) => {
               const Icon = t.icon;
               const selected = t.id === effectiveType;
@@ -150,7 +154,7 @@ function SearchConsole() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 maxLength={200}
-                placeholder={active.placeholder}
+                placeholder={active?.placeholder ?? "Chargement des modules…"}
                 className="h-11 border-0 bg-transparent px-0 font-mono text-base shadow-none focus-visible:ring-0"
               />
             </div>
@@ -158,7 +162,7 @@ function SearchConsole() {
               type="submit"
               variant="hero"
               size="lg"
-              disabled={mutation.isPending || query.trim().length < 2}
+              disabled={mutation.isPending || availableQuery.isPending || !active || query.trim().length < 2}
             >
               {mutation.isPending ? <Loader2 className="animate-spin" /> : <Search />}
               {mutation.isPending ? "Recherche…" : "Lancer"}

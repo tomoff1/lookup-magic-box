@@ -38,7 +38,10 @@ export const runLookup = createServerFn({ method: "POST" })
       .eq("id", userId)
       .maybeSingle();
 
-    if (profileError) throw new Error(profileError.message);
+    if (profileError) {
+      console.error("Profile lookup failed", profileError);
+      throw new Error("Impossible de vérifier votre compte.");
+    }
     if (!profileRow) throw new Error("Profil introuvable.");
     const profile = profileRow as typeof profileRow & { daily_limit?: number; plan?: string };
     if (profile.banned) throw new Error("Votre compte est suspendu.");
@@ -112,27 +115,36 @@ const typeMapping: Record<string, string> = { identite: "name", telephone: "phon
       sourceStatuses: liveResults.map(({ name, ok, status, latencyMs }) => ({ name, ok, status, latencyMs })),
     };
 
-    // Charge le crédit seulement si on a pu interroger des sources.
-    const { error: creditError } = await supabase
-      .from("profiles")
-      .update({ credits: profile.credits - 1 })
-      .eq("id", userId);
-      
-    if (creditError) throw new Error(creditError.message);
-
-    await supabase.from("search_logs").insert({
-      user_id: userId,
-      search_type: data.type,
-      query: data.query,
-      result_count: dossier.records.length,
-      credits_used: 1,
-    });
+    // Débit et journalisation atomiques côté serveur : aucune falsification ou
+    // recherche concurrente ne peut contourner les crédits et le quota.
+    const { data: consumptionRows, error: creditError } = await supabaseAdmin.rpc(
+      "consume_lookup_credit",
+      {
+        _user_id: userId,
+        _search_type: data.type,
+        _query: data.query,
+        _result_count: dossier.records.length,
+      },
+    );
+    if (creditError) {
+      console.error("Atomic credit consumption failed", creditError);
+      const knownMessage = creditError.message.includes("Quota journalier")
+        ? "Quota journalier atteint."
+        : creditError.message.includes("Crédits épuisés")
+          ? "Crédits épuisés. Rechargez votre compte."
+          : creditError.message.includes("suspendu")
+            ? "Votre compte est suspendu."
+            : "Impossible de valider la consommation du crédit.";
+      throw new Error(knownMessage);
+    }
+    const consumption = consumptionRows?.[0];
+    if (!consumption) throw new Error("Impossible de valider la consommation du crédit.");
 
     return {
       ...dossier,
-      creditsLeft: profile.credits - 1,
-      dailyLimit,
-      dailyLeft: Math.max(0, dailyLimit - ((usedToday ?? 0) + 1)),
+      creditsLeft: consumption.credits_left,
+      dailyLimit: consumption.daily_limit,
+      dailyLeft: consumption.daily_left,
     };
   });
 

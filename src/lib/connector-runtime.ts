@@ -52,7 +52,7 @@ function providerErrorMessage(httpStatus: number, body: string): string {
   if (httpStatus === 403) return "Accès refusé par le fournisseur";
   if (httpStatus === 429) return "Quota quotidien du fournisseur atteint";
   if (httpStatus >= 500) return "Service fournisseur temporairement indisponible";
-  return detail.trim().slice(0, 160) || `Erreur HTTP ${httpStatus}`;
+  return httpStatus >= 400 ? `Requête refusée par le fournisseur (${httpStatus})` : "Réponse fournisseur invalide";
 }
 
 function interpolate(template: string, query: string, apiKey: string | null, type?: string): string {
@@ -63,6 +63,34 @@ function interpolate(template: string, query: string, apiKey: string | null, typ
     .replaceAll("{key}", apiKey ?? "");
 }
 
+function interpolateJson(template: string, query: string, apiKey: string | null, type?: string): string {
+  const escapeJsonString = (value: string) => JSON.stringify(value).slice(1, -1);
+  return template
+    .replaceAll("{query}", escapeJsonString(query))
+    .replaceAll("{raw_query}", escapeJsonString(query))
+    .replaceAll("{type}", escapeJsonString(type ?? ""))
+    .replaceAll("{key}", escapeJsonString(apiKey ?? ""));
+}
+
+function assertSafeConnectorUrl(value: string): void {
+  const parsed = new URL(value);
+  const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const blockedHostname =
+    hostname === "localhost" ||
+    hostname === "0.0.0.0" ||
+    hostname === "::1" ||
+    hostname.endsWith(".local") ||
+    /^127\./.test(hostname) ||
+    /^10\./.test(hostname) ||
+    /^192\.168\./.test(hostname) ||
+    /^169\.254\./.test(hostname) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(hostname);
+
+  if (parsed.protocol !== "https:" || blockedHostname) {
+    throw new Error("URL de connecteur refusée : HTTPS public requis");
+  }
+}
+
 export function buildRequest(
   connector: ConnectorConfig,
   query: string,
@@ -70,6 +98,7 @@ export function buildRequest(
 ): { url: string; init: RequestInit } {
   const method = (connector.method || "GET").toUpperCase();
   let url = interpolate(connector.url_template, query, connector.api_key, type);
+  assertSafeConnectorUrl(url);
   
   // Standard User-Agent to avoid Cloudflare/WAF blocking common in OSINT APIs.
   const headers: Record<string, string> = { 
@@ -92,7 +121,7 @@ export function buildRequest(
   if (method !== "GET" && method !== "HEAD") {
     headers["Content-Type"] = "application/json";
     init.body = connector.body_template
-      ? interpolate(connector.body_template, query, key ?? null, type)
+      ? interpolateJson(connector.body_template, query, key ?? null, type)
       : JSON.stringify({ query });
   }
   return { url, init };
@@ -202,8 +231,28 @@ export async function callConnector(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(url, { ...init, cache: "no-store", signal: controller.signal });
-    const text = await res.text();
+    const res = await fetch(url, { ...init, cache: "no-store", redirect: "error", signal: controller.signal });
+    const contentLength = Number(res.headers.get("content-length") ?? 0);
+    if (contentLength > 2_000_000) {
+      return { records: [], status: "Réponse fournisseur trop volumineuse", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
+    }
+    const reader = res.body?.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    let received = 0;
+    if (reader) {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        received += value.byteLength;
+        if (received > 2_000_000) {
+          controller.abort();
+          return { records: [], status: "Réponse fournisseur trop volumineuse", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+      text += decoder.decode();
+    }
     if (!res.ok) {
       return { records: [], status: providerErrorMessage(res.status, text), ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
     }

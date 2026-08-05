@@ -190,6 +190,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_lookup_credit: {
+        Args: {
+          _query: string
+          _result_count: number
+          _search_type: string
+          _user_id: string
+        }
+        Returns: {
+          credits_left: number
+          daily_left: number
+          daily_limit: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
