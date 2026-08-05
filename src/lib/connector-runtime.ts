@@ -231,7 +231,14 @@ export async function callConnector(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(url, { ...init, cache: "no-store", redirect: "error", signal: controller.signal });
+    // Cloudflare Workers explicitly does not support the 'cache' property in RequestInit.
+    // 'redirect: error' can also cause issues in some runtimes; 'manual' is safer for outbound.
+    const res = await fetch(url, { ...init, redirect: "manual", signal: controller.signal });
+    
+    if (res.status >= 300 && res.status < 400) {
+      return { records: [], status: "Redirection inattendue du fournisseur", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
+    }
+
     const contentLength = Number(res.headers.get("content-length") ?? 0);
     if (contentLength > 2_000_000) {
       return { records: [], status: "Réponse fournisseur trop volumineuse", ok: false, httpStatus: res.status, latencyMs: Date.now() - startedAt };
@@ -281,11 +288,13 @@ export async function callConnector(
     return { records, status: `OK · ${records.length} résultat${records.length > 1 ? "s" : ""} · ${latencyMs} ms`, ok: true, httpStatus: res.status, latencyMs };
   } catch (err) {
     const timedOut = err instanceof Error && err.name === "AbortError";
-    const status = timedOut
-      ? `Source temporairement saturée (${Math.round(timeoutMs / 1000)} s)`
-      : err instanceof Error
-        ? err.message.slice(0, 160)
-        : "Erreur réseau inconnue";
+    // Sanitize error message to avoid technical leakage (like "Invalid redirect value").
+    let status = "La source a rencontré une erreur réseau";
+    if (timedOut) {
+      status = `Source temporairement saturée (${Math.round(timeoutMs / 1000)} s)`;
+    } else {
+      console.error(`Connector call failed for ${connector.name}:`, err);
+    }
     return { records: [], status, ok: false, httpStatus: null, latencyMs: Date.now() - startedAt };
   } finally {
     clearTimeout(timer);
