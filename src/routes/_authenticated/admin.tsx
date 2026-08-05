@@ -1,16 +1,42 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-import { Activity, Ban, Coins, Database, Loader2, ShieldCheck, Users, Search, Clock, User as UserIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import {
+  Activity,
+  Ban,
+  Coins,
+  Database,
+  Loader2,
+  ShieldCheck,
+  Users,
+  Search,
+  Clock,
+  User as UserIcon,
+  Crown,
+  Filter,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { ConnectorsPanel } from "@/components/admin/ConnectorsPanel";
-import { getAdminOverview, setUserBanned, setUserCredits, toggleSource } from "@/lib/admin.functions";
+import { AnalyticsPanel } from "@/components/admin/AnalyticsPanel";
+import { MaintenancePanel } from "@/components/admin/MaintenancePanel";
+import {
+  getAdminOverview,
+  listUserRoles,
+  setUserBanned,
+  setUserCredits,
+  setUserRole,
+  toggleSource,
+  updateUserPlan,
+} from "@/lib/admin.functions";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
+
+const PLANS = ["decouverte", "starter", "pro", "illimite"] as const;
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -30,13 +56,26 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function AdminPage() {
   const queryClient = useQueryClient();
   const overview = useServerFn(getAdminOverview);
+  const rolesFn = useServerFn(listUserRoles);
   const ban = useServerFn(setUserBanned);
   const credits = useServerFn(setUserCredits);
   const flipSource = useServerFn(toggleSource);
-  const [tab, setTab] = useState<"users" | "connectors" | "sources" | "logs">("users");
+  const roleFn = useServerFn(setUserRole);
+  const planFn = useServerFn(updateUserPlan);
+  const [tab, setTab] = useState<"analytics" | "users" | "connectors" | "sources" | "logs" | "maintenance">(
+    "analytics",
+  );
+  const [userFilter, setUserFilter] = useState("");
+  const [onlyBanned, setOnlyBanned] = useState(false);
+  const [logFilter, setLogFilter] = useState("");
 
   const q = useQuery({ queryKey: ["admin"], queryFn: () => overview({}), retry: false });
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin"] });
+  const rolesQ = useQuery({ queryKey: ["admin-roles"], queryFn: () => rolesFn({}), retry: false });
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["admin"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-roles"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-analytics"] });
+  };
 
   const banMutation = useMutation({
     mutationFn: (v: { userId: string; banned: boolean }) => ban({ data: v }),
@@ -44,12 +83,56 @@ function AdminPage() {
   });
   const creditsMutation = useMutation({
     mutationFn: (v: { userId: string; credits: number }) => credits({ data: v }),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      toast.success("Crédits mis à jour");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
   const sourceMutation = useMutation({
     mutationFn: (v: { id: string; active: boolean }) => flipSource({ data: v }),
     onSuccess: invalidate,
   });
+  const roleMutation = useMutation({
+    mutationFn: (v: { userId: string; grant: boolean }) =>
+      roleFn({ data: { userId: v.userId, role: "admin", grant: v.grant } }),
+    onSuccess: () => {
+      toast.success("Rôle mis à jour");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const planMutation = useMutation({
+    mutationFn: (v: { userId: string; plan?: string; dailyLimit?: number }) => planFn({ data: v as never }),
+    onSuccess: () => {
+      toast.success("Offre mise à jour");
+      invalidate();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const adminIds = useMemo(
+    () => new Set((rolesQ.data ?? []).filter((r) => r.role === "admin").map((r) => r.user_id)),
+    [rolesQ.data],
+  );
+
+  const filteredUsers = useMemo(() => {
+    const term = userFilter.trim().toLowerCase();
+    return (q.data?.users ?? []).filter((u) => {
+      if (onlyBanned && !u.banned) return false;
+      if (!term) return true;
+      return `${u.email ?? ""} ${u.display_name ?? ""} ${u.plan ?? ""}`.toLowerCase().includes(term);
+    });
+  }, [q.data, userFilter, onlyBanned]);
+
+  const filteredLogs = useMemo(() => {
+    const term = logFilter.trim().toLowerCase();
+    if (!term) return q.data?.logs ?? [];
+    return (q.data?.logs ?? []).filter((l) =>
+      `${l.query} ${l.search_type} ${l.actorName} ${l.actorEmail ?? ""}`.toLowerCase().includes(term),
+    );
+  }, [q.data, logFilter]);
+
 
   if (q.isLoading) {
     return (
@@ -128,10 +211,12 @@ function AdminPage() {
           <div className="mt-10 flex gap-1.5 overflow-x-auto pb-2 scrollbar-none">
             {(
               [
+                ["analytics", "Statistiques"],
                 ["users", "Utilisateurs"],
                 ["connectors", "Passerelles API"],
                 ["sources", "Bases de données"],
                 ["logs", "Journal d'activité"],
+                ["maintenance", "Maintenance"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -150,20 +235,52 @@ function AdminPage() {
             ))}
           </div>
 
+          {tab === "analytics" && <AnalyticsPanel />}
+          {tab === "maintenance" && <MaintenancePanel />}
+
           {tab === "users" && (
-            <div className="panel mt-4 overflow-hidden border-border/40 divide-y divide-border/40">
-              {data.users.map((u) => (
-                <UserRow
-                  key={u.id}
-                  user={u}
-                  onBan={(banned) => banMutation.mutate({ userId: u.id, banned })}
-                  onCredits={(c) => creditsMutation.mutate({ userId: u.id, credits: c })}
-                />
-              ))}
-            </div>
+            <>
+              <div className="panel mt-4 flex flex-wrap items-center gap-3 border-border/40 p-4">
+                <div className="relative min-w-[200px] flex-1">
+                  <Filter className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={userFilter}
+                    onChange={(e) => setUserFilter(e.target.value)}
+                    placeholder="Rechercher un compte (email, nom, offre)…"
+                    className="h-9 border-border/50 bg-surface/50 pl-9 text-xs"
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Switch checked={onlyBanned} onCheckedChange={setOnlyBanned} />
+                  Suspendus uniquement
+                </label>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/70">
+                  {filteredUsers.length} compte(s)
+                </span>
+              </div>
+              <div className="panel mt-3 overflow-hidden border-border/40 divide-y divide-border/40">
+                {filteredUsers.map((u) => (
+                  <UserRow
+                    key={u.id}
+                    user={u}
+                    isAdmin={adminIds.has(u.id)}
+                    onBan={(banned) => banMutation.mutate({ userId: u.id, banned })}
+                    onCredits={(c) => creditsMutation.mutate({ userId: u.id, credits: c })}
+                    onRole={(grant) => roleMutation.mutate({ userId: u.id, grant })}
+                    onPlan={(plan) => planMutation.mutate({ userId: u.id, plan })}
+                    onLimit={(dailyLimit) => planMutation.mutate({ userId: u.id, dailyLimit })}
+                  />
+                ))}
+                {filteredUsers.length === 0 && (
+                  <div className="p-10 text-center text-sm text-muted-foreground">Aucun compte correspondant.</div>
+                )}
+              </div>
+            </>
           )}
 
           {tab === "connectors" && <ConnectorsPanel />}
+
+
 
           {tab === "sources" && (
             <div className="panel mt-4 overflow-hidden border-border/40 divide-y divide-border/40">
@@ -190,46 +307,63 @@ function AdminPage() {
           )}
 
           {tab === "logs" && (
-            <div className="panel mt-4 overflow-hidden border-border/40">
-              <div className="hidden grid-cols-6 border-b border-border/40 bg-surface/50 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground sm:grid">
-                <div className="col-span-2 flex items-center gap-2"><Search className="size-3" /> Requête</div>
-                <div>Type</div>
-                <div>Utilisateur</div>
-                <div>Résultats</div>
-                <div className="text-right flex items-center justify-end gap-2"><Clock className="size-3" /> Date</div>
-              </div>
-              <div className="divide-y divide-border/40">
-                {data.logs.map((l) => (
-                  <div key={l.id} className="flex flex-col gap-2 px-6 py-4 text-sm transition-colors hover:bg-surface/30 sm:grid sm:grid-cols-6 sm:items-center sm:gap-4">
-                    <div className="col-span-2 font-mono text-xs font-semibold text-primary-glow truncate">
-                      {l.query}
-                    </div>
-                    <div className="flex items-center sm:block">
-                      <span className="rounded bg-surface-lighter px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:bg-transparent sm:p-0">
-                        {l.search_type}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
-                      <UserIcon className="size-3 shrink-0" />
-                       <span>{l.actorName}</span>
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {l.result_count} <span className="opacity-60">trouvés</span>
-                    </div>
-                    <div className="text-right text-[10px] text-muted-foreground/60 sm:text-xs">
-                      {formatDistanceToNow(new Date(l.created_at), { addSuffix: true, locale: fr })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {data.logs.length === 0 && (
-                <div className="p-12 text-center">
-                  <Activity className="mx-auto mb-3 size-8 text-muted-foreground/20" />
-                  <p className="text-sm text-muted-foreground">Aucun événement enregistré dans les journaux.</p>
+            <>
+              <div className="panel mt-4 flex items-center gap-3 border-border/40 p-4">
+                <div className="relative flex-1">
+                  <Filter className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={logFilter}
+                    onChange={(e) => setLogFilter(e.target.value)}
+                    placeholder="Filtrer par requête, module ou utilisateur…"
+                    className="h-9 border-border/50 bg-surface/50 pl-9 text-xs"
+                  />
                 </div>
-              )}
-            </div>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground/70">
+                  {filteredLogs.length} évènement(s)
+                </span>
+              </div>
+              <div className="panel mt-3 overflow-hidden border-border/40">
+                <div className="hidden grid-cols-6 border-b border-border/40 bg-surface/50 px-6 py-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground sm:grid">
+                  <div className="col-span-2 flex items-center gap-2"><Search className="size-3" /> Requête</div>
+                  <div>Type</div>
+                  <div>Utilisateur</div>
+                  <div>Résultats</div>
+                  <div className="text-right flex items-center justify-end gap-2"><Clock className="size-3" /> Date</div>
+                </div>
+                <div className="divide-y divide-border/40">
+                  {filteredLogs.map((l) => (
+                    <div key={l.id} className="flex flex-col gap-2 px-6 py-4 text-sm transition-colors hover:bg-surface/30 sm:grid sm:grid-cols-6 sm:items-center sm:gap-4">
+                      <div className="col-span-2 font-mono text-xs font-semibold text-primary-glow truncate">
+                        {l.query}
+                      </div>
+                      <div className="flex items-center sm:block">
+                        <span className="rounded bg-surface-lighter px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:bg-transparent sm:p-0">
+                          {l.search_type}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
+                        <UserIcon className="size-3 shrink-0" />
+                        <span>{l.actorName}</span>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {l.result_count} <span className="opacity-60">trouvés</span>
+                      </div>
+                      <div className="text-right text-[10px] text-muted-foreground/60 sm:text-xs">
+                        {formatDistanceToNow(new Date(l.created_at), { addSuffix: true, locale: fr })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {filteredLogs.length === 0 && (
+                  <div className="p-12 text-center">
+                    <Activity className="mx-auto mb-3 size-8 text-muted-foreground/20" />
+                    <p className="text-sm text-muted-foreground">Aucun évènement correspondant.</p>
+                  </div>
+                )}
+              </div>
+            </>
           )}
+
         </div>
       </div>
     </div>
@@ -238,24 +372,46 @@ function AdminPage() {
 
 function UserRow({
   user,
+  isAdmin,
   onBan,
   onCredits,
+  onRole,
+  onPlan,
+  onLimit,
 }: {
-  user: { id: string; email: string | null; display_name: string | null; credits: number; banned: boolean };
+  user: {
+    id: string;
+    email: string | null;
+    display_name: string | null;
+    credits: number;
+    banned: boolean;
+    plan: string;
+    daily_limit: number;
+  };
+  isAdmin: boolean;
   onBan: (banned: boolean) => void;
   onCredits: (credits: number) => void;
+  onRole: (grant: boolean) => void;
+  onPlan: (plan: string) => void;
+  onLimit: (dailyLimit: number) => void;
 }) {
   const [value, setValue] = useState(String(user.credits));
+  const [limit, setLimit] = useState(String(user.daily_limit));
 
   return (
-    <div className="flex flex-col gap-5 px-6 py-5 transition-colors hover:bg-surface/30 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div className="flex flex-col gap-5 px-6 py-5 transition-colors hover:bg-surface/30 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
       <div className="flex min-w-0 items-center gap-4">
         <div className={`flex size-10 shrink-0 items-center justify-center rounded-full border ${user.banned ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-border/50 bg-surface/50 text-muted-foreground'}`}>
           <UserIcon className="size-5" />
         </div>
         <div className="min-w-0">
-          <div className="flex items-center gap-2 truncate text-sm font-bold tracking-tight">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-bold tracking-tight">
             {user.display_name || (user.email ? user.email.split('@')[0] : "Anonyme")}
+            {isAdmin && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-primary-glow">
+                <Crown className="size-2.5" /> Admin
+              </span>
+            )}
             {user.banned && (
               <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-destructive">
                 Suspendu
@@ -265,24 +421,57 @@ function UserRow({
           <div className="truncate font-mono text-[10px] text-muted-foreground/70">{user.email ?? user.id}</div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
-        <div className="flex flex-1 items-center gap-2 sm:flex-initial">
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          value={user.plan}
+          onChange={(e) => onPlan(e.target.value)}
+          className="h-9 rounded-md border border-border/50 bg-surface/50 px-2 text-xs capitalize outline-none"
+          aria-label="Offre"
+        >
+          {PLANS.map((p) => (
+            <option key={p} value={p} className="bg-surface">
+              {p}
+            </option>
+          ))}
+        </select>
+
+        <div className="flex items-center gap-1">
+          <Input
+            value={limit}
+            onChange={(e) => setLimit(e.target.value.replace(/\D/g, ""))}
+            onBlur={() => Number(limit) !== user.daily_limit && onLimit(Number(limit || 0))}
+            className="h-9 w-16 border-border/50 bg-surface/50 text-center font-mono text-xs"
+            aria-label="Limite journalière"
+          />
+          <span className="text-[10px] uppercase text-muted-foreground">/jour</span>
+        </div>
+
+        <div className="flex items-center gap-1">
           <Input
             value={value}
             onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
-            className="h-9 w-20 border-border/50 bg-surface/50 font-mono text-xs text-center"
+            className="h-9 w-20 border-border/50 bg-surface/50 text-center font-mono text-xs"
             aria-label="Crédits"
           />
-          <Button 
-            variant="surface" 
-            size="sm" 
+          <Button
+            variant="surface"
+            size="sm"
             className="h-9 text-[10px] font-bold uppercase tracking-wider"
             onClick={() => onCredits(Number(value || 0))}
           >
-            Mettre à jour
+            Créditer
           </Button>
         </div>
-        <div className="h-4 w-px bg-border/40 hidden sm:block" />
+
+        <Button
+          variant="surface"
+          size="sm"
+          className="h-9 text-[10px] font-bold uppercase tracking-wider"
+          onClick={() => onRole(!isAdmin)}
+        >
+          {isAdmin ? "Retirer admin" : "Promouvoir"}
+        </Button>
+
         <Button
           variant={user.banned ? "surface" : "destructive"}
           size="sm"
@@ -292,6 +481,7 @@ function UserRow({
           {user.banned ? "Réactiver" : "Suspendre"}
         </Button>
       </div>
+
     </div>
   );
 }
