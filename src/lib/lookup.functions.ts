@@ -121,7 +121,12 @@ export const runLookup = createServerFn({ method: "POST" })
       credits_used: 1,
     });
 
-    return { ...dossier, creditsLeft: profile.credits - 1 };
+    return {
+      ...dossier,
+      creditsLeft: profile.credits - 1,
+      dailyLimit,
+      dailyLeft: Math.max(0, dailyLimit - ((usedToday ?? 0) + 1)),
+    };
   });
 
 export const getMyAccount = createServerFn({ method: "GET" })
