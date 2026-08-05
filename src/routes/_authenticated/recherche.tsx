@@ -113,9 +113,9 @@ function SearchConsole() {
 
           {/* type selector */}
           <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            {SEARCH_TYPES.map((t) => {
+            {visibleTypes.map((t) => {
               const Icon = t.icon;
-              const selected = t.id === type;
+              const selected = t.id === effectiveType;
               return (
                 <Button
                   key={t.id}
