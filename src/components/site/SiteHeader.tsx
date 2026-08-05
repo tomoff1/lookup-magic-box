@@ -203,6 +203,14 @@ export function SiteFooter() {
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
             Moteur de recherche OSINT multi-sources. Dossiers consolidés, scorés et traçables.
           </p>
+          <a
+            href={DISCORD_URL}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-medium text-primary-glow transition-colors hover:border-primary/60 hover:bg-primary/15"
+          >
+            <DiscordIcon className="size-4" /> Rejoindre le Discord
+          </a>
           <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 font-mono text-[11px] text-muted-foreground">
             <span className="size-1.5 rounded-full bg-success animate-pulse-dot" />
             Tous les systèmes opérationnels
