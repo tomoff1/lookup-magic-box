@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { OnlineDot, useOnlineCount } from "@/hooks/useOnlineCount";
-import brandLogo from "@/assets/lookup-ip-exe-logo.png.asset.json";
+import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 
 export function BrandMark({ className }: { className?: string }) {
   return (
