@@ -116,10 +116,12 @@ export function buildRequest(
   connector: ConnectorConfig,
   query: string,
   type?: string,
+  swap = false,
 ): { url: string; init: RequestInit } {
   const method = (connector.method || "GET").toUpperCase();
-  let url = interpolate(connector.url_template, query, connector.api_key, type);
+  let url = interpolate(connector.url_template, query, connector.api_key, type, swap);
   assertSafeConnectorUrl(url);
+  
   
   // Standard User-Agent to avoid Cloudflare/WAF blocking common in OSINT APIs.
   const headers: Record<string, string> = { 
