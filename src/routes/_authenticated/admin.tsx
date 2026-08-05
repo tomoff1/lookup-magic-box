@@ -111,6 +111,28 @@ function AdminPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const adminIds = useMemo(
+    () => new Set((rolesQ.data ?? []).filter((r) => r.role === "admin").map((r) => r.user_id)),
+    [rolesQ.data],
+  );
+
+  const filteredUsers = useMemo(() => {
+    const term = userFilter.trim().toLowerCase();
+    return (q.data?.users ?? []).filter((u) => {
+      if (onlyBanned && !u.banned) return false;
+      if (!term) return true;
+      return `${u.email ?? ""} ${u.display_name ?? ""} ${u.plan ?? ""}`.toLowerCase().includes(term);
+    });
+  }, [q.data, userFilter, onlyBanned]);
+
+  const filteredLogs = useMemo(() => {
+    const term = logFilter.trim().toLowerCase();
+    if (!term) return q.data?.logs ?? [];
+    return (q.data?.logs ?? []).filter((l) =>
+      `${l.query} ${l.search_type} ${l.actorName} ${l.actorEmail ?? ""}`.toLowerCase().includes(term),
+    );
+  }, [q.data, logFilter]);
+
 
   if (q.isLoading) {
     return (
