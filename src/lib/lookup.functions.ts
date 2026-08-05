@@ -18,6 +18,12 @@ export const runLookup = createServerFn({ method: "POST" })
           "ulp",
           "plaque",
           "adresse",
+          "advanced",
+          "intelx",
+          "domain",
+          "fivem",
+          "snapchat",
+          "tiktok",
         ]),
         query: z.string().trim().min(2, "Requête trop courte").max(200, "Requête trop longue"),
       })
