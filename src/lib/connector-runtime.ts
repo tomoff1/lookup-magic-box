@@ -110,13 +110,50 @@ function flatten(value: unknown, prefix = "", out: Record<string, string> = {}):
   return out;
 }
 
+/** Déplie les enveloppes d'agrégateurs (sous-réponses, {data}, {results}) en fiches exploitables. */
+function expandItems(items: unknown[], depth = 0): unknown[] {
+  if (depth > 3) return items;
+  const out: unknown[] = [];
+  for (const item of items) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      out.push(item);
+      continue;
+    }
+    const obj = item as Record<string, unknown>;
+    // Sous-réponse d'agrégateur : { name, status, body }
+    if ("body" in obj && ("status" in obj || "name" in obj)) {
+      const status = typeof obj.status === "number" ? obj.status : 200;
+      if (status >= 400 || obj.body == null) continue;
+      const body = obj.body;
+      const inner = Array.isArray(body)
+        ? body
+        : typeof body === "object" && Array.isArray((body as Record<string, unknown>).results)
+          ? ((body as Record<string, unknown>).results as unknown[])
+          : [body];
+      out.push(...expandItems(inner, depth + 1));
+      continue;
+    }
+    // Fiche encapsulée : { id, source, data }
+    if (obj.data && typeof obj.data === "object" && !Array.isArray(obj.data)) {
+      const merged = { ...(obj.data as Record<string, unknown>) };
+      if (typeof obj.source === "string") merged.source_dataset = obj.source;
+      out.push(merged);
+      continue;
+    }
+    out.push(obj);
+  }
+  return out;
+}
+
 export function extractRecords(
   connector: ConnectorConfig,
   payload: unknown,
 ): ConnectorRecord[] {
   const target = getPath(payload, connector.results_path);
-  const items = Array.isArray(target) ? target : target ? [target] : [];
+  const raw = Array.isArray(target) ? target : target ? [target] : [];
+  const items = expandItems(raw);
   return items.slice(0, 25).map((item) => {
+
     const fields = flatten(item);
     const trimmed: Record<string, string> = {};
     for (const [k, v] of Object.entries(fields).slice(0, 24)) {
