@@ -309,14 +309,16 @@ export const updateUserPlan = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
-    const patch: { plan?: string; daily_limit?: number } = {};
-    if (data.plan) patch.plan = data.plan;
-    if (typeof data.dailyLimit === "number") patch.daily_limit = data.dailyLimit;
-    if (!Object.keys(patch).length) return { ok: true };
-    const { error } = await context.supabase.from("profiles").update(patch).eq("id", data.userId);
+    if (!data.plan && typeof data.dailyLimit !== "number") return { ok: true };
+    const { error } = await context.supabase.rpc("admin_update_profile", {
+      _user_id: data.userId,
+      ...(data.plan ? { _plan: data.plan } : {}),
+      ...(typeof data.dailyLimit === "number" ? { _daily_limit: data.dailyLimit } : {}),
+    });
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
 
 export const bulkCreditAction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
