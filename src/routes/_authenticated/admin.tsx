@@ -355,24 +355,46 @@ function AdminPage() {
 
 function UserRow({
   user,
+  isAdmin,
   onBan,
   onCredits,
+  onRole,
+  onPlan,
+  onLimit,
 }: {
-  user: { id: string; email: string | null; display_name: string | null; credits: number; banned: boolean };
+  user: {
+    id: string;
+    email: string | null;
+    display_name: string | null;
+    credits: number;
+    banned: boolean;
+    plan: string;
+    daily_limit: number;
+  };
+  isAdmin: boolean;
   onBan: (banned: boolean) => void;
   onCredits: (credits: number) => void;
+  onRole: (grant: boolean) => void;
+  onPlan: (plan: string) => void;
+  onLimit: (dailyLimit: number) => void;
 }) {
   const [value, setValue] = useState(String(user.credits));
+  const [limit, setLimit] = useState(String(user.daily_limit));
 
   return (
-    <div className="flex flex-col gap-5 px-6 py-5 transition-colors hover:bg-surface/30 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div className="flex flex-col gap-5 px-6 py-5 transition-colors hover:bg-surface/30 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
       <div className="flex min-w-0 items-center gap-4">
         <div className={`flex size-10 shrink-0 items-center justify-center rounded-full border ${user.banned ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-border/50 bg-surface/50 text-muted-foreground'}`}>
           <UserIcon className="size-5" />
         </div>
         <div className="min-w-0">
-          <div className="flex items-center gap-2 truncate text-sm font-bold tracking-tight">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-bold tracking-tight">
             {user.display_name || (user.email ? user.email.split('@')[0] : "Anonyme")}
+            {isAdmin && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-primary-glow">
+                <Crown className="size-2.5" /> Admin
+              </span>
+            )}
             {user.banned && (
               <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-destructive">
                 Suspendu
@@ -382,24 +404,57 @@ function UserRow({
           <div className="truncate font-mono text-[10px] text-muted-foreground/70">{user.email ?? user.id}</div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
-        <div className="flex flex-1 items-center gap-2 sm:flex-initial">
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          value={user.plan}
+          onChange={(e) => onPlan(e.target.value)}
+          className="h-9 rounded-md border border-border/50 bg-surface/50 px-2 text-xs capitalize outline-none"
+          aria-label="Offre"
+        >
+          {PLANS.map((p) => (
+            <option key={p} value={p} className="bg-surface">
+              {p}
+            </option>
+          ))}
+        </select>
+
+        <div className="flex items-center gap-1">
+          <Input
+            value={limit}
+            onChange={(e) => setLimit(e.target.value.replace(/\D/g, ""))}
+            onBlur={() => Number(limit) !== user.daily_limit && onLimit(Number(limit || 0))}
+            className="h-9 w-16 border-border/50 bg-surface/50 text-center font-mono text-xs"
+            aria-label="Limite journalière"
+          />
+          <span className="text-[10px] uppercase text-muted-foreground">/jour</span>
+        </div>
+
+        <div className="flex items-center gap-1">
           <Input
             value={value}
             onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
-            className="h-9 w-20 border-border/50 bg-surface/50 font-mono text-xs text-center"
+            className="h-9 w-20 border-border/50 bg-surface/50 text-center font-mono text-xs"
             aria-label="Crédits"
           />
-          <Button 
-            variant="surface" 
-            size="sm" 
+          <Button
+            variant="surface"
+            size="sm"
             className="h-9 text-[10px] font-bold uppercase tracking-wider"
             onClick={() => onCredits(Number(value || 0))}
           >
-            Mettre à jour
+            Créditer
           </Button>
         </div>
-        <div className="h-4 w-px bg-border/40 hidden sm:block" />
+
+        <Button
+          variant="surface"
+          size="sm"
+          className="h-9 text-[10px] font-bold uppercase tracking-wider"
+          onClick={() => onRole(!isAdmin)}
+        >
+          {isAdmin ? "Retirer admin" : "Promouvoir"}
+        </Button>
+
         <Button
           variant={user.banned ? "surface" : "destructive"}
           size="sm"
@@ -409,6 +464,7 @@ function UserRow({
           {user.banned ? "Réactiver" : "Suspendre"}
         </Button>
       </div>
+
     </div>
   );
 }
