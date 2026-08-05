@@ -191,7 +191,12 @@ export type Database = {
     }
     Functions: {
       consume_lookup_credit: {
-        Args: { _query: string; _result_count: number; _search_type: string }
+        Args: {
+          _query: string
+          _result_count: number
+          _search_type: string
+          _user_id: string
+        }
         Returns: {
           credits_left: number
           daily_left: number
