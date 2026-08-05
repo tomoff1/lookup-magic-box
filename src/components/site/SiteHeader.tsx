@@ -29,13 +29,13 @@ export function BrandMark({ className }: { className?: string }) {
 
 export function Brand({ className }: { className?: string }) {
   return (
-    <Link to="/" className={"flex items-center gap-2.5 " + (className ?? "")}>
+    <Link to="/" className={"flex items-center gap-2 " + (className ?? "")}>
       <img
         src={brandLogo.url}
         alt="Lookup IP EXE"
-        width={144}
-        height={54}
-        className="h-11 w-auto max-w-36 object-contain drop-shadow-[0_0_12px_var(--color-primary)]"
+        width={96}
+        height={36}
+        className="h-7 w-auto max-w-24 object-contain drop-shadow-[0_0_8px_var(--color-primary)]"
       />
     </Link>
   );
