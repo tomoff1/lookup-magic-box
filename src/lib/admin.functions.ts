@@ -67,7 +67,8 @@ export const setUserCredits = createServerFn({ method: "POST" })
     const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
     if (!isAdmin) throw new Error("Accès refusé.");
 
-    const { error } = await supabase.rpc("admin_update_profile", {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.rpc("admin_update_profile", {
       _user_id: data.userId,
       _credits: data.credits,
     });
