@@ -93,19 +93,52 @@ function interpolateJson(template: string, query: string, apiKey: string | null,
     .replaceAll("{key}", escapeJsonString(apiKey ?? ""));
 }
 
+function isPrivateIpv4(host: string): boolean {
+  return (
+    host === "0.0.0.0" ||
+    /^127\./.test(host) ||
+    /^10\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^169\.254\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+  );
+}
+
+function isBlockedIpv6(host: string): boolean {
+  if (!host.includes(":")) return false;
+  // Loopback / unspecified
+  if (host === "::1" || host === "::") return true;
+  // IPv4-mapped (::ffff:127.0.0.1) or IPv4-compatible (::127.0.0.1)
+  const mapped = host.match(/^::(?:ffff:(?:0{1,4}:)?)?((?:\d{1,3}\.){3}\d{1,3})$/);
+  if (mapped) return isPrivateIpv4(mapped[1]);
+  // Hex-encoded IPv4-mapped form (::ffff:7f00:1)
+  const hexMapped = host.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (hexMapped) {
+    const hi = parseInt(hexMapped[1], 16);
+    const lo = parseInt(hexMapped[2], 16);
+    const ipv4 = `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+    return isPrivateIpv4(ipv4);
+  }
+  // Unique-local fc00::/7 and link-local fe80::/10
+  const first = host.split(":")[0];
+  if (!first) return false;
+  const block = parseInt(first, 16);
+  if (Number.isNaN(block)) return false;
+  if ((block & 0xfe00) === 0xfc00) return true; // fc00::/7
+  if ((block & 0xffc0) === 0xfe80) return true; // fe80::/10
+  return false;
+}
+
 function assertSafeConnectorUrl(value: string): void {
   const parsed = new URL(value);
   const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   const blockedHostname =
     hostname === "localhost" ||
-    hostname === "0.0.0.0" ||
-    hostname === "::1" ||
     hostname.endsWith(".local") ||
-    /^127\./.test(hostname) ||
-    /^10\./.test(hostname) ||
-    /^192\.168\./.test(hostname) ||
-    /^169\.254\./.test(hostname) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(hostname);
+    hostname.endsWith(".localhost") ||
+    hostname.endsWith(".internal") ||
+    isPrivateIpv4(hostname) ||
+    isBlockedIpv6(hostname);
 
   if (parsed.protocol !== "https:" || blockedHostname) {
     throw new Error("URL de connecteur refusée : HTTPS public requis");
