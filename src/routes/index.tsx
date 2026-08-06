@@ -20,6 +20,10 @@ import brandVisual from "@/assets/lookup-ip-exe-brand.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
 import { ConsoleDemo } from "@/components/site/ConsoleDemo";
+import { LiveOpsDeck } from "@/components/site/LiveOpsDeck";
+import { useOnlineCount } from "@/hooks/useOnlineCount";
+
+
 import { SEARCH_TYPES } from "@/lib/search-types";
 
 export const Route = createFileRoute("/")({
@@ -44,12 +48,6 @@ export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-const STATS = [
-  { value: "19Md", label: "Entrées indexées" },
-  { value: "2,4k", label: "Sources connectées" },
-  { value: "<2s", label: "Temps moyen de dossier" },
-  { value: "99,9%", label: "Disponibilité" },
-];
 
 const FEATURES = [
   {
@@ -224,6 +222,8 @@ const CONNECTORS = [
 
 
 function LandingPage() {
+  const online = useOnlineCount();
+
   return (
     <div className="relative min-h-screen">
       <SiteHeader />
@@ -236,10 +236,12 @@ function LandingPage() {
         <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-14 sm:pt-20">
           <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
             <div className="text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-xs text-foreground backdrop-blur">
                 <span className="size-1.5 rounded-full bg-success animate-pulse-dot" />
-                Base mise à jour il y a 4 minutes
+                <span className="font-semibold tabular-nums">{Math.max(online, 1)}</span>
+                <span className="text-muted-foreground">analyste{online > 1 ? "s" : ""} en ligne · moteur actif</span>
               </div>
+
 
               <h1 className="mt-6 text-balance text-5xl font-bold leading-[1.03] tracking-tight sm:text-6xl lg:text-[4.25rem]">
                 Le moteur OSINT
@@ -302,17 +304,11 @@ function LandingPage() {
             </div>
           </div>
 
-          {/* STATS */}
-          <div className="relative mt-14 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            {STATS.map((s) => (
-              <div key={s.label} className="panel hairline-top relative px-4 py-5 text-left">
-                <div className="text-2xl font-bold tracking-tight sm:text-3xl">{s.value}</div>
-                <div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">
-                  {s.label}
-                </div>
-              </div>
-            ))}
+          {/* LIVE COMMAND CENTER */}
+          <div className="relative mt-14">
+            <LiveOpsDeck />
           </div>
+
         </div>
       </section>
 
