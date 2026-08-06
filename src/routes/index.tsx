@@ -302,17 +302,11 @@ function LandingPage() {
             </div>
           </div>
 
-          {/* STATS */}
-          <div className="relative mt-14 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            {STATS.map((s) => (
-              <div key={s.label} className="panel hairline-top relative px-4 py-5 text-left">
-                <div className="text-2xl font-bold tracking-tight sm:text-3xl">{s.value}</div>
-                <div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">
-                  {s.label}
-                </div>
-              </div>
-            ))}
+          {/* LIVE COMMAND CENTER */}
+          <div className="relative mt-14">
+            <LiveOpsDeck />
           </div>
+
         </div>
       </section>
 
