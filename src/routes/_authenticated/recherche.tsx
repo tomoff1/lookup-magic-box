@@ -147,7 +147,14 @@ function SearchConsole() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (active && query.trim().length >= 2) mutation.mutate({ type: active.id, query: query.trim() });
+              if (!active) return;
+              const check = validateQuery(active.id, query);
+              if (!check.ok) {
+                setFormatError(check.message ?? "Format invalide.");
+                return;
+              }
+              setFormatError(null);
+              mutation.mutate({ type: active.id, query: check.value });
             }}
             className="panel flex flex-col gap-3 p-3 sm:flex-row sm:items-center"
           >
@@ -155,12 +162,16 @@ function SearchConsole() {
               <Search className="size-5 shrink-0 text-muted-foreground" />
               <Input
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (formatError) setFormatError(null);
+                }}
                 maxLength={200}
                 placeholder={active?.placeholder ?? "Chargement des modules…"}
                 className="h-11 border-0 bg-transparent px-0 font-mono text-base shadow-none focus-visible:ring-0"
               />
             </div>
+
             <Button
               type="submit"
               variant="hero"
