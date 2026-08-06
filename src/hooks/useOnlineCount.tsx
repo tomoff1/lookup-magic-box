@@ -5,29 +5,52 @@ import { supabase } from "@/integrations/supabase/client";
  * Compte en temps réel les visiteurs actuellement présents sur le site
  * via un canal de présence Supabase Realtime.
  */
-export function useOnlineCount(): number {
-  const [count, setCount] = useState(0);
+type Listener = (n: number) => void;
 
-  useEffect(() => {
-    const id =
-      globalThis.crypto?.randomUUID?.() ?? `anon-${Math.random().toString(36).slice(2)}`;
+let sharedChannel: ReturnType<typeof supabase.channel> | null = null;
+let listeners = new Set<Listener>();
+let lastCount = 0;
 
-    const channel = supabase.channel("lookupdb-presence", {
-      config: { presence: { key: id } },
+function ensureChannel() {
+  if (sharedChannel) return sharedChannel;
+
+  const id =
+    globalThis.crypto?.randomUUID?.() ?? `anon-${Math.random().toString(36).slice(2)}`;
+
+  const channel = supabase.channel("lookupdb-presence", {
+    config: { presence: { key: id } },
+  });
+  sharedChannel = channel;
+
+  channel
+    .on("presence", { event: "sync" }, () => {
+      lastCount = Object.keys(channel.presenceState()).length;
+      listeners.forEach((l) => l(lastCount));
+    })
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        void channel.track({ at: new Date().toISOString() });
+      }
     });
 
-    channel
-      .on("presence", { event: "sync" }, () => {
-        setCount(Object.keys(channel.presenceState()).length);
-      })
-      .subscribe(async (status) => {
-        if (status === "SUBSCRIBED") {
-          await channel.track({ at: new Date().toISOString() });
-        }
-      });
+  return channel;
+}
+
+export function useOnlineCount(): number {
+  const [count, setCount] = useState(lastCount);
+
+  useEffect(() => {
+    ensureChannel();
+    listeners.add(setCount);
+    setCount(lastCount);
 
     return () => {
-      void supabase.removeChannel(channel);
+      listeners.delete(setCount);
+      if (listeners.size === 0 && sharedChannel) {
+        const ch = sharedChannel;
+        sharedChannel = null;
+        void supabase.removeChannel(ch);
+      }
     };
   }, []);
 
