@@ -1,0 +1,6 @@
+UPDATE public.api_connectors SET url_template = 'https://x4ltosint.fr/search.php?apikey={key}&immatriculation={query}' WHERE category = 'plaque' AND url_template LIKE '%x4ltosint%';
+UPDATE public.api_connectors SET url_template = 'https://x4ltosint.fr/search.php?apikey={key}&username={query}' WHERE category = 'pseudo' AND url_template LIKE '%x4ltosint%';
+UPDATE public.api_connectors SET url_template = 'https://x4ltosint.fr/search.php?apikey={key}&discord_id={query}' WHERE category = 'discord' AND url_template LIKE '%x4ltosint%';
+UPDATE public.api_connectors SET url_template = 'https://x4ltosint.fr/search.php?apikey={key}&telephone={query}' WHERE category = 'telephone' AND url_template LIKE '%x4ltosint%';
+UPDATE public.api_connectors SET url_template = 'https://x4ltosint.fr/search.php?apikey={key}&email={query}' WHERE category = 'email' AND url_template LIKE '%x4ltosint%';
+UPDATE public.api_connectors SET url_template = 'https://x4ltosint.fr/search.php?apikey={key}&adresse={query}' WHERE category = 'adresse' AND url_template LIKE '%x4ltosint%';
