@@ -35,6 +35,8 @@ function SearchConsole() {
 
   const [type, setType] = useState<SearchTypeId>("identite");
   const [query, setQuery] = useState("");
+  const [formatError, setFormatError] = useState<string | null>(null);
+
 
   const accountQuery = useQuery({ queryKey: ["account"], queryFn: () => account({}) });
   const availableFn = useServerFn(getAvailableTypes);
