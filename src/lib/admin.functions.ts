@@ -312,7 +312,8 @@ export const updateUserPlan = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     if (!data.plan && typeof data.dailyLimit !== "number") return { ok: true };
-    const { error } = await context.supabase.rpc("admin_update_profile", {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.rpc("admin_update_profile", {
       _user_id: data.userId,
       ...(data.plan ? { _plan: data.plan } : {}),
       ...(typeof data.dailyLimit === "number" ? { _daily_limit: data.dailyLimit } : {}),
