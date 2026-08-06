@@ -371,7 +371,13 @@ export const exportData = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ kind: z.enum(["users", "logs"]) }).parse(input))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    // Neutralise l'injection de formules (CSV injection) en préfixant les cellules
+    // commençant par =, +, -, @, TAB ou CR d'une apostrophe, puis échappe les guillemets.
+    const esc = (v: unknown) => {
+      let s = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
     if (data.kind === "users") {
       const { data: rows } = await context.supabase
         .from("profiles")
