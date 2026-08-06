@@ -184,6 +184,21 @@ function SearchConsole() {
             </Button>
           </form>
 
+          {active && (
+            <p className="mt-2 px-1 text-xs text-muted-foreground">
+              Format attendu — {active.label} : {active.hint} (ex. {active.placeholder})
+            </p>
+          )}
+
+          {formatError && (
+            <div className="mt-3 flex items-center gap-2.5 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
+              <AlertTriangle className="size-4 shrink-0" />
+              {formatError}
+            </div>
+          )}
+
+
+
           {mutation.isError && (
             <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
               <AlertTriangle className="size-4 shrink-0" />
