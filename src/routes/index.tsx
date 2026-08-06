@@ -220,6 +220,8 @@ const CONNECTORS = [
 
 
 function LandingPage() {
+  const online = useOnlineCount();
+
   return (
     <div className="relative min-h-screen">
       <SiteHeader />
@@ -232,10 +234,12 @@ function LandingPage() {
         <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-14 sm:pt-20">
           <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
             <div className="text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-xs text-foreground backdrop-blur">
                 <span className="size-1.5 rounded-full bg-success animate-pulse-dot" />
-                Base mise à jour il y a 4 minutes
+                <span className="font-semibold tabular-nums">{Math.max(online, 1)}</span>
+                <span className="text-muted-foreground">analyste{online > 1 ? "s" : ""} en ligne · moteur actif</span>
               </div>
+
 
               <h1 className="mt-6 text-balance text-5xl font-bold leading-[1.03] tracking-tight sm:text-6xl lg:text-[4.25rem]">
                 Le moteur OSINT
