@@ -20,6 +20,8 @@ import brandVisual from "@/assets/lookup-ip-exe-brand.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
 import { ConsoleDemo } from "@/components/site/ConsoleDemo";
+import { LiveOpsDeck } from "@/components/site/LiveOpsDeck";
+
 import { SEARCH_TYPES } from "@/lib/search-types";
 
 export const Route = createFileRoute("/")({
@@ -44,12 +46,6 @@ export const Route = createFileRoute("/")({
   component: LandingPage,
 });
 
-const STATS = [
-  { value: "19Md", label: "Entrées indexées" },
-  { value: "2,4k", label: "Sources connectées" },
-  { value: "<2s", label: "Temps moyen de dossier" },
-  { value: "99,9%", label: "Disponibilité" },
-];
 
 const FEATURES = [
   {
