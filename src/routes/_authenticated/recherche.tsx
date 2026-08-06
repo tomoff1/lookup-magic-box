@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SEARCH_TYPES, type SearchTypeId } from "@/lib/search-types";
 import { getAvailableTypes, getMyAccount, runLookup } from "@/lib/lookup.functions";
 import { formatFields } from "@/lib/field-labels";
+import { validateQuery } from "@/lib/query-validation";
 
 export const Route = createFileRoute("/_authenticated/recherche")({
   head: () => ({
