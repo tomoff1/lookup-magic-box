@@ -32,6 +32,13 @@ export const runLookup = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
+    // Contrôle de cohérence entre le module choisi et la valeur saisie :
+    // aucune API n'est appelée et aucun crédit débité si le format est faux.
+    const { validateQuery } = await import("./query-validation");
+    const check = validateQuery(data.type, data.query);
+    if (!check.ok) throw new Error(`${check.message} Aucun crédit n’a été utilisé.`);
+    data = { ...data, query: check.value };
+
     const { data: profileRow, error: profileError } = await supabase
       .from("profiles")
       .select("*")

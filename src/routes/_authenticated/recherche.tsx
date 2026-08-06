@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SEARCH_TYPES, type SearchTypeId } from "@/lib/search-types";
 import { getAvailableTypes, getMyAccount, runLookup } from "@/lib/lookup.functions";
 import { formatFields } from "@/lib/field-labels";
+import { validateQuery } from "@/lib/query-validation";
 
 export const Route = createFileRoute("/_authenticated/recherche")({
   head: () => ({
@@ -35,6 +36,8 @@ function SearchConsole() {
 
   const [type, setType] = useState<SearchTypeId>("identite");
   const [query, setQuery] = useState("");
+  const [formatError, setFormatError] = useState<string | null>(null);
+
 
   const accountQuery = useQuery({ queryKey: ["account"], queryFn: () => account({}) });
   const availableFn = useServerFn(getAvailableTypes);
@@ -126,7 +129,10 @@ function SearchConsole() {
                   key={t.id}
                   type="button"
                   variant="surface"
-                  onClick={() => setType(t.id)}
+                  onClick={() => {
+                    setType(t.id);
+                    setFormatError(null);
+                  }}
                   className={
                     "h-11 min-w-0 justify-start px-3 text-sm " +
                     (selected
@@ -145,7 +151,14 @@ function SearchConsole() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (active && query.trim().length >= 2) mutation.mutate({ type: active.id, query: query.trim() });
+              if (!active) return;
+              const check = validateQuery(active.id, query);
+              if (!check.ok) {
+                setFormatError(check.message ?? "Format invalide.");
+                return;
+              }
+              setFormatError(null);
+              mutation.mutate({ type: active.id, query: check.value });
             }}
             className="panel flex flex-col gap-3 p-3 sm:flex-row sm:items-center"
           >
@@ -153,12 +166,16 @@ function SearchConsole() {
               <Search className="size-5 shrink-0 text-muted-foreground" />
               <Input
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (formatError) setFormatError(null);
+                }}
                 maxLength={200}
                 placeholder={active?.placeholder ?? "Chargement des modules…"}
                 className="h-11 border-0 bg-transparent px-0 font-mono text-base shadow-none focus-visible:ring-0"
               />
             </div>
+
             <Button
               type="submit"
               variant="hero"
@@ -169,6 +186,21 @@ function SearchConsole() {
               {mutation.isPending ? "Recherche…" : "Lancer"}
             </Button>
           </form>
+
+          {active && (
+            <p className="mt-2 px-1 text-xs text-muted-foreground">
+              Format attendu — {active.label} : {active.hint} (ex. {active.placeholder})
+            </p>
+          )}
+
+          {formatError && (
+            <div className="mt-3 flex items-center gap-2.5 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
+              <AlertTriangle className="size-4 shrink-0" />
+              {formatError}
+            </div>
+          )}
+
+
 
           {mutation.isError && (
             <div className="mt-4 flex items-center gap-2.5 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
