@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
 import { ConsoleDemo } from "@/components/site/ConsoleDemo";
 import { LiveOpsDeck } from "@/components/site/LiveOpsDeck";
+import { useOnlineCount } from "@/hooks/useOnlineCount";
+
 
 import { SEARCH_TYPES } from "@/lib/search-types";
 
