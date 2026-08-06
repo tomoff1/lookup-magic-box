@@ -129,7 +129,10 @@ function SearchConsole() {
                   key={t.id}
                   type="button"
                   variant="surface"
-                  onClick={() => setType(t.id)}
+                  onClick={() => {
+                    setType(t.id);
+                    setFormatError(null);
+                  }}
                   className={
                     "h-11 min-w-0 justify-start px-3 text-sm " +
                     (selected
