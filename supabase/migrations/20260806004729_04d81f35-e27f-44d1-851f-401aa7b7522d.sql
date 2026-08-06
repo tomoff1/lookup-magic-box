@@ -1,0 +1,2 @@
+REVOKE ALL ON FUNCTION public.consume_lookup_credit(uuid, text, text, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.consume_lookup_credit(uuid, text, text, integer) TO service_role;
