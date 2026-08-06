@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { Loader2, Mail, ShieldCheck } from "lucide-react";
+import { AtSign, Loader2, Mail, ShieldCheck, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
@@ -30,10 +30,27 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+/** Domaine interne : les comptes « pseudo seul » n'ont pas de vraie adresse mail. */
+const USERNAME_DOMAIN = "lookupdb.local";
+
+function normalizeUsername(raw: string) {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, "");
+}
+
+function usernameToEmail(raw: string) {
+  return `${normalizeUsername(raw)}@${USERNAME_DOMAIN}`;
+}
+
+type Identity = "email" | "username";
+
 function AuthPage() {
   const { mode } = Route.useSearch();
   const navigate = useNavigate();
   const [isSignup, setIsSignup] = useState(mode === "signup");
+  const [identity, setIdentity] = useState<Identity>("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
@@ -49,27 +66,53 @@ function AuthPage() {
     });
   }, [navigate]);
 
+  const usesUsername = identity === "username";
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setNotice(null);
+
+    const cleanUsername = normalizeUsername(username);
+    if (usesUsername && cleanUsername.length < 3) {
+      setError("Pseudo invalide : 3 caractères minimum (lettres, chiffres, . _ -).");
+      return;
+    }
+
+    const authEmail = usesUsername ? usernameToEmail(cleanUsername) : email.trim();
     setLoading(true);
     try {
       if (isSignup) {
         const { error: err } = await supabase.auth.signUp({
-          email,
+          email: authEmail,
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { display_name: username || email.split("@")[0] },
+            data: {
+              username: usesUsername ? cleanUsername : normalizeUsername(username) || undefined,
+              display_name: username.trim() || authEmail.split("@")[0],
+            },
           },
         });
         if (err) throw err;
         const { data: sess } = await supabase.auth.getSession();
-        if (sess.session) navigate({ to: "/recherche" });
-        else setNotice("Compte créé. Vérifiez votre boîte mail pour confirmer l'adresse.");
+        if (sess.session) {
+          navigate({ to: "/recherche" });
+        } else if (usesUsername) {
+          const { error: signInErr } = await supabase.auth.signInWithPassword({
+            email: authEmail,
+            password,
+          });
+          if (signInErr) throw signInErr;
+          navigate({ to: "/recherche" });
+        } else {
+          setNotice("Compte créé. Vérifiez votre boîte mail pour confirmer l'adresse.");
+        }
       } else {
-        const { error: err } = await supabase.auth.signInWithPassword({ email, password });
+        const { error: err } = await supabase.auth.signInWithPassword({
+          email: authEmail,
+          password,
+        });
         if (err) throw err;
         navigate({ to: "/recherche" });
       }
@@ -83,12 +126,16 @@ function AuthPage() {
   async function handleForgot() {
     setError(null);
     setNotice(null);
+    if (usesUsername) {
+      setError("Les comptes créés avec un pseudo seul n'ont pas d'email : contacte-nous sur Discord.");
+      return;
+    }
     if (!email) {
       setError("Saisis d'abord ton email.");
       return;
     }
     setLoading(true);
-    const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
+    const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setLoading(false);
@@ -108,7 +155,6 @@ function AuthPage() {
     if (result.redirected) return;
     navigate({ to: "/recherche" });
   }
-
 
   return (
     <div className="relative flex min-h-screen items-center justify-center px-5 py-14">
@@ -146,31 +192,75 @@ function AuthPage() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface/50 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setIdentity("email");
+                setError(null);
+              }}
+              className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                identity === "email"
+                  ? "bg-primary/15 text-primary-glow"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <AtSign className="size-3.5" /> Email
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIdentity("username");
+                setError(null);
+              }}
+              className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                identity === "username"
+                  ? "bg-primary/15 text-primary-glow"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <User className="size-3.5" /> Pseudo
+            </button>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
-            {isSignup && (
+            {(usesUsername || isSignup) && (
               <div className="space-y-2">
                 <Label htmlFor="username">Pseudo</Label>
                 <Input
                   id="username"
                   value={username}
+                  required={usesUsername}
                   maxLength={40}
+                  autoComplete="username"
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="analyste_01"
                 />
+                {usesUsername && (
+                  <p className="text-xs text-muted-foreground">
+                    Lettres, chiffres, point, tiret et underscore. Aucun email requis — pense à bien
+                    retenir ton mot de passe, la récupération par email est impossible.
+                  </p>
+                )}
               </div>
             )}
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                required
-                maxLength={255}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="vous@exemple.com"
-              />
-            </div>
+
+            {!usesUsername && (
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  required
+                  maxLength={255}
+                  value={email}
+                  autoComplete="email"
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="vous@exemple.com"
+                />
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="password">Mot de passe</Label>
               <Input
@@ -179,6 +269,7 @@ function AuthPage() {
                 required
                 minLength={8}
                 maxLength={72}
+                autoComplete={isSignup ? "new-password" : "current-password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -203,7 +294,7 @@ function AuthPage() {
             </Button>
           </form>
 
-          {!isSignup && (
+          {!isSignup && !usesUsername && (
             <button
               type="button"
               onClick={handleForgot}
@@ -220,7 +311,6 @@ function AuthPage() {
           >
             {isSignup ? "Déjà un compte ? Se connecter" : "Pas de compte ? S'inscrire"}
           </button>
-
         </div>
 
         <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted-foreground">

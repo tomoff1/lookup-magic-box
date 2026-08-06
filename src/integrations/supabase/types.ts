@@ -109,6 +109,7 @@ export type Database = {
           id: string
           plan: string
           updated_at: string
+          username: string | null
         }
         Insert: {
           banned?: boolean
@@ -120,6 +121,7 @@ export type Database = {
           id: string
           plan?: string
           updated_at?: string
+          username?: string | null
         }
         Update: {
           banned?: boolean
@@ -131,6 +133,7 @@ export type Database = {
           id?: string
           plan?: string
           updated_at?: string
+          username?: string | null
         }
         Relationships: []
       }
