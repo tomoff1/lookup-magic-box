@@ -97,7 +97,10 @@ const typeMapping: Record<string, string> = { identite: "name", telephone: "phon
           .update({
             last_status: res.status,
             last_called_at: new Date().toISOString(),
-            ...(res.status === "Module non inclus dans l’accès de cette clé API" ? { active: false } : {}),
+            ...(res.status === "Module non inclus dans l’accès de cette clé API" ||
+            res.status === "Redirection inattendue du fournisseur"
+              ? { active: false }
+              : {}),
           })
           .eq("id", c.id);
           
