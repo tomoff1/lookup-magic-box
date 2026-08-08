@@ -1,0 +1,1 @@
+UPDATE public.api_connectors SET active = false, last_status = 'Champ non supporté par le fournisseur (redirection)' WHERE id IN ('f42d8894-418c-4994-9f2b-5197d1f5a562','0643b855-1fd2-4724-80ad-bb9bc04eb8a8');
