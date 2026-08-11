@@ -244,7 +244,9 @@ function AdminPage() {
             ))}
           </div>
 
+          {tab === "overview" && <OverviewPanel onOpenUser={setDetailUser} />}
           {tab === "analytics" && <AnalyticsPanel />}
+
           {tab === "traffic" && <TrafficPanel />}
           {tab === "maintenance" && <MaintenancePanel />}
 
