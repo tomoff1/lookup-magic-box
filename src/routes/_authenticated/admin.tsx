@@ -424,7 +424,10 @@ function UserRow({
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-sm font-bold tracking-tight">
-            {user.display_name || (user.email ? user.email.split('@')[0] : "Anonyme")}
+            <button type="button" onClick={onOpen} className="hover:text-primary-glow">
+              {user.display_name || (user.email ? user.email.split("@")[0] : "Anonyme")}
+            </button>
+
             {isAdmin && (
               <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-primary-glow">
                 <Crown className="size-2.5" /> Admin
