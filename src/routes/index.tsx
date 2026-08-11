@@ -312,6 +312,63 @@ function LandingPage() {
         </div>
       </section>
 
+      {/* NOUVEAUTÉS V2 */}
+      <section className="relative border-y border-border/60 bg-surface/20 py-14">
+        <div className="pointer-events-none absolute inset-0 aurora opacity-60" />
+        <div className="relative mx-auto max-w-6xl px-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-primary-glow">
+                Nouveau · v2
+              </span>
+              <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+                L'espace analyste
+              </h2>
+              <p className="mt-2 max-w-xl text-muted-foreground">
+                Historique complet, dossiers sauvegardés, exports et statistiques — tout votre
+                travail d'investigation reste au même endroit.
+              </p>
+            </div>
+            <Link to="/compte">
+              <Button variant="surface" size="lg">
+                Ouvrir mon espace <ArrowRight />
+              </Button>
+            </Link>
+          </div>
+
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                title: "Historique relançable",
+                desc: "Chaque recherche est rejouable en un clic, filtrable par module et par date.",
+              },
+              {
+                title: "Dossiers sauvegardés",
+                desc: "Archivez un résultat complet et retrouvez-le intact plus tard.",
+              },
+              {
+                title: "Exports CSV & JSON",
+                desc: "Sortez vos dossiers dans le format attendu par vos outils d'analyse.",
+              },
+              {
+                title: "Connexion protégée",
+                desc: "Blocage temporaire après tentatives échouées et mots de passe vérifiés.",
+              },
+            ].map((f) => (
+              <div
+                key={f.title}
+                className="rounded-xl border border-border/70 bg-card/60 p-5 backdrop-blur transition-colors hover:border-primary/40"
+              >
+                <h3 className="text-sm font-semibold text-foreground">{f.title}</h3>
+                <div className="my-3 divider-glow" />
+                <p className="text-sm leading-relaxed text-muted-foreground">{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+
       {/* TRUST MARQUEE */}
       <section className="border-y border-border/60 bg-surface/20 py-6">
         <p className="mb-4 text-center font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
