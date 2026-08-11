@@ -141,6 +141,13 @@ export function SiteHeader() {
           >
             Recherche
           </Link>
+          <Link
+            to="/compte"
+            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Mon compte
+          </Link>
+
           {isAdmin && (
             <Link
               to="/admin"
