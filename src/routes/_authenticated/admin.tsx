@@ -281,6 +281,8 @@ function AdminPage() {
                     onRole={(grant) => roleMutation.mutate({ userId: u.id, grant })}
                     onPlan={(plan) => planMutation.mutate({ userId: u.id, plan })}
                     onLimit={(dailyLimit) => planMutation.mutate({ userId: u.id, dailyLimit })}
+                    onOpen={() => setDetailUser(u.id)}
+
                   />
                 ))}
                 {filteredUsers.length === 0 && (
