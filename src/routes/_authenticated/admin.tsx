@@ -186,7 +186,11 @@ function AdminPage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-xs text-primary-glow"><ShieldCheck className="size-3.5" /> ADMINISTRATEUR</div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">Console Admin</h1>
+              <h1 className="flex flex-wrap items-center gap-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+                Console Admin
+                <span className="rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 font-mono text-xs text-primary-glow">V3</span>
+              </h1>
+
             </div>
             <div className="panel flex items-center gap-3 px-4 py-3">
               <UserIcon className="size-5 text-primary-glow" />
