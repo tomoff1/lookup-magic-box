@@ -378,7 +378,9 @@ function AdminPage() {
             </>
           )}
 
+          <UserDetailDialog userId={detailUser} onClose={() => setDetailUser(null)} />
         </div>
+
       </div>
     </div>
   );
