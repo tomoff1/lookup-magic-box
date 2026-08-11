@@ -25,6 +25,9 @@ import { ConnectorsPanel } from "@/components/admin/ConnectorsPanel";
 import { AnalyticsPanel } from "@/components/admin/AnalyticsPanel";
 import { TrafficPanel } from "@/components/admin/TrafficPanel";
 import { MaintenancePanel } from "@/components/admin/MaintenancePanel";
+import { OverviewPanel } from "@/components/admin/OverviewPanel";
+import { UserDetailDialog } from "@/components/admin/UserDetailDialog";
+
 import {
   getAdminOverview,
   listUserRoles,
@@ -63,9 +66,11 @@ function AdminPage() {
   const flipSource = useServerFn(toggleSource);
   const roleFn = useServerFn(setUserRole);
   const planFn = useServerFn(updateUserPlan);
-  const [tab, setTab] = useState<"analytics" | "traffic" | "users" | "connectors" | "sources" | "logs" | "maintenance">(
-    "analytics",
-  );
+  const [tab, setTab] = useState<
+    "overview" | "analytics" | "traffic" | "users" | "connectors" | "sources" | "logs" | "maintenance"
+  >("overview");
+  const [detailUser, setDetailUser] = useState<string | null>(null);
+
   const [userFilter, setUserFilter] = useState("");
   const [onlyBanned, setOnlyBanned] = useState(false);
   const [logFilter, setLogFilter] = useState("");
@@ -181,7 +186,11 @@ function AdminPage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-xs text-primary-glow"><ShieldCheck className="size-3.5" /> ADMINISTRATEUR</div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">Console Admin</h1>
+              <h1 className="flex flex-wrap items-center gap-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+                Console Admin
+                <span className="rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 font-mono text-xs text-primary-glow">V3</span>
+              </h1>
+
             </div>
             <div className="panel flex items-center gap-3 px-4 py-3">
               <UserIcon className="size-5 text-primary-glow" />
@@ -212,7 +221,9 @@ function AdminPage() {
           <div className="mt-10 flex gap-1.5 overflow-x-auto pb-2 scrollbar-none">
             {(
               [
+                ["overview", "Supervision"],
                 ["analytics", "Statistiques"],
+
                 ["traffic", "Audience du site"],
                 ["users", "Utilisateurs"],
                 ["connectors", "Passerelles API"],
@@ -237,7 +248,9 @@ function AdminPage() {
             ))}
           </div>
 
+          {tab === "overview" && <OverviewPanel onOpenUser={setDetailUser} />}
           {tab === "analytics" && <AnalyticsPanel />}
+
           {tab === "traffic" && <TrafficPanel />}
           {tab === "maintenance" && <MaintenancePanel />}
 
@@ -272,6 +285,8 @@ function AdminPage() {
                     onRole={(grant) => roleMutation.mutate({ userId: u.id, grant })}
                     onPlan={(plan) => planMutation.mutate({ userId: u.id, plan })}
                     onLimit={(dailyLimit) => planMutation.mutate({ userId: u.id, dailyLimit })}
+                    onOpen={() => setDetailUser(u.id)}
+
                   />
                 ))}
                 {filteredUsers.length === 0 && (
@@ -367,7 +382,9 @@ function AdminPage() {
             </>
           )}
 
+          <UserDetailDialog userId={detailUser} onClose={() => setDetailUser(null)} />
         </div>
+
       </div>
     </div>
   );
@@ -381,6 +398,8 @@ function UserRow({
   onRole,
   onPlan,
   onLimit,
+  onOpen,
+
 }: {
   user: {
     id: string;
@@ -397,6 +416,8 @@ function UserRow({
   onRole: (grant: boolean) => void;
   onPlan: (plan: string) => void;
   onLimit: (dailyLimit: number) => void;
+  onOpen: () => void;
+
 }) {
   const [value, setValue] = useState(String(user.credits));
   const [limit, setLimit] = useState(String(user.daily_limit));
@@ -409,7 +430,10 @@ function UserRow({
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-sm font-bold tracking-tight">
-            {user.display_name || (user.email ? user.email.split('@')[0] : "Anonyme")}
+            <button type="button" onClick={onOpen} className="hover:text-primary-glow">
+              {user.display_name || (user.email ? user.email.split("@")[0] : "Anonyme")}
+            </button>
+
             {isAdmin && (
               <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-primary-glow">
                 <Crown className="size-2.5" /> Admin
