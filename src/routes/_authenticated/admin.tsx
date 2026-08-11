@@ -23,6 +23,7 @@ import { Switch } from "@/components/ui/switch";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { ConnectorsPanel } from "@/components/admin/ConnectorsPanel";
 import { AnalyticsPanel } from "@/components/admin/AnalyticsPanel";
+import { TrafficPanel } from "@/components/admin/TrafficPanel";
 import { MaintenancePanel } from "@/components/admin/MaintenancePanel";
 import {
   getAdminOverview,
@@ -62,7 +63,7 @@ function AdminPage() {
   const flipSource = useServerFn(toggleSource);
   const roleFn = useServerFn(setUserRole);
   const planFn = useServerFn(updateUserPlan);
-  const [tab, setTab] = useState<"analytics" | "users" | "connectors" | "sources" | "logs" | "maintenance">(
+  const [tab, setTab] = useState<"analytics" | "traffic" | "users" | "connectors" | "sources" | "logs" | "maintenance">(
     "analytics",
   );
   const [userFilter, setUserFilter] = useState("");
@@ -212,6 +213,7 @@ function AdminPage() {
             {(
               [
                 ["analytics", "Statistiques"],
+                ["traffic", "Audience du site"],
                 ["users", "Utilisateurs"],
                 ["connectors", "Passerelles API"],
                 ["sources", "Bases de données"],
@@ -236,6 +238,7 @@ function AdminPage() {
           </div>
 
           {tab === "analytics" && <AnalyticsPanel />}
+          {tab === "traffic" && <TrafficPanel />}
           {tab === "maintenance" && <MaintenancePanel />}
 
           {tab === "users" && (

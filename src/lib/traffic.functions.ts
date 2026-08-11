@@ -1,0 +1,50 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+/** Enregistre une visite anonyme (aucune donnée personnelle). */
+export const trackVisit = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        visitorId: z.string().min(6).max(64),
+        sessionId: z.string().min(6).max(64),
+        path: z.string().min(1).max(300),
+        referrer: z.string().max(300).optional().nullable(),
+        device: z.enum(["mobile", "tablet", "desktop"]).optional().nullable(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("site_visits").insert({
+      visitor_id: data.visitorId,
+      session_id: data.sessionId,
+      path: data.path.slice(0, 300),
+      referrer: data.referrer ? data.referrer.slice(0, 300) : null,
+      device: data.device ?? null,
+    });
+    return { ok: true };
+  });
+
+/** Statistiques d'audience du site pour l'espace administrateur. */
+export const getTrafficStats = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Accès refusé.");
+
+    const since = new Date(Date.now() - 29 * 86400000).toISOString();
+    const { data } = await context.supabase
+      .from("site_visits")
+      .select("visitor_id, session_id, path, referrer, device, created_at")
+      .gte("created_at", since)
+      .order("created_at", { ascending: false })
+      .limit(20000);
+
+    const { aggregateVisits } = await import("@/lib/traffic-utils");
+    return aggregateVisits((data ?? []) as never);
+  });
