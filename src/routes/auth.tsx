@@ -109,13 +109,34 @@ function AuthPage() {
           setNotice("Compte créé. Vérifiez votre boîte mail pour confirmer l'adresse.");
         }
       } else {
+        const gate = await checkBlock({ data: { identifier: authEmail } });
+        if (gate.blocked) {
+          throw new Error(
+            `Trop de tentatives échouées. Réessaie dans ${Math.ceil(gate.retryAfterSeconds / 60)} minute(s).`,
+          );
+        }
         const { error: err } = await supabase.auth.signInWithPassword({
           email: authEmail,
           password,
         });
-        if (err) throw err;
+        const state = await registerAttempt({
+          data: { identifier: authEmail, success: !err },
+        }).catch(() => null);
+        if (err) {
+          if (state?.blocked) {
+            throw new Error(
+              `Trop de tentatives échouées. Compte protégé pendant ${Math.ceil((state.retryAfterSeconds || 900) / 60)} minute(s).`,
+            );
+          }
+          throw new Error(
+            state && state.remaining <= 3
+              ? `Identifiants invalides. ${state.remaining} tentative(s) restante(s) avant blocage temporaire.`
+              : "Identifiants invalides.",
+          );
+        }
         navigate({ to: "/recherche" });
       }
+
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
     } finally {
