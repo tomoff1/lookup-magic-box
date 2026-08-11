@@ -410,6 +410,8 @@ function UserRow({
   onRole: (grant: boolean) => void;
   onPlan: (plan: string) => void;
   onLimit: (dailyLimit: number) => void;
+  onOpen: () => void;
+
 }) {
   const [value, setValue] = useState(String(user.credits));
   const [limit, setLimit] = useState(String(user.daily_limit));
