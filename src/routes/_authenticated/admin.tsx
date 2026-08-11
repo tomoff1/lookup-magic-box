@@ -66,9 +66,11 @@ function AdminPage() {
   const flipSource = useServerFn(toggleSource);
   const roleFn = useServerFn(setUserRole);
   const planFn = useServerFn(updateUserPlan);
-  const [tab, setTab] = useState<"analytics" | "traffic" | "users" | "connectors" | "sources" | "logs" | "maintenance">(
-    "analytics",
-  );
+  const [tab, setTab] = useState<
+    "overview" | "analytics" | "traffic" | "users" | "connectors" | "sources" | "logs" | "maintenance"
+  >("overview");
+  const [detailUser, setDetailUser] = useState<string | null>(null);
+
   const [userFilter, setUserFilter] = useState("");
   const [onlyBanned, setOnlyBanned] = useState(false);
   const [logFilter, setLogFilter] = useState("");
