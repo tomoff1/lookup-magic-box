@@ -217,7 +217,9 @@ function AdminPage() {
           <div className="mt-10 flex gap-1.5 overflow-x-auto pb-2 scrollbar-none">
             {(
               [
+                ["overview", "Supervision"],
                 ["analytics", "Statistiques"],
+
                 ["traffic", "Audience du site"],
                 ["users", "Utilisateurs"],
                 ["connectors", "Passerelles API"],
