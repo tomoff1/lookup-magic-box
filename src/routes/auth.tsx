@@ -52,6 +52,9 @@ type Identity = "email" | "username";
 function AuthPage() {
   const { mode } = Route.useSearch();
   const navigate = useNavigate();
+  const checkBlock = useServerFn(checkLoginBlock);
+  const registerAttempt = useServerFn(registerLoginAttempt);
+
   const [isSignup, setIsSignup] = useState(mode === "signup");
   const [identity, setIdentity] = useState<Identity>("email");
   const [email, setEmail] = useState("");
