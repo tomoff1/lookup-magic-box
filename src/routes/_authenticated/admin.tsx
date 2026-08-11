@@ -25,6 +25,9 @@ import { ConnectorsPanel } from "@/components/admin/ConnectorsPanel";
 import { AnalyticsPanel } from "@/components/admin/AnalyticsPanel";
 import { TrafficPanel } from "@/components/admin/TrafficPanel";
 import { MaintenancePanel } from "@/components/admin/MaintenancePanel";
+import { OverviewPanel } from "@/components/admin/OverviewPanel";
+import { UserDetailDialog } from "@/components/admin/UserDetailDialog";
+
 import {
   getAdminOverview,
   listUserRoles,
