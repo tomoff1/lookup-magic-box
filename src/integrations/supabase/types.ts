@@ -98,6 +98,27 @@ export type Database = {
         }
         Relationships: []
       }
+      login_attempts: {
+        Row: {
+          created_at: string
+          id: string
+          identifier: string
+          success: boolean
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          identifier: string
+          success?: boolean
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          identifier?: string
+          success?: boolean
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           banned: boolean
@@ -134,6 +155,45 @@ export type Database = {
           plan?: string
           updated_at?: string
           username?: string | null
+        }
+        Relationships: []
+      }
+      saved_dossiers: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          payload: Json
+          query: string
+          result_count: number
+          search_type: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          payload?: Json
+          query: string
+          result_count?: number
+          search_type: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          payload?: Json
+          query?: string
+          result_count?: number
+          search_type?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -222,6 +282,14 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      register_login_attempt: {
+        Args: { _identifier: string; _success: boolean }
+        Returns: {
+          blocked: boolean
+          remaining: number
+          retry_after_seconds: number
+        }[]
       }
     }
     Enums: {
