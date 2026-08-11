@@ -392,6 +392,8 @@ function UserRow({
   onRole,
   onPlan,
   onLimit,
+  onOpen,
+
 }: {
   user: {
     id: string;
