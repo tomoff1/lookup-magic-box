@@ -2,17 +2,19 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const visitSchema = z.object({
-  visitorId: z.string().min(6).max(64),
-  sessionId: z.string().min(6).max(64),
-  path: z.string().min(1).max(300),
-  referrer: z.string().max(300).optional().nullable(),
-  device: z.enum(["mobile", "tablet", "desktop"]).optional().nullable(),
-});
-
 /** Enregistre une visite anonyme (aucune donnée personnelle). */
 export const trackVisit = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => visitSchema.parse(input))
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        visitorId: z.string().min(6).max(64),
+        sessionId: z.string().min(6).max(64),
+        path: z.string().min(1).max(300),
+        referrer: z.string().max(300).optional().nullable(),
+        device: z.enum(["mobile", "tablet", "desktop"]).optional().nullable(),
+      })
+      .parse(input),
+  )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("site_visits").insert({
