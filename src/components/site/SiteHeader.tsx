@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { OnlineDot, useOnlineCount } from "@/hooks/useOnlineCount";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 
-export const DISCORD_URL = "https://discord.gg/w58NAfCvZb";
+export const DISCORD_URL = "https://discord.gg/kJEa2k2f4A";
 
 export function DiscordIcon({ className }: { className?: string }) {
   return (
