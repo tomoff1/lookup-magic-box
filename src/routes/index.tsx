@@ -712,7 +712,7 @@ function LandingPage() {
                 </a>
               </div>
               <p className="mt-4 font-mono text-xs text-muted-foreground">
-                Support, annonces et nouvelles sources sur discord.gg/w58NAfCvZb — nouveau serveur officiel
+                Support, annonces et nouvelles sources sur discord.gg/kJEa2k2f4A — nouveau serveur officiel
               </p>
             </div>
           </div>
