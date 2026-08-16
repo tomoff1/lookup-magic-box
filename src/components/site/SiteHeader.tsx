@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { OnlineDot, useOnlineCount } from "@/hooks/useOnlineCount";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
+import { DiscordAnnounceBar, DiscordFloatingButton } from "@/components/site/DiscordPromo";
 
 export const DISCORD_URL = "https://discord.gg/kJEa2k2f4A";
 
@@ -178,6 +179,8 @@ export function SiteHeader() {
   );
 
   return (
+    <>
+    <DiscordAnnounceBar />
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Brand />
@@ -198,6 +201,8 @@ export function SiteHeader() {
         </nav>
       )}
     </header>
+    <DiscordFloatingButton />
+    </>
   );
 }
 
