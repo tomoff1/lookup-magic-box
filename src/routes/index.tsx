@@ -19,6 +19,7 @@ import {
 import brandVisual from "@/assets/lookup-ip-exe-brand.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
+import { DiscordSection } from "@/components/site/DiscordPromo";
 import { ConsoleDemo } from "@/components/site/ConsoleDemo";
 import { LiveOpsDeck } from "@/components/site/LiveOpsDeck";
 import { useOnlineCount } from "@/hooks/useOnlineCount";
@@ -686,6 +687,8 @@ function LandingPage() {
           </div>
         </div>
       </section>
+
+      <DiscordSection />
 
       {/* CTA */}
       <section className="pb-24">
