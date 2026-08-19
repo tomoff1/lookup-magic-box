@@ -68,7 +68,7 @@ function AdminPage() {
   const roleFn = useServerFn(setUserRole);
   const planFn = useServerFn(updateUserPlan);
   const [tab, setTab] = useState<
-    "overview" | "analytics" | "traffic" | "users" | "connectors" | "sources" | "logs" | "maintenance"
+    "overview" | "analytics" | "traffic" | "users" | "connectors" | "sources" | "logs" | "maintenance" | "announcements"
   >("overview");
   const [detailUser, setDetailUser] = useState<string | null>(null);
 
@@ -230,6 +230,7 @@ function AdminPage() {
                 ["connectors", "Passerelles API"],
                 ["sources", "Bases de données"],
                 ["logs", "Journal d'activité"],
+                ["announcements", "Annonces"],
                 ["maintenance", "Maintenance"],
               ] as const
             ).map(([id, label]) => (
@@ -254,6 +255,7 @@ function AdminPage() {
 
           {tab === "traffic" && <TrafficPanel />}
           {tab === "maintenance" && <MaintenancePanel />}
+          {tab === "announcements" && <AnnouncementsPanel />}
 
           {tab === "users" && (
             <>
