@@ -164,6 +164,7 @@ export type Database = {
           display_name: string | null
           email: string | null
           id: string
+          last_credit_reset: string
           plan: string
           updated_at: string
           username: string | null
@@ -176,6 +177,7 @@ export type Database = {
           display_name?: string | null
           email?: string | null
           id: string
+          last_credit_reset?: string
           plan?: string
           updated_at?: string
           username?: string | null
@@ -188,6 +190,7 @@ export type Database = {
           display_name?: string | null
           email?: string | null
           id?: string
+          last_credit_reset?: string
           plan?: string
           updated_at?: string
           username?: string | null
@@ -354,6 +357,16 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      plan_daily_credits: { Args: { _plan: string }; Returns: number }
+      refresh_daily_credits: {
+        Args: { _user_id: string }
+        Returns: {
+          credits: number
+          daily_limit: number
+          plan: string
+          reset: boolean
+        }[]
       }
       register_login_attempt: {
         Args: { _identifier: string; _success: boolean }
