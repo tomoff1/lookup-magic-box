@@ -39,6 +39,12 @@ export const runLookup = createServerFn({ method: "POST" })
     if (!check.ok) throw new Error(`${check.message} Aucun crédit n’a été utilisé.`);
     data = { ...data, query: check.value };
 
+    // Recharge quotidienne automatique (24 h) avant tout contrôle de crédits.
+    {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await supabaseAdmin.rpc("refresh_daily_credits", { _user_id: userId });
+    }
+
     const { data: profileRow, error: profileError } = await supabase
       .from("profiles")
       .select("*")
@@ -166,6 +172,14 @@ export const getMyAccount = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
+
+    // Recharge quotidienne automatique avant lecture du solde.
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await supabaseAdmin.rpc("refresh_daily_credits", { _user_id: userId });
+    } catch (e) {
+      console.error("refresh_daily_credits failed", e);
+    }
 
     const [profileRes, rolesRes, logsRes] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
