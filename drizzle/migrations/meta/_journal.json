@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1792090523771,
+      "tag": "0000_restrict_data_sources_read_to_admins",
+      "breakpoints": true
+    }
+  ]
+}
