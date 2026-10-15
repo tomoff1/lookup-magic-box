@@ -344,3 +344,20 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Text-first public archive presentation. */
+.archive-home header { position: relative; }
+.archive-home header > div { height: 48px; }
+.archive-home header nav { font-family: var(--font-mono); }
+.archive-home header nav a { font-size: 12px; }
+.archive-home footer { font-family: var(--font-mono); }
+.archive-wordmark { font-size: 12px; line-height: 1.2; letter-spacing: 0; }
+@media (max-width: 700px) {
+  .archive-wordmark { font-size: 8px; }
+}
+@media (max-width: 480px) {
+  .archive-wordmark { font-size: 6px; }
+}
+@media (max-width: 360px) {
+  .archive-wordmark { font-size: 5px; }
+}
