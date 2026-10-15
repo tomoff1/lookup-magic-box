@@ -12,3 +12,6 @@
 ## Presentation
 - Keep the comeback announcement in the public index route and shared navigation; it is informational, not an access restriction, so existing account and search flows remain available.
 - Express the shared monochrome identity through semantic global tokens so all existing pages inherit the same theme without changing business logic.
+
+## Access control
+- Enforce administrator-only access to `public.data_sources` through the existing role-scoped RLS policy; unrestricted authenticated SELECT policies would expose source configuration to ordinary accounts.
