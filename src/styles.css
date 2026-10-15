@@ -6,7 +6,7 @@
 
 /*
  * LookupDB design system — dark OSINT terminal aesthetic.
- * Near-black surfaces, neon violet accent, subtle grid + glow.
+ * Neutral black surfaces, restrained monochrome accents, compact borders.
  * All colors are oklch semantic tokens. Never hardcode colors in components.
  */
 
@@ -63,67 +63,51 @@
 }
 
 :root {
-  --radius: 0.875rem;
-
-  --background: oklch(0.09 0.014 250);
-  --foreground: oklch(0.97 0.005 220);
-
-  --surface: oklch(0.145 0.021 245);
-  --surface-2: oklch(0.19 0.026 240);
-
-  --card: oklch(0.15 0.022 245);
-  --card-foreground: oklch(0.97 0.005 220);
-  --popover: oklch(0.155 0.023 245);
-  --popover-foreground: oklch(0.97 0.005 220);
-
-  --primary: oklch(0.79 0.138 209);
-  --primary-foreground: oklch(0.14 0.03 245);
-  --primary-glow: oklch(0.9 0.109 170);
-
-  --secondary: oklch(0.21 0.028 240);
-  --secondary-foreground: oklch(0.95 0.006 220);
-
-  --muted: oklch(0.21 0.026 240);
-  --muted-foreground: oklch(0.68 0.024 225);
-
-  --accent: oklch(0.25 0.05 220);
-  --accent-foreground: oklch(0.97 0.005 220);
-
-  --destructive: oklch(0.62 0.23 22);
+  --radius: 0.25rem;
+  --background: oklch(0.105 0 0);
+  --foreground: oklch(0.94 0 0);
+  --surface: oklch(0.15 0 0);
+  --surface-2: oklch(0.20 0 0);
+  --card: oklch(0.14 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.17 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.90 0 0);
+  --primary-foreground: var(--background);
+  --primary-glow: oklch(0.98 0 0);
+  --secondary: oklch(0.22 0 0);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.20 0 0);
+  --muted-foreground: oklch(0.65 0 0);
+  --accent: oklch(0.25 0 0);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.68 0.19 25);
   --destructive-foreground: oklch(0.99 0 0);
-  --success: oklch(0.86 0.15 168);
-  --success-foreground: oklch(0.14 0.03 168);
-  --warning: oklch(0.83 0.15 85);
-  --warning-foreground: oklch(0.15 0.02 85);
-
-  --border: oklch(0.26 0.028 240);
-  --input: oklch(0.24 0.028 240);
-  --ring: oklch(0.79 0.138 209);
-
-  --chart-1: oklch(0.79 0.138 209);
-  --chart-2: oklch(0.9 0.109 170);
-  --chart-3: oklch(0.72 0.16 240);
-  --chart-4: oklch(0.83 0.15 85);
-  --chart-5: oklch(0.62 0.23 22);
-
-  --sidebar: oklch(0.12 0.017 248);
-  --sidebar-foreground: oklch(0.94 0.005 220);
-  --sidebar-primary: oklch(0.79 0.138 209);
-  --sidebar-primary-foreground: oklch(0.14 0.03 245);
-  --sidebar-accent: oklch(0.21 0.028 240);
-  --sidebar-accent-foreground: oklch(0.97 0.005 220);
-  --sidebar-border: oklch(0.24 0.028 240);
-  --sidebar-ring: oklch(0.79 0.138 209);
-
-  --gradient-brand: linear-gradient(135deg, var(--primary), var(--primary-glow));
-  --gradient-panel: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--surface) 92%, transparent),
-    color-mix(in oklab, var(--background) 92%, transparent)
-  );
-  --glow-primary: 0 0 40px -6px color-mix(in oklab, var(--primary) 55%, transparent);
-  --glow-soft: 0 0 80px -20px color-mix(in oklab, var(--primary-glow) 45%, transparent);
-  --shadow-panel: 0 24px 60px -30px oklch(0 0 0 / 0.9);
+  --success: oklch(0.77 0.13 155);
+  --success-foreground: var(--background);
+  --warning: oklch(0.81 0.13 85);
+  --warning-foreground: var(--background);
+  --border: oklch(0.27 0 0);
+  --input: oklch(0.29 0 0);
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: var(--success);
+  --chart-3: oklch(0.72 0.1 235);
+  --chart-4: var(--warning);
+  --chart-5: var(--destructive);
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --gradient-brand: linear-gradient(var(--primary), var(--primary));
+  --gradient-panel: linear-gradient(var(--card), var(--card));
+  --glow-primary: 0 0 0 1px var(--border);
+  --glow-soft: 0 0 0 1px var(--border);
+  --shadow-panel: none;
 }
 
 /* Single dark identity — .dark mirrors :root so shadcn variants stay stable. */
@@ -345,3 +329,18 @@
   }
 }
 
+
+/* Shared compact identity, without decorative glow. */
+@layer base {
+  body { letter-spacing: 0; }
+}
+@utility comeback-intro {
+  min-height: 530px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

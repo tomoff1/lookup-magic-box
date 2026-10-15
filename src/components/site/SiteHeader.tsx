@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { OnlineDot, useOnlineCount } from "@/hooks/useOnlineCount";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
-import { DiscordAnnounceBar, DiscordFloatingButton } from "@/components/site/DiscordPromo";
 import { AnnouncementBar } from "@/components/site/AnnouncementBar";
 
 export const DISCORD_URL = "https://discord.gg/kJEa2k2f4A";
@@ -48,10 +47,10 @@ export function Brand({ className }: { className?: string }) {
           alt="LookupDB"
           width={32}
           height={32}
-          className="h-6 w-6 object-contain"
+          className="h-6 w-6 object-contain grayscale"
         />
       </span>
-      <span className="text-[15px] font-semibold tracking-tight text-foreground">
+      <span className="font-mono text-[15px] font-semibold text-foreground">
         Lookup<span className="text-primary">DB</span>
       </span>
 
@@ -110,9 +109,9 @@ export function SiteHeader() {
 
   const nav = (
     <>
-      <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/60 px-3 py-1 text-xs font-medium text-muted-foreground">
+      <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
         <OnlineDot count={online} />
-        <span className="font-mono text-foreground">{online || 1}</span> en ligne
+        <span className="font-mono text-foreground">{online}</span> en ligne
       </span>
       <Link
         to="/tarifs"
@@ -131,7 +130,7 @@ export function SiteHeader() {
         href={DISCORD_URL}
         target="_blank"
         rel="noreferrer noopener"
-        className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm font-medium text-primary-glow transition-colors hover:border-primary/60 hover:bg-primary/15"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <DiscordIcon className="size-3.5" /> Discord
       </a>
@@ -182,15 +181,19 @@ export function SiteHeader() {
   return (
     <>
     <AnnouncementBar />
-    <DiscordAnnounceBar />
+    <div className="border-b border-border bg-surface px-10 py-2 text-center font-mono text-[11px] text-muted-foreground">
+      <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener" className="hover:text-foreground">
+        <span className="text-warning">Le retour arrive bientôt</span> · Annonces sur Discord ↗
+      </a>
+    </div>
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Brand />
-        <nav className="hidden items-center gap-6 md:flex">{nav}</nav>
+        <nav className="hidden items-center gap-6 xl:flex">{nav}</nav>
         <Button
           variant="ghost"
           size="icon"
-          className="md:hidden"
+          className="xl:hidden"
           aria-label="Menu"
           onClick={() => setOpen((v) => !v)}
         >
@@ -198,99 +201,30 @@ export function SiteHeader() {
         </Button>
       </div>
       {open && (
-        <nav className="flex flex-col items-start gap-4 border-t border-border/70 px-5 py-5 md:hidden bg-background">
+        <nav className="flex flex-col items-start gap-4 border-t border-border/70 px-5 py-5 xl:hidden bg-background">
           {nav}
         </nav>
       )}
     </header>
-    <DiscordFloatingButton />
+
     </>
   );
 }
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border/70 bg-surface/20">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="sm:col-span-2 lg:col-span-1">
+    <footer className="border-t border-border bg-surface/30">
+      <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-7 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
           <Brand />
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
-            Moteur de recherche OSINT multi-sources. Dossiers consolidés, scorés et traçables.
-          </p>
-          <a
-            href={DISCORD_URL}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="mt-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-medium text-primary-glow transition-colors hover:border-primary/60 hover:bg-primary/15"
-          >
-            <DiscordIcon className="size-4" /> Rejoindre le Discord
-          </a>
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 font-mono text-[11px] text-muted-foreground">
-            <span className="size-1.5 rounded-full bg-success animate-pulse-dot" />
-            Tous les systèmes opérationnels
-          </div>
+          <span className="font-mono text-[10px] text-muted-foreground">© {new Date().getFullYear()}</span>
         </div>
-
-        <div>
-          <div className="section-label">Produit</div>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            <li>
-              <Link to="/recherche" className="text-muted-foreground hover:text-foreground">
-                Console de recherche
-              </Link>
-            </li>
-            <li>
-              <Link to="/sources" className="text-muted-foreground hover:text-foreground">
-                Catalogue de sources
-              </Link>
-            </li>
-            <li>
-              <Link to="/tarifs" className="text-muted-foreground hover:text-foreground">
-                Tarifs & crédits
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <div className="section-label">Compte</div>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            <li>
-              <Link
-                to="/auth"
-                search={{ mode: "login" }}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                Connexion
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/auth"
-                search={{ mode: "signup" }}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                Créer un compte
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <div className="section-label">Cadre d'usage</div>
-          <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
-            <li>Usage strictement licite</li>
-            <li>Requêtes journalisées et attribuées</li>
-            <li>Conformité RGPD requise</li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="border-t border-border/70">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-6 text-xs text-muted-foreground sm:flex-row">
-          <p>© {new Date().getFullYear()} LookupDB. Tous droits réservés.</p>
-          <p className="font-mono">Résultats issus des API actives · v2.0</p>
-        </div>
+        <nav aria-label="Liens de pied de page" className="flex flex-wrap items-center gap-5 text-xs text-muted-foreground">
+          <Link to="/sources" className="hover:text-foreground">Sources</Link>
+          <Link to="/tarifs" className="hover:text-foreground">Tarifs</Link>
+          <Link to="/recherche" className="hover:text-foreground">Recherche</Link>
+          <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener" className="hover:text-foreground">Discord ↗</a>
+        </nav>
       </div>
     </footer>
   );
