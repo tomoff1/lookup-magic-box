@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Presentation
+- Keep the comeback announcement in the public index route and shared navigation; it is informational, not an access restriction, so existing account and search flows remain available.
+- Express the shared monochrome identity through semantic global tokens so all existing pages inherit the same theme without changing business logic.
