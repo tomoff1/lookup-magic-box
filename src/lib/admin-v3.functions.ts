@@ -13,13 +13,24 @@ export const getAdminPulse = createServerFn({ method: "GET" })
     const startOfDay = new Date();
     startOfDay.setUTCHours(0, 0, 0, 0);
 
+    // Pagine au-delà de la limite de 1000 lignes par requête.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const all = async (make: (from: number, to: number) => any) => {
+      const out: any[] = [];
+      for (let from = 0; from < 200000; from += 1000) {
+        const { data } = await make(from, from + 999);
+        out.push(...(data ?? []));
+        if (!data || data.length < 1000) break;
+      }
+      return { data: out };
+    };
     const [logsRes, usersRes, connRes, visitsRes, attemptsRes, dossiersRes] = await Promise.all([
-      supabase.from("search_logs").select("*").gte("created_at", since24).order("created_at", { ascending: false }).limit(2000),
-      supabase.from("profiles").select("id, display_name, email, username, credits, banned, plan, daily_limit, created_at"),
+      all((a, b) => supabase.from("search_logs").select("*").gte("created_at", since24).order("created_at", { ascending: false }).range(a, b)),
+      all((a, b) => supabase.from("profiles").select("id, display_name, email, username, credits, banned, plan, daily_limit, created_at").order("created_at").range(a, b)),
       supabase.from("api_connectors").select("id, name, category, active, last_status, last_called_at"),
-      supabase.from("site_visits").select("created_at, path").gte("created_at", since24).limit(5000),
-      supabase.from("login_attempts").select("identifier, success, created_at").gte("created_at", since24).limit(2000),
-      supabase.from("saved_dossiers").select("id, created_at").gte("created_at", since24).limit(2000),
+      all((a, b) => supabase.from("site_visits").select("created_at, path").gte("created_at", since24).order("created_at").range(a, b)),
+      all((a, b) => supabase.from("login_attempts").select("identifier, success, created_at").gte("created_at", since24).order("created_at").range(a, b)),
+      all((a, b) => supabase.from("saved_dossiers").select("id, created_at").gte("created_at", since24).order("created_at").range(a, b)),
     ]);
 
     const logs = logsRes.data ?? [];
