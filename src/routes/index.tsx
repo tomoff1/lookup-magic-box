@@ -2,16 +2,17 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
+import { ReturnCountdown } from "@/components/site/ReturnCountdown";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 
-const description = "LookupDB prépare son retour. Retrouvez les annonces officielles sur notre serveur Discord et accédez à votre compte.";
+const description = "LookupDB revient le 5 novembre 2026. Compte à rebours officiel, annonces sur notre serveur Discord et accès à votre compte.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "LookupDB — Le retour arrive bientôt" },
+      { title: "LookupDB — Retour le 5 novembre 2026" },
       { name: "description", content: description },
-      { property: "og:title", content: "LookupDB — Le retour arrive bientôt" },
+      { property: "og:title", content: "LookupDB — Retour le 5 novembre 2026" },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -42,7 +43,8 @@ function LandingPage() {
             <Button asChild variant="link" className="h-auto p-0 text-xs"><a href={DISCORD_URL} target="_blank" rel="noreferrer noopener">[ Discord ↗ ]</a></Button>
           </nav>
           <h2 className="mt-7 text-lg font-bold text-destructive sm:text-xl">Le retour arrive bientôt.</h2>
-          <p className="mx-auto mt-3 max-w-lg text-xs leading-6 text-muted-foreground">Les annonces du retour seront publiées sur le serveur officiel.<br />Aucune date annoncée pour le moment.</p>
+          <p className="mx-auto mt-3 max-w-lg text-xs leading-6 text-muted-foreground">Les annonces du retour seront publiées sur le serveur officiel.<br />Retour prévu le <span className="font-semibold text-foreground">5 novembre 2026</span>.</p>
+          <ReturnCountdown />
           <Button asChild variant="link" className="mt-3 h-auto p-0 text-xs text-foreground"><a href={DISCORD_URL} target="_blank" rel="noreferrer noopener"><DiscordIcon className="size-3.5" /> Rejoindre le Discord <ArrowUpRight className="size-3" /></a></Button>
         </section>
 
