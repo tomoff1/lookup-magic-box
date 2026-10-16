@@ -38,12 +38,20 @@ export const getTrafficStats = createServerFn({ method: "GET" })
     if (!isAdmin) throw new Error("Accès refusé.");
 
     const since = new Date(Date.now() - 29 * 86400000).toISOString();
-    const { data } = await context.supabase
-      .from("site_visits")
-      .select("visitor_id, session_id, path, referrer, device, created_at")
-      .gte("created_at", since)
-      .order("created_at", { ascending: false })
-      .limit(20000);
+    // Le backend renvoie au maximum 1000 lignes par requête : on pagine.
+    const PAGE = 1000;
+    const data: unknown[] = [];
+    for (let from = 0; from < 200000; from += PAGE) {
+      const { data: rows, error } = await context.supabase
+        .from("site_visits")
+        .select("visitor_id, session_id, path, referrer, device, created_at")
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .range(from, from + PAGE - 1);
+      if (error) throw new Error(error.message);
+      data.push(...(rows ?? []));
+      if (!rows || rows.length < PAGE) break;
+    }
 
     const { aggregateVisits } = await import("@/lib/traffic-utils");
     return aggregateVisits((data ?? []) as never);
