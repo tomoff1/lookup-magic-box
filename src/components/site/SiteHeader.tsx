@@ -183,7 +183,7 @@ export function SiteHeader() {
     <AnnouncementBar />
     <div className="border-b border-border bg-surface px-10 py-2 text-center font-mono text-[11px] text-muted-foreground">
       <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener" className="hover:text-foreground">
-        <span className="text-warning">Le retour arrive bientôt</span> · Annonces sur Discord ↗
+        <span className="text-warning">Retour le 05.11.2026</span> · Annonces sur Discord ↗
       </a>
     </div>
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-xl">
