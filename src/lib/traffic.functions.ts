@@ -53,6 +53,30 @@ export const getTrafficStats = createServerFn({ method: "GET" })
       if (!rows || rows.length < PAGE) break;
     }
 
+    // Totaux depuis le lancement
+    const ids = new Set<string>();
+    let first: string | null = null;
+    let views = 0;
+    for (let from = 0; from < 2000000; from += PAGE) {
+      const { data: rows } = await context.supabase
+        .from("site_visits")
+        .select("visitor_id, created_at")
+        .order("created_at", { ascending: true })
+        .range(from, from + PAGE - 1);
+      for (const r of rows ?? []) {
+        ids.add(r.visitor_id);
+        if (!first) first = r.created_at;
+      }
+      views += rows?.length ?? 0;
+      if (!rows || rows.length < PAGE) break;
+    }
+    const { count: accounts } = await context.supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true });
+
     const { aggregateVisits } = await import("@/lib/traffic-utils");
-    return aggregateVisits((data ?? []) as never);
+    return {
+      ...aggregateVisits((data ?? []) as never),
+      allTime: { visitors: ids.size, views, accounts: accounts ?? 0, since: first },
+    };
   });

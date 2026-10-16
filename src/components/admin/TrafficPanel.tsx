@@ -86,6 +86,30 @@ export function TrafficPanel() {
 
   return (
     <div className="mt-4 space-y-4">
+      <div className="panel border-border/50 p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+          <span>Depuis le lancement</span>
+          {d.allTime.since && (
+            <span className="font-mono text-[10px] normal-case tracking-normal">
+              depuis le {new Date(d.allTime.since).toLocaleDateString("fr-FR")}
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {[
+            ["Visiteurs uniques", d.allTime.visitors],
+            ["Pages vues", d.allTime.views],
+            ["Comptes créés", d.allTime.accounts],
+          ].map(([label, value]) => (
+            <div key={label as string} className="border-l-2 border-primary/60 pl-4">
+              <div className="font-mono text-3xl font-bold tabular-nums text-foreground">
+                {(value as number).toLocaleString("fr-FR")}
+              </div>
+              <div className="mt-1 text-[11px] uppercase tracking-widest text-muted-foreground">{label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi icon={Users} label="Visiteurs en ligne" value={Math.max(online, 0)} hint="Présence temps réel" live />
         <Kpi
