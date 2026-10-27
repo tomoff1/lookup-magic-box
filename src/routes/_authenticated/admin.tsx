@@ -24,6 +24,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { ConnectorsPanel } from "@/components/admin/ConnectorsPanel";
 import { AnalyticsPanel } from "@/components/admin/AnalyticsPanel";
 import { TrafficPanel } from "@/components/admin/TrafficPanel";
+import { SignupsPanel } from "@/components/admin/SignupsPanel";
 import { MaintenancePanel } from "@/components/admin/MaintenancePanel";
 import { OverviewPanel } from "@/components/admin/OverviewPanel";
 import { UserDetailDialog } from "@/components/admin/UserDetailDialog";
@@ -68,7 +69,7 @@ function AdminPage() {
   const roleFn = useServerFn(setUserRole);
   const planFn = useServerFn(updateUserPlan);
   const [tab, setTab] = useState<
-    "overview" | "analytics" | "traffic" | "users" | "connectors" | "sources" | "logs" | "maintenance" | "announcements"
+    "overview" | "analytics" | "traffic" | "signups" | "users" | "connectors" | "sources" | "logs" | "maintenance" | "announcements"
   >("overview");
   const [detailUser, setDetailUser] = useState<string | null>(null);
 
@@ -226,6 +227,7 @@ function AdminPage() {
                 ["analytics", "Statistiques"],
 
                 ["traffic", "Audience du site"],
+                ["signups", "Inscriptions"],
                 ["users", "Utilisateurs"],
                 ["connectors", "Passerelles API"],
                 ["sources", "Bases de données"],
@@ -254,6 +256,7 @@ function AdminPage() {
           {tab === "analytics" && <AnalyticsPanel />}
 
           {tab === "traffic" && <TrafficPanel />}
+          {tab === "signups" && <SignupsPanel />}
           {tab === "maintenance" && <MaintenancePanel />}
           {tab === "announcements" && <AnnouncementsPanel />}
 
