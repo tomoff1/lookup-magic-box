@@ -69,7 +69,7 @@ function AdminPage() {
   const roleFn = useServerFn(setUserRole);
   const planFn = useServerFn(updateUserPlan);
   const [tab, setTab] = useState<
-    "overview" | "analytics" | "traffic" | "users" | "connectors" | "sources" | "logs" | "maintenance" | "announcements"
+    "overview" | "analytics" | "traffic" | "signups" | "users" | "connectors" | "sources" | "logs" | "maintenance" | "announcements"
   >("overview");
   const [detailUser, setDetailUser] = useState<string | null>(null);
 
