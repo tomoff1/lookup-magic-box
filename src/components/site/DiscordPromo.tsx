@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export const DISCORD_URL = "https://discord.gg/kJEa2k2f4A";
+export const DISCORD_URL = "https://discord.gg/lookupdb";
 export const DISCORD_INVITE = DISCORD_URL.replace("https://", "");
 
 function DiscordIcon({ className }: { className?: string }) {
