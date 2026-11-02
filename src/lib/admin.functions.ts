@@ -12,15 +12,19 @@ export const getAdminOverview = createServerFn({ method: "GET" })
     });
     if (!isAdmin) throw new Error("Accès refusé.");
 
-    const [users, logs, sources, currentAdmin] = await Promise.all([
+    const [users, logs, sources, currentAdmin, usersCount, logsCount, bannedCount] = await Promise.all([
       supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("search_logs").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("data_sources").select("*").order("category"),
       supabase.from("profiles").select("display_name, email").eq("id", userId).maybeSingle(),
+      supabase.from("profiles").select("id", { count: "exact", head: true }),
+      supabase.from("search_logs").select("id", { count: "exact", head: true }),
+      supabase.from("profiles").select("id", { count: "exact", head: true }).eq("banned", true),
     ]);
 
     const allLogs = logs.data ?? [];
     const allUsers = users.data ?? [];
+    const totalSearches = logsCount.count ?? allLogs.length;
     return {
       currentAdmin: currentAdmin.data,
       users: allUsers,
@@ -30,10 +34,11 @@ export const getAdminOverview = createServerFn({ method: "GET" })
       }),
       sources: sources.data ?? [],
       stats: {
-        totalUsers: allUsers.length,
-        totalSearches: allLogs.length,
-        banned: allUsers.filter((u) => u.banned).length,
-        creditsSpent: allLogs.reduce((acc, l) => acc + (l.credits_used ?? 0), 0),
+        totalUsers: usersCount.count ?? allUsers.length,
+        totalSearches,
+        banned: bannedCount.count ?? allUsers.filter((u) => u.banned).length,
+        // 1 crédit par recherche
+        creditsSpent: totalSearches,
       },
     };
   });
