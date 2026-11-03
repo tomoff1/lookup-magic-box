@@ -2,3 +2,8 @@
 - [x] Refaire l’accueil autour de l’annonce du retour.
 - [x] Harmoniser le thème et la navigation sans changer les comptes ni les recherches.
 - [x] Vérifier l’affichage, les liens et les titres des pages.
+
+## Page de maintenance
+- [x] Créer la page publique « site en cours de mise à jour ».
+- [x] Pouvoir l’activer et la désactiver depuis la console admin.
+- [x] Vérifier le comportement visiteur / administrateur.
