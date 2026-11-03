@@ -361,3 +361,81 @@
 @media (max-width: 360px) {
   .archive-wordmark { font-size: 5px; }
 }
+
+/* Page de maintenance : effets terminal (scanlines, glitch, chargement). */
+.crt-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: repeating-linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--foreground) 4%, transparent) 0px,
+    color-mix(in oklab, var(--foreground) 4%, transparent) 1px,
+    transparent 2px,
+    transparent 4px
+  );
+  mix-blend-mode: overlay;
+}
+.crt-overlay::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 18vh;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--foreground) 6%, transparent), transparent);
+  animation: scan-sweep 6s linear infinite;
+}
+.crt-vignette {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: radial-gradient(ellipse at center, transparent 55%, color-mix(in oklab, var(--background) 85%, transparent) 100%);
+}
+@keyframes crt-flicker {
+  0%, 100% { opacity: 1; }
+  8% { opacity: 0.86; }
+  9% { opacity: 1; }
+  52% { opacity: 0.93; }
+  53% { opacity: 1; }
+}
+.animate-flicker { animation: crt-flicker 4s steps(1) infinite; }
+@keyframes glitch-a {
+  0%, 88%, 100% { transform: translate(0); clip-path: inset(0 0 0 0); }
+  90% { transform: translate(-3px, 1px); clip-path: inset(10% 0 55% 0); }
+  93% { transform: translate(3px, -1px); clip-path: inset(60% 0 8% 0); }
+  96% { transform: translate(-2px, 0); clip-path: inset(35% 0 40% 0); }
+}
+@keyframes glitch-b {
+  0%, 86%, 100% { transform: translate(0); opacity: 0; }
+  89% { transform: translate(3px, -1px); opacity: 0.7; clip-path: inset(50% 0 20% 0); }
+  94% { transform: translate(-3px, 1px); opacity: 0.7; clip-path: inset(5% 0 70% 0); }
+}
+.glitch { position: relative; display: inline-block; animation: glitch-a 5s infinite; }
+.glitch::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: var(--destructive);
+  animation: glitch-b 5s infinite;
+  pointer-events: none;
+}
+@keyframes bar-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+.loading-track { position: relative; overflow: hidden; height: 2px; background: var(--border); }
+.loading-track > span {
+  position: absolute;
+  inset-block: 0;
+  width: 28%;
+  background: var(--foreground);
+  box-shadow: 0 0 10px var(--foreground);
+  animation: bar-slide 1.8s ease-in-out infinite;
+}
+@keyframes line-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.line-in { animation: line-in 0.35s ease-out both; }
+@keyframes spin-steps { to { transform: rotate(360deg); } }
