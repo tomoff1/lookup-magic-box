@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Download, Eraser, Loader2, Power, RefreshCw, Wallet } from "lucide-react";
+import { Download, Eraser, Loader2, Power, RefreshCw, Wallet, Wrench } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,6 +13,8 @@ import {
   purgeSearchLogs,
   toggleAllConnectors,
 } from "@/lib/admin.functions";
+import { setMaintenanceMode } from "@/lib/maintenance.functions";
+import { useMaintenance } from "@/hooks/useMaintenance";
 
 function Card({
   icon: Icon,
@@ -43,11 +46,14 @@ export function MaintenancePanel() {
   const exporter = useServerFn(exportData);
   const toggleAll = useServerFn(toggleAllConnectors);
   const health = useServerFn(healthCheckAll);
+  const maintenance = useServerFn(setMaintenanceMode);
+  const m = useMaintenance();
 
   const [amount, setAmount] = useState("10");
   const [days, setDays] = useState("90");
   const [probe, setProbe] = useState("test@example.com");
   const [report, setReport] = useState<{ name: string; ok: boolean; status: string; latencyMs: number }[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["admin"] });
@@ -105,8 +111,75 @@ export function MaintenancePanel() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const maintenanceM = useMutation({
+    mutationFn: (v: { active: boolean; message: string }) => maintenance({ data: v }),
+    onSuccess: (r) => {
+      toast.success(r.active ? "Maintenance activée : les visiteurs voient la page." : "Site remis en ligne.");
+      window.dispatchEvent(new Event("lookupdb:maintenance"));
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   return (
     <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="lg:col-span-2">
+        <Card
+          icon={Wrench}
+          title="Mode maintenance"
+          desc="Affiche une page « site en cours de mise à jour » à tous les visiteurs, sauf aux administrateurs."
+        >
+          <div className="w-full space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span
+                className={
+                  "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider " +
+                  (m.active
+                    ? "border-destructive/40 bg-destructive/10 text-destructive"
+                    : "border-success/40 bg-success/10 text-success")
+                }
+              >
+                <span className={"size-1.5 rounded-full " + (m.active ? "bg-destructive" : "bg-success")} />
+                {m.active ? "Maintenance active" : "Site en ligne"}
+              </span>
+              {m.startedAt && (
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  depuis {new Date(m.startedAt).toLocaleString("fr-FR")}
+                </span>
+              )}
+              <Link to="/maintenance" className="ml-auto text-xs text-primary-glow hover:underline">
+                Voir la page
+              </Link>
+            </div>
+            <textarea
+              value={notice ?? m.message}
+              onChange={(e) => setNotice(e.target.value)}
+              rows={2}
+              placeholder="Message affiché aux visiteurs (facultatif)"
+              className="w-full rounded-lg border border-border bg-surface/60 px-3 py-2 text-sm outline-none focus:border-primary/60"
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={maintenanceM.isPending}
+                onClick={() => maintenanceM.mutate({ active: true, message: notice ?? m.message })}
+              >
+                {maintenanceM.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Wrench className="size-3.5" />}
+                Activer la maintenance
+              </Button>
+              <Button
+                size="sm"
+                variant="surface"
+                disabled={maintenanceM.isPending}
+                onClick={() => maintenanceM.mutate({ active: false, message: notice ?? m.message })}
+              >
+                <Power className="size-3.5" /> Remettre en ligne
+              </Button>
+            </div>
+          </div>
+        </Card>
+      </div>
+
       <Card icon={Wallet} title="Crédits en masse" desc="Ajouter ou fixer les crédits de tous les comptes.">
         <Input
           value={amount}

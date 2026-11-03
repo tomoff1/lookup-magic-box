@@ -8,6 +8,13 @@
       "when": 1792090523771,
       "tag": "0000_restrict_data_sources_read_to_admins",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793710272130,
+      "tag": "0001_create_site_settings_maintenance",
+      "breakpoints": true
     }
   ]
 }

@@ -15,3 +15,6 @@
 
 ## Access control
 - Enforce administrator-only access to `public.data_sources` through the existing role-scoped RLS policy; unrestricted authenticated SELECT policies would expose source configuration to ordinary accounts.
+
+## Maintenance mode
+- Keep the maintenance switch in the single-row `public.site_settings` table and gate it once in `__root`, always leaving `/auth` and `/reset-password` open so an administrator can always sign in and lift the maintenance.
