@@ -266,6 +266,33 @@ export type Database = {
         }
         Relationships: []
       }
+      site_settings: {
+        Row: {
+          id: number
+          maintenance_active: boolean
+          maintenance_message: string
+          maintenance_started_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: number
+          maintenance_active?: boolean
+          maintenance_message?: string
+          maintenance_started_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: number
+          maintenance_active?: boolean
+          maintenance_message?: string
+          maintenance_started_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       site_visits: {
         Row: {
           country: string | null
