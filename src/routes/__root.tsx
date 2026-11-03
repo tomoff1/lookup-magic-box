@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { VisitTracker } from "@/components/site/VisitTracker";
+import { MaintenanceGate } from "@/components/site/MaintenanceGate";
 
 function NotFoundComponent() {
   return (

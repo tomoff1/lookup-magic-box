@@ -53,9 +53,12 @@ export function useMaintenance(): MaintenanceState {
 
     load();
     const t = setInterval(load, 20000);
+    const onDemand = () => load();
+    window.addEventListener("lookupdb:maintenance", onDemand);
     return () => {
       alive = false;
       clearInterval(t);
+      window.removeEventListener("lookupdb:maintenance", onDemand);
     };
   }, []);
 
