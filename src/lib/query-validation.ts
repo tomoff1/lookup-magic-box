@@ -122,6 +122,57 @@ export function validateQuery(type: string, raw: string): QueryCheck {
       return { ok: true, value };
     }
 
+    case "roblox":
+    case "minecraft":
+    case "twitch":
+    case "reddit":
+    case "github":
+    case "medal": {
+      const cleaned = value.replace(/^@/, "");
+      if (cleaned.includes(" ")) return fail("Saisissez un pseudo, sans espace.", value);
+      return { ok: true, value: cleaned };
+    }
+
+    case "steam": {
+      if (!/^\d{17}$/.test(value)) return fail("SteamID64 invalide : 17 chiffres (ex : 76561197960287930).", value);
+      return { ok: true, value };
+    }
+
+    case "imei": {
+      const d = value.replace(/[\s-]/g, "");
+      if (!/^\d{15}$/.test(d)) return fail("IMEI invalide : 15 chiffres attendus.", value);
+      return { ok: true, value: d };
+    }
+
+    case "nir": {
+      const d = value.replace(/[\s.-]/g, "").toUpperCase();
+      if (!/^[12][0-9AB]{12,14}$/.test(d)) return fail("Numéro de sécurité sociale invalide (13 ou 15 caractères).", value);
+      return { ok: true, value: d };
+    }
+
+    case "iban": {
+      const d = value.replace(/\s/g, "").toUpperCase();
+      if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(d)) return fail("IBAN invalide (ex : FR76…).", value);
+      return { ok: true, value: d };
+    }
+
+    case "bic": {
+      const d = value.replace(/\s/g, "").toUpperCase();
+      if (!/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(d)) return fail("BIC invalide (8 ou 11 caractères, ex : BNPAFRPPXXX).", value);
+      return { ok: true, value: d };
+    }
+
+    case "vin": {
+      const d = value.replace(/\s/g, "").toUpperCase();
+      if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(d)) return fail("VIN invalide : 17 caractères.", value);
+      return { ok: true, value: d };
+    }
+
+    case "crypto": {
+      if (value.includes(" ") || value.length < 20) return fail("Adresse crypto invalide.", value);
+      return { ok: true, value };
+    }
+
     default:
       return { ok: true, value };
   }

@@ -1,30 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { SEARCH_TYPE_IDS } from "./search-types";
 
 export const runLookup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
     z
       .object({
-        type: z.enum([
-          "all",
-          "identite",
-          "telephone",
-          "email",
-          "pseudo",
-          "discord",
-          "ip",
-          "ulp",
-          "plaque",
-          "adresse",
-          "advanced",
-          "intelx",
-          "domain",
-          "fivem",
-          "snapchat",
-          "tiktok",
-        ]),
+        type: z.enum(SEARCH_TYPE_IDS),
         query: z.string().trim().min(2, "Requête trop courte").max(200, "Requête trop longue"),
       })
       .parse(input),
