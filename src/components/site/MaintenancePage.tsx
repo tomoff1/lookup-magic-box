@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
-import { ReturnCountdown } from "@/components/site/ReturnCountdown";
 
 type Props = {
   message?: string;
@@ -170,13 +169,6 @@ export function MaintenancePage({ message, startedAt }: Props) {
               </span>
             </div>
           ))}
-        </div>
-
-        <div className="mt-6 text-center">
-          <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-            Retour officiel le 5 novembre 2026
-          </p>
-          <ReturnCountdown />
         </div>
 
         <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 text-xs">
