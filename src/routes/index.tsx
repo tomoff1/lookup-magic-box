@@ -2,17 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
-import { ReturnCountdown } from "@/components/site/ReturnCountdown";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 
-const description = "LookupDB revient le 5 novembre 2026. Compte à rebours officiel, annonces sur notre serveur Discord et accès à votre compte.";
+const description = "LookupDB est de retour et ouvert. Lancez vos recherches, gérez votre compte et rejoignez notre serveur Discord.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "LookupDB — Retour le 5 novembre 2026" },
+      { title: "LookupDB — Le site est ouvert" },
       { name: "description", content: description },
-      { property: "og:title", content: "LookupDB — Retour le 5 novembre 2026" },
+      { property: "og:title", content: "LookupDB — Le site est ouvert" },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -42,10 +41,12 @@ function LandingPage() {
             <Button asChild variant="link" className="h-auto p-0 text-xs"><Link to="/compte">[ Mon compte ]</Link></Button>
             <Button asChild variant="link" className="h-auto p-0 text-xs"><a href={DISCORD_URL} target="_blank" rel="noreferrer noopener">[ Discord ↗ ]</a></Button>
           </nav>
-          <h2 className="mt-7 text-lg font-bold text-destructive sm:text-xl">Le retour arrive bientôt.</h2>
-          <p className="mx-auto mt-3 max-w-lg text-xs leading-6 text-muted-foreground">Les annonces du retour seront publiées sur le serveur officiel.<br />Retour prévu le <span className="font-semibold text-foreground">5 novembre 2026</span>.</p>
-          <ReturnCountdown />
-          <Button asChild variant="link" className="mt-3 h-auto p-0 text-xs text-foreground"><a href={DISCORD_URL} target="_blank" rel="noreferrer noopener"><DiscordIcon className="size-3.5" /> Rejoindre le Discord <ArrowUpRight className="size-3" /></a></Button>
+          <h2 className="mt-7 text-lg font-bold text-success sm:text-xl">LookupDB est de retour.</h2>
+          <p className="mx-auto mt-3 max-w-lg text-xs leading-6 text-muted-foreground">Le site est ouvert. Connectez-vous et lancez vos recherches dès maintenant.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <Button asChild size="sm"><Link to="/recherche">Lancer une recherche <ArrowRight className="size-3.5" /></Link></Button>
+            <Button asChild size="sm" variant="surface"><a href={DISCORD_URL} target="_blank" rel="noreferrer noopener"><DiscordIcon className="size-3.5" /> Rejoindre le Discord <ArrowUpRight className="size-3" /></a></Button>
+          </div>
         </section>
 
         <section className="py-5" aria-labelledby="news-title">
@@ -58,8 +59,8 @@ function LandingPage() {
               <span>Statut</span><span>Annonce</span><span className="text-right">Canal officiel</span>
             </div>
             <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener" className="group grid items-center gap-3 px-4 py-3 transition-colors hover:bg-surface sm:grid-cols-[110px_1fr_160px] sm:gap-5">
-              <span className="flex items-center gap-2 font-mono text-[11px] text-destructive"><span className="size-1.5 rounded-full bg-destructive" /> À VENIR</span>
-              <div><h3 className="text-sm font-semibold">Le retour de LookupDB</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Suivez les nouvelles et restez en contact avec la communauté.</p></div>
+              <span className="flex items-center gap-2 font-mono text-[11px] text-success"><span className="size-1.5 rounded-full bg-success" /> EN LIGNE</span>
+              <div><h3 className="text-sm font-semibold">LookupDB est ouvert</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Nouveaux modules de recherche : Discord, Roblox, Steam, Twitch, IBAN, VIN et plus.</p></div>
               <span className="flex items-center gap-2 text-xs text-muted-foreground group-hover:text-foreground sm:justify-end">Discord <ArrowUpRight className="size-3.5" /></span>
             </a>
           </div>
