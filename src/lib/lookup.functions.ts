@@ -201,8 +201,9 @@ export const getAvailableTypes = createServerFn({ method: "GET" })
     const { data } = await supabaseAdmin
       .from("api_connectors")
       .select("category,last_status")
-      .eq("active", true)
-      .neq("last_status", "Module non inclus dans l’accès de cette clé API")
-      .neq("last_status", "Redirection inattendue du fournisseur");
-    return Array.from(new Set((data ?? []).map((row) => row.category as string)));
+      .eq("active", true);
+    // Filtre en JS : un .neq SQL exclurait aussi les sources jamais testées (statut vide).
+    const blocked = ["Module non inclus dans l’accès de cette clé API", "Redirection inattendue du fournisseur"];
+    const usable = (data ?? []).filter((row) => !blocked.includes((row.last_status as string | null) ?? ""));
+    return Array.from(new Set(usable.map((row) => row.category as string)));
   });
