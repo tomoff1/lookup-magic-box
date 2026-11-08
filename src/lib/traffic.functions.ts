@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveAccount as requireSupabaseAuth } from "@/lib/account-auth";
 
 /** Enregistre une visite anonyme (aucune donnée personnelle). */
 export const trackVisit = createServerFn({ method: "POST" })
