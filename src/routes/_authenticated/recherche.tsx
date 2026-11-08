@@ -27,6 +27,7 @@ import { getAvailableTypes, getMyAccount, runLookup } from "@/lib/lookup.functio
 import { saveDossier } from "@/lib/account.functions";
 import { formatFields } from "@/lib/field-labels";
 import { validateQuery } from "@/lib/query-validation";
+import { privateQueryKey } from "@/lib/account-access";
 
 export const Route = createFileRoute("/_authenticated/recherche")({
   validateSearch: z.object({
@@ -53,6 +54,7 @@ export const Route = createFileRoute("/_authenticated/recherche")({
 type ResultRecord = { source: string; category: string; fields: Record<string, string> };
 
 function SearchConsole() {
+  const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const params = Route.useSearch();
   const account = useServerFn(getMyAccount);
@@ -69,7 +71,7 @@ function SearchConsole() {
     if (params.q) setQuery(params.q);
   }, [params.type, params.q]);
 
-  const accountQuery = useQuery({ queryKey: ["account"], queryFn: () => account({}) });
+  const accountQuery = useQuery({ queryKey: privateQueryKey("account", user.id), queryFn: () => account({}) });
   const availableFn = useServerFn(getAvailableTypes);
   const availableQuery = useQuery({ queryKey: ["available-types"], queryFn: () => availableFn({}) });
   const availableTypes = availableQuery.data;
@@ -88,7 +90,8 @@ function SearchConsole() {
 
   const saveMutation = useMutation({
     mutationFn: () => {
-      const d = mutation.data!;
+      const d = mutation.data;
+      if (!d) throw new Error("Aucune recherche à sauvegarder.");
       return save({
         data: {
           title: `${d.query} — ${d.type}`,
@@ -434,21 +437,22 @@ function SearchConsole() {
                 </Link>
               </div>
               <div className="panel divide-y divide-border/60">
-                {accountQuery.data!.logs.slice(0, 10).map((l) => (
-                  <button
+                {(accountQuery.data?.logs ?? []).slice(0, 10).map((l) => (
+                  <Button
                     key={l.id}
                     type="button"
+                    variant="ghost"
                     onClick={() => {
                       setType(l.search_type as SearchTypeId);
                       setQuery(l.query);
                     }}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left text-sm transition-colors hover:bg-surface-2/60"
+                    className="flex h-auto w-full items-center justify-between gap-4 rounded-none px-5 py-3 text-left text-sm transition-colors hover:bg-surface-2/60"
                   >
                     <span className="font-mono">{l.query}</span>
                     <span className="text-xs text-muted-foreground">
                       {l.search_type} · {l.result_count} résultats
                     </span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             </section>

@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { OnlineDot, useOnlineCount } from "@/hooks/useOnlineCount";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 import { AnnouncementBar } from "@/components/site/AnnouncementBar";
+import { useAccountSession } from "./AccountSessionBoundary";
 
 export const DISCORD_URL = "https://discord.gg/lookupdb";
 
@@ -61,7 +62,7 @@ export function Brand({ className }: { className?: string }) {
 
 
 export function SiteHeader() {
-  const [email, setEmail] = useState<string | null>(null);
+  const { user } = useAccountSession();
   const [isAdmin, setIsAdmin] = useState(false);
   const [open, setOpen] = useState(false);
   const online = useOnlineCount();
@@ -69,36 +70,12 @@ export function SiteHeader() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    async function checkUser() {
-      const { data } = await supabase.auth.getSession();
-      const user = data.session?.user;
-      setEmail(user?.email ?? null);
-      
-      if (user) {
-        const { data: adminCheck } = await supabase.rpc("has_role", {
-          _user_id: user.id,
-          _role: "admin",
-        });
-        setIsAdmin(!!adminCheck);
-      } else {
-        setIsAdmin(false);
-      }
-    }
-
-    checkUser();
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      setEmail(session?.user.email ?? null);
-      if (session?.user) {
-        supabase.rpc("has_role", {
-          _user_id: session.user.id,
-          _role: "admin",
-        }).then(({ data }) => setIsAdmin(!!data));
-      } else {
-        setIsAdmin(false);
-      }
-    });
-    return () => sub.subscription.unsubscribe();
-  }, []);
+    let alive = true;
+    setIsAdmin(false);
+    if (user) void supabase.rpc("has_role", { _user_id: user.id, _role: "admin" })
+      .then(({ data }) => { if (alive) setIsAdmin(!!data); });
+    return () => { alive = false; };
+  }, [user?.id]);
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -134,7 +111,7 @@ export function SiteHeader() {
       >
         <DiscordIcon className="size-3.5" /> Discord
       </a>
-      {email ? (
+      {user ? (
         <>
           <Link
             to="/recherche"
