@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveAccount as requireSupabaseAuth } from "@/lib/account-auth";
 
 /** Historique complet paginé + filtrable de l'utilisateur connecté. */
 export const getHistory = createServerFn({ method: "POST" })

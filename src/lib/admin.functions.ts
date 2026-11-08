@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveAccount as requireSupabaseAuth } from "@/lib/account-auth";
+import { assertBanTarget } from "./account-access";
 
 export const getAdminOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -16,7 +17,7 @@ export const getAdminOverview = createServerFn({ method: "GET" })
       supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("search_logs").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("data_sources").select("*").order("category"),
-      supabase.from("profiles").select("display_name, email").eq("id", userId).maybeSingle(),
+      supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
       supabase.from("profiles").select("id", { count: "exact", head: true }),
       supabase.from("search_logs").select("id", { count: "exact", head: true }),
       supabase.from("profiles").select("id", { count: "exact", head: true }).eq("banned", true),
@@ -53,12 +54,13 @@ export const setUserBanned = createServerFn({ method: "POST" })
     const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
     if (!isAdmin) throw new Error("Accès refusé.");
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.rpc("admin_update_profile", {
-      _user_id: data.userId,
-      _banned: data.banned,
-    });
+    assertBanTarget(userId, data.userId, data.banned);
+    const { error } = await supabase.from("profiles")
+      .update({ banned: data.banned }).eq("id", data.userId);
     if (error) throw new Error(error.message);
+    const { data: updated, error: readError } = await supabase.from("profiles")
+      .select("banned").eq("id", data.userId).maybeSingle();
+    if (readError || !updated || updated.banned !== data.banned) throw new Error("La suspension n’a pas été enregistrée.");
     return { ok: true };
   });
 

@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { SiteHeader, SiteFooter } from "@/components/site/SiteHeader";
 import { SEARCH_TYPES } from "@/lib/search-types";
 import { getMyAccount } from "@/lib/lookup.functions";
+import { privateQueryKey } from "@/lib/account-access";
 import {
   deleteDossier,
   getAccountStats,
@@ -55,6 +56,7 @@ function label(type: string) {
 type Tab = "apercu" | "historique" | "dossiers";
 
 function AccountPage() {
+  const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>("apercu");
 
@@ -71,15 +73,15 @@ function AccountPage() {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
 
-  const account = useQuery({ queryKey: ["account"], queryFn: () => accountFn({}) });
-  const stats = useQuery({ queryKey: ["account-stats"], queryFn: () => statsFn({}) });
+  const account = useQuery({ queryKey: privateQueryKey("account", user.id), queryFn: () => accountFn({}) });
+  const stats = useQuery({ queryKey: privateQueryKey("account-stats", user.id), queryFn: () => statsFn({}) });
   const history = useQuery({
-    queryKey: ["history", search, typeFilter, page],
+    queryKey: privateQueryKey("history", user.id, search, typeFilter, page),
     queryFn: () => historyFn({ data: { search, type: typeFilter, page, pageSize: 25 } }),
     enabled: tab === "historique",
   });
   const dossiers = useQuery({
-    queryKey: ["dossiers"],
+    queryKey: privateQueryKey("dossiers", user.id),
     queryFn: () => dossiersFn({}),
     enabled: tab === "dossiers",
   });

@@ -87,7 +87,8 @@ function AdminPage() {
 
   const banMutation = useMutation({
     mutationFn: (v: { userId: string; banned: boolean }) => ban({ data: v }),
-    onSuccess: invalidate,
+    onSuccess: () => { toast.success("Statut du compte mis à jour"); invalidate(); },
+    onError: (e: Error) => toast.error(e.message),
   });
   const creditsMutation = useMutation({
     mutationFn: (v: { userId: string; credits: number }) => credits({ data: v }),
@@ -196,7 +197,7 @@ function AdminPage() {
             </div>
             <div className="panel flex items-center gap-3 px-4 py-3">
               <UserIcon className="size-5 text-primary-glow" />
-              <div><div className="text-sm font-semibold">{data.currentAdmin?.display_name ?? "Admin"}</div><div className="text-xs text-muted-foreground">{data.currentAdmin?.email}</div></div>
+              <div className="text-sm font-semibold">{data.currentAdmin?.display_name ?? "Admin"}</div>
             </div>
             <p className="text-sm text-muted-foreground sm:text-base">
               Supervision globale : comptes, connecteurs API et journaux de sécurité.

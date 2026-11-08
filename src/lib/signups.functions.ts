@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveAccount as requireSupabaseAuth } from "@/lib/account-auth";
 
 /** Journal des inscriptions et connexions (admin uniquement). */
 export const getSignupLogs = createServerFn({ method: "GET" })
