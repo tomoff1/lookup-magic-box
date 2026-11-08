@@ -55,10 +55,8 @@ export const setUserBanned = createServerFn({ method: "POST" })
     if (!isAdmin) throw new Error("Accès refusé.");
 
     assertBanTarget(userId, data.userId, data.banned);
-    const { error } = await supabase.rpc("admin_update_profile", {
-      _user_id: data.userId,
-      _banned: data.banned,
-    });
+    const { error } = await supabase.from("profiles")
+      .update({ banned: data.banned }).eq("id", data.userId);
     if (error) throw new Error(error.message);
     const { data: updated, error: readError } = await supabase.from("profiles")
       .select("banned").eq("id", data.userId).maybeSingle();
