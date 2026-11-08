@@ -448,8 +448,8 @@ function SearchConsole() {
                     }}
                     className="flex h-auto w-full items-center justify-between gap-4 rounded-none px-5 py-3 text-left text-sm transition-colors hover:bg-surface-2/60"
                   >
-                    <span className="font-mono">{l.query}</span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="min-w-0 truncate font-mono">{l.query}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       {l.search_type} · {l.result_count} résultats
                     </span>
                   </Button>
