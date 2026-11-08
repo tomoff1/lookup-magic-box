@@ -7,3 +7,8 @@
 - [x] Créer la page publique « site en cours de mise à jour ».
 - [x] Pouvoir l’activer et la désactiver depuis la console admin.
 - [x] Vérifier le comportement visiteur / administrateur.
+
+## Confidentialité et suspensions
+- [ ] Isoler l’historique et les données privées entre les comptes.
+- [ ] Appliquer les suspensions aux sessions déjà connectées et aux actions serveur.
+- [ ] Vérifier ces protections et expliquer le risque lié à un email partagé.
