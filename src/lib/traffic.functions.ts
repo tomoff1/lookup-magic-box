@@ -17,7 +17,21 @@ export const trackVisit = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Si la personne est connectée, on relie la visite à son compte (vérifié côté serveur).
+    let userId: string | null = null;
+    try {
+      const { getRequestHeader } = await import("@tanstack/react-start/server");
+      const auth = getRequestHeader("authorization") ?? "";
+      const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+      if (token) {
+        const { data: u } = await supabaseAdmin.auth.getUser(token);
+        userId = u.user?.id ?? null;
+      }
+    } catch {
+      userId = null;
+    }
     await supabaseAdmin.from("site_visits").insert({
+      user_id: userId,
       visitor_id: data.visitorId,
       session_id: data.sessionId,
       path: data.path.slice(0, 300),
@@ -105,8 +119,8 @@ export const getLiveVisitors = createServerFn({ method: "GET" })
     const ids = [...new Set(list.map((v) => v.user_id).filter(Boolean))] as string[];
     const names = new Map<string, string>();
     if (ids.length) {
-      const { data: profiles } = await context.supabase.from("profiles").select("id, username").in("id", ids);
-      for (const p of profiles ?? []) names.set(p.id, (p as { username?: string | null }).username ?? "compte");
+      const { data: profiles } = await context.supabase.from("profiles").select("id, username, display_name, email").in("id", ids);
+      for (const p of profiles ?? []) { const q = p as { username?: string | null; display_name?: string | null; email?: string | null }; names.set(p.id, q.username || q.display_name || q.email || "compte"); };
     }
     return list.map((v) => ({ ...v, name: v.user_id ? names.get(v.user_id) ?? "compte" : null }));
   });
