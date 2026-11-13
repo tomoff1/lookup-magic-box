@@ -2,9 +2,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
+import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
+import { getSiteOrigin } from "@/lib/site-origin.functions";
 
 export const Route = createFileRoute("/tarifs")({
-  head: () => ({
+  loader: () => getSiteOrigin(),
+  head: ({ loaderData }) => {
+    const SITE = loaderData ?? "https://lookupdb.org";
+    const ogImage = `${SITE}${brandLogo.url}`;
+    return {
     meta: [
       { title: "Tarifs — LookupDB" },
       {
@@ -19,8 +25,13 @@ export const Route = createFileRoute("/tarifs")({
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: SITE + "/tarifs" },
+      { property: "og:image", content: ogImage },
+      { name: "twitter:image", content: ogImage },
     ],
-  }),
+    links: [{ rel: "canonical", href: SITE + "/tarifs" }],
+    };
+  },
   component: PricingPage,
 });
 

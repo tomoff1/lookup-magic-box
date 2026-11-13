@@ -5,13 +5,16 @@ import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/s
 import { useOnlineCount } from "@/hooks/useOnlineCount";
 import { useEffect, useState } from "react";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
+import { getSiteOrigin } from "@/lib/site-origin.functions";
 
 const description = "LookupDB : moteur de recherche OSINT en français. Discord, Roblox, Steam, Snapchat, IBAN, VIN et plus — 25 recherches gratuites par jour, site web et bot Telegram.";
-const SITE = "https://lookupdb.org";
-const ogImage = `${SITE}${brandLogo.url}`;
 
 export const Route = createFileRoute("/")({
-  head: () => ({
+  loader: () => getSiteOrigin(),
+  head: ({ loaderData }) => {
+    const SITE = loaderData ?? "https://lookupdb.org";
+    const ogImage = `${SITE}${brandLogo.url}`;
+    return {
     meta: [
       { title: "LookupDB — Recherche OSINT gratuite : Discord, Roblox, Steam & plus" },
       { name: "description", content: description },
@@ -32,7 +35,8 @@ export const Route = createFileRoute("/")({
         { "@type": "WebSite", name: "LookupDB", url: SITE, inLanguage: "fr" },
       ] }) },
     ],
-  }),
+    };
+  },
   component: LandingPage,
 });
 

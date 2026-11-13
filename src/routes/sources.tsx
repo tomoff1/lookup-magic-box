@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Database, Radar } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
+import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
+import { getSiteOrigin } from "@/lib/site-origin.functions";
 
 const CATALOG: Record<string, string[]> = {
   Identité: ["Registre civil FR", "Cadastre FR", "INSEE Sirene", "Registres officiels UE"],
@@ -10,7 +12,11 @@ const CATALOG: Record<string, string[]> = {
 };
 
 export const Route = createFileRoute("/sources")({
-  head: () => ({
+  loader: () => getSiteOrigin(),
+  head: ({ loaderData }) => {
+    const SITE = loaderData ?? "https://lookupdb.org";
+    const ogImage = `${SITE}${brandLogo.url}`;
+    return {
     meta: [
       { title: "Sources — LookupDB" },
       {
@@ -25,8 +31,13 @@ export const Route = createFileRoute("/sources")({
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: SITE + "/sources" },
+      { property: "og:image", content: ogImage },
+      { name: "twitter:image", content: ogImage },
     ],
-  }),
+    links: [{ rel: "canonical", href: SITE + "/sources" }],
+    };
+  },
   component: SourcesPage,
 });
 
