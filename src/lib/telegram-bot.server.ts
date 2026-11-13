@@ -435,7 +435,9 @@ async function handleCommandOrText(msg: TgMessage, isAdmin: boolean, adminId: nu
   if (!text) return;
   const user = await ensureUser(msg.from);
   const [cmdRaw, ...rest] = text.split(/\s+/);
-  const cmd = cmdRaw.startsWith("/") ? cmdRaw.split("@")[0].toLowerCase() : "";
+  const ALIASES: Record<string, string> = { "/credit": "/credits", "/credis": "/credits", "/crédits": "/credits", "/crédit": "/credits", "/credi": "/credits", "/limit": "/limite", "/online": "/enligne", "/annonces": "/annonce", "/unbann": "/unban", "/bann": "/ban" };
+  const cmd0 = cmdRaw.startsWith("/") ? cmdRaw.split("@")[0].toLowerCase() : "";
+  const cmd = ALIASES[cmd0] ?? cmd0;
   const arg = rest.join(" ");
 
   const maint = await getMaintenance();
