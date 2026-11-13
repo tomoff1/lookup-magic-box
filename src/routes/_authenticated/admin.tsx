@@ -27,6 +27,7 @@ import { TrafficPanel } from "@/components/admin/TrafficPanel";
 import { SignupsPanel } from "@/components/admin/SignupsPanel";
 import { MaintenancePanel } from "@/components/admin/MaintenancePanel";
 import { OverviewPanel } from "@/components/admin/OverviewPanel";
+import { SecurityPanel, TelegramPanel, LeaderboardPanel } from "@/components/admin/InsightsPanels";
 import { UserDetailDialog } from "@/components/admin/UserDetailDialog";
 import { AnnouncementsPanel } from "@/components/admin/AnnouncementsPanel";
 
@@ -69,7 +70,7 @@ function AdminPage() {
   const roleFn = useServerFn(setUserRole);
   const planFn = useServerFn(updateUserPlan);
   const [tab, setTab] = useState<
-    "overview" | "analytics" | "traffic" | "signups" | "users" | "connectors" | "sources" | "logs" | "maintenance" | "announcements"
+    "overview" | "analytics" | "traffic" | "signups" | "users" | "connectors" | "sources" | "logs" | "maintenance" | "announcements" | "security" | "telegram" | "leaderboard"
   >("overview");
   const [detailUser, setDetailUser] = useState<string | null>(null);
 
@@ -229,6 +230,9 @@ function AdminPage() {
 
                 ["traffic", "Audience du site"],
                 ["signups", "Inscriptions"],
+                ["leaderboard", "Classement"],
+                ["security", "Sécurité"],
+                ["telegram", "Bot Telegram"],
                 ["users", "Utilisateurs"],
                 ["connectors", "Passerelles API"],
                 ["sources", "Bases de données"],
@@ -258,6 +262,9 @@ function AdminPage() {
 
           {tab === "traffic" && <TrafficPanel />}
           {tab === "signups" && <SignupsPanel />}
+          {tab === "security" && <SecurityPanel />}
+          {tab === "telegram" && <TelegramPanel />}
+          {tab === "leaderboard" && <LeaderboardPanel />}
           {tab === "maintenance" && <MaintenancePanel />}
           {tab === "announcements" && <AnnouncementsPanel />}
 
