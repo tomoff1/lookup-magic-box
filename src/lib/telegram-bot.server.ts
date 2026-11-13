@@ -322,13 +322,14 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
   let tick = 0;
   let done = false;
   const animate = (async () => {
-    while (!done && loadingId && tick < 12) {
-      await new Promise((r) => setTimeout(r, 2500));
+    while (!done && loadingId && tick < 25) {
+      await new Promise((r) => setTimeout(r, 1200));
       if (done) break;
       tick++;
-      const pct = Math.min(90, tick * 12);
+      const pct = Math.min(95, tick * 6);
+      const spin = ["◐", "◓", "◑", "◒"][tick % 4];
       const bar = "▰".repeat(Math.round(pct / 10)) + "▱".repeat(10 - Math.round(pct / 10));
-      await tg("editMessageText", { chat_id: chatId, message_id: loadingId, parse_mode: "HTML", text: `${EMOJI[typeId] ?? "🔎"} Recherche <b>${esc(def.label)}</b>\n<code>${bar}</code> ${pct} %\n${steps[tick % steps.length]}` });
+      await tg("editMessageText", { chat_id: chatId, message_id: loadingId, parse_mode: "HTML", text: `${EMOJI[typeId] ?? "🔎"} Recherche <b>${esc(def.label)}</b>\n<code>${bar}</code> ${pct} %\n${spin} ${steps[Math.floor(tick / 3) % steps.length]}` });
       await tg("sendChatAction", { chat_id: chatId, action: "typing" });
     }
   })();

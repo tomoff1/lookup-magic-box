@@ -450,3 +450,29 @@
 @keyframes lookup-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .lookup-marquee { animation: lookup-marquee 28s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .lookup-marquee { animation: none; } }
+
+/* ===== V4 effets globaux ===== */
+@keyframes v4-grid-drift { from { background-position: 0 0, 0 0; } to { background-position: 0 48px, 48px 0; } }
+@keyframes v4-rise { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes v4-glow { 0%,100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 0%, transparent); } 50% { box-shadow: 0 0 24px -6px color-mix(in oklab, var(--success) 45%, transparent); } }
+@keyframes v4-scan { from { transform: translateY(-100%); } to { transform: translateY(100vh); } }
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; opacity: .35;
+  background-image: linear-gradient(color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px; animation: v4-grid-drift 12s linear infinite;
+  mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%);
+}
+body::after {
+  content: ""; position: fixed; left: 0; right: 0; top: 0; height: 120px; pointer-events: none; z-index: 60;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--success) 6%, transparent), transparent);
+  animation: v4-scan 7s linear infinite;
+}
+main > section, main > div, .glass-card { animation: v4-rise .6s cubic-bezier(.2,.7,.2,1) both; }
+main > *:nth-child(2) { animation-delay: .08s; } main > *:nth-child(3) { animation-delay: .16s; } main > *:nth-child(4) { animation-delay: .24s; } main > *:nth-child(5) { animation-delay: .32s; }
+.glass-card, [data-slot="card"] { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.glass-card:hover, [data-slot="card"]:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--success) 40%, var(--border)); box-shadow: 0 10px 30px -12px color-mix(in oklab, var(--success) 35%, transparent); }
+[data-slot="button"] { transition: transform .15s ease, box-shadow .2s ease; }
+[data-slot="button"]:hover { transform: translateY(-1px); box-shadow: 0 0 18px -6px color-mix(in oklab, var(--success) 60%, transparent); }
+[data-slot="button"]:active { transform: scale(.97); }
+.archive-wordmark { text-shadow: 0 0 12px color-mix(in oklab, var(--success) 35%, transparent); animation: v4-glow 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { body::before, body::after, main > section, main > div, .glass-card, .archive-wordmark { animation: none !important; } }
