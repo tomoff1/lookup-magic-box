@@ -1,5 +1,6 @@
 /**
  * Bot Telegram LookupDB : menu à boutons, recherches, quotas, menu admin.
+ * Bilingue : chaque utilisateur choisit français ou anglais (/langue).
  * Exécuté côté serveur uniquement (webhook /api/public/telegram/webhook).
  */
 import { SEARCH_TYPES, getSearchType } from "./search-types";
@@ -25,6 +26,118 @@ const TYPE_MAPPING: Record<string, string> = {
 };
 
 type Kb = { text: string; callback_data?: string; url?: string }[][];
+
+type Lang = "fr" | "en";
+
+const T = {
+  fr: {
+    myAccount: "👤 Mon compte",
+    menu: "🏠 Menu",
+    backMenu: "⬅️ Menu",
+    searchAll: "Recherche ALL",
+    hi: "Salut",
+    credits: "⚡ Crédits",
+    onlineLine: "🟢 En ligne",
+    onSite: "sur le site",
+    onBot: "sur le bot",
+    botSearches: "🔎 Recherches faites sur le bot",
+    activeModules: "🧩 Modules actifs",
+    chooseModule: "👇 Choisis un module :",
+    helpText: "Appuie sur un module du menu, puis envoie la valeur à chercher (numéro, email, pseudo…).\n/menu — menu · /compte — mes crédits · /langue — langue",
+    unknownCommand: "Commande inconnue. Utilise /menu.",
+    maintenanceTitle: "🚧 <b>LookupDB est en maintenance.</b>",
+    banned: "🚫 Ton accès est suspendu.",
+    accountTitle: "<b>👤 Mon compte</b>",
+    creditsToday: "⚡ Crédits aujourd’hui",
+    totalSearches: "🔎 Recherches totales",
+    creditsReload: "Les crédits se rechargent chaque jour.",
+    unknownModule: "Module inconnu.",
+    noCredits: "⛔ Plus de crédits aujourd’hui",
+    comeBackTomorrow: "Reviens demain.",
+    perDay: "/jour",
+    noActiveApi: "Aucune API active pour ce module. Aucun crédit utilisé.",
+    noCreditUsed: "Aucun crédit utilisé.",
+    invalidFormat: "Format invalide.",
+    apisDown: "❌ Les API sont indisponibles pour le moment. Aucun crédit utilisé.",
+    creditsExhausted: "⛔ Crédits épuisés ou compte suspendu.",
+    creditsLeft: "⚡ Crédits restants",
+    noResult: "Aucun résultat.",
+    results: "résultat(s)",
+    sources: "source(s)",
+    newSearch: "🔁 Nouvelle recherche",
+    moreInFile: "📄 La suite est dans le fichier joint.",
+    fullResults: "📄 Résultats complets",
+    result: "Résultat",
+    search: "Recherche",
+    example: "Exemple",
+    sendSearch: "Envoie maintenant ta recherche 👇",
+    errorGeneric: "❌ Une erreur est survenue. Réessaie dans un instant.",
+    langTitle: "🌍 <b>Langue / Language</b>\nChoisis ta langue · Choose your language :",
+    langSetFr: "✅ Langue : <b>Français</b> 🇫🇷",
+    langSetEn: "✅ Language: <b>English</b> 🇬🇧",
+    langButton: "🌍 Langue",
+    step1: "Connexion aux bases…",
+    step2: "Interrogation des sources…",
+    step3: "Analyse des fuites…",
+    step4: "Croisement des données…",
+    step5: "Mise en forme…",
+  },
+  en: {
+    myAccount: "👤 My account",
+    menu: "🏠 Menu",
+    backMenu: "⬅️ Menu",
+    searchAll: "ALL search",
+    hi: "Hi",
+    credits: "⚡ Credits",
+    onlineLine: "🟢 Online",
+    onSite: "on the site",
+    onBot: "on the bot",
+    botSearches: "🔎 Searches made on the bot",
+    activeModules: "🧩 Active modules",
+    chooseModule: "👇 Pick a module:",
+    helpText: "Tap a module in the menu, then send the value to look up (number, email, username…).\n/menu — menu · /compte — my credits · /langue — language",
+    unknownCommand: "Unknown command. Use /menu.",
+    maintenanceTitle: "🚧 <b>LookupDB is under maintenance.</b>",
+    banned: "🚫 Your access is suspended.",
+    accountTitle: "<b>👤 My account</b>",
+    creditsToday: "⚡ Credits today",
+    totalSearches: "🔎 Total searches",
+    creditsReload: "Credits refill every day.",
+    unknownModule: "Unknown module.",
+    noCredits: "⛔ No credits left today",
+    comeBackTomorrow: "Come back tomorrow.",
+    perDay: "/day",
+    noActiveApi: "No active API for this module. No credit used.",
+    noCreditUsed: "No credit used.",
+    invalidFormat: "Invalid format.",
+    apisDown: "❌ The APIs are unavailable right now. No credit used.",
+    creditsExhausted: "⛔ Credits exhausted or account suspended.",
+    creditsLeft: "⚡ Credits left",
+    noResult: "No result.",
+    results: "result(s)",
+    sources: "source(s)",
+    newSearch: "🔁 New search",
+    moreInFile: "📄 The rest is in the attached file.",
+    fullResults: "📄 Full results",
+    result: "Result",
+    search: "Search",
+    example: "Example",
+    sendSearch: "Now send your search 👇",
+    errorGeneric: "❌ Something went wrong. Try again in a moment.",
+    langTitle: "🌍 <b>Langue / Language</b>\nChoisis ta langue · Choose your language:",
+    langSetFr: "✅ Langue : <b>Français</b> 🇫🇷",
+    langSetEn: "✅ Language: <b>English</b> 🇬🇧",
+    langButton: "🌍 Language",
+    step1: "Connecting to databases…",
+    step2: "Querying sources…",
+    step3: "Analyzing leaks…",
+    step4: "Cross-checking data…",
+    step5: "Formatting…",
+  },
+} as const;
+
+type TKey = keyof (typeof T)["fr"];
+const tr = (lang: Lang, key: TKey) => T[lang][key] ?? T.fr[key];
 
 interface Env {
   lovableKey: string;
@@ -111,7 +224,10 @@ interface TgUser {
   total_searches: number;
   last_reset: string;
   first_name?: string | null;
+  language?: string | null;
 }
+
+const langOf = (user?: TgUser | null): Lang => (user?.language === "en" ? "en" : "fr");
 
 async function ensureUser(from: { id: number; username?: string; first_name?: string }): Promise<TgUser> {
   const supabase = await db();
@@ -148,20 +264,35 @@ async function activeTypes(): Promise<Set<string>> {
   return new Set((data ?? []).map((r) => r.category as string));
 }
 
+async function languageMenu(chatId: number) {
+  await say(chatId, tr("fr", "langTitle"), [
+    [{ text: "🇫🇷 Français", callback_data: "lang:fr" }, { text: "🇬🇧 English", callback_data: "lang:en" }],
+    [{ text: tr("fr", "backMenu"), callback_data: "menu" }],
+  ]);
+}
+
+async function setLanguage(chatId: number, telegramId: number, lang: Lang) {
+  const supabase = await db();
+  await supabase.from("telegram_users").update({ language: lang }).eq("telegram_id", telegramId);
+  await say(chatId, tr(lang, lang === "fr" ? "langSetFr" : "langSetEn"), [[{ text: tr(lang, "menu"), callback_data: "menu" }]]);
+}
+
 async function mainMenu(chatId: number, isAdmin: boolean, user?: TgUser) {
+  const lang = langOf(user);
   const types = await activeTypes();
   const available = SEARCH_TYPES.filter((t) => types.has(t.id));
   const rows: Kb = [];
   const all = available.find((t) => t.id === "all");
-  if (all) rows.push([{ text: `${EMOJI.all} Recherche ALL`, callback_data: "t:all" }]);
+  if (all) rows.push([{ text: `${EMOJI.all} ${tr(lang, "searchAll")}`, callback_data: "t:all" }]);
   const others = available.filter((t) => t.id !== "all");
   for (let i = 0; i < others.length; i += 2) {
     rows.push(others.slice(i, i + 2).map((t) => ({ text: `${EMOJI[t.id] ?? "🔹"} ${t.label}`, callback_data: `t:${t.id}` })));
   }
   rows.push([
-    { text: "👤 Mon compte", callback_data: "me" },
-    { text: "💬 Discord", url: DISCORD_URL },
+    { text: tr(lang, "myAccount"), callback_data: "me" },
+    { text: tr(lang, "langButton"), callback_data: "lang" },
   ]);
+  rows.push([{ text: "💬 Discord", url: DISCORD_URL }]);
   if (isAdmin) rows.push([{ text: "🛠 Menu admin", callback_data: "adm" }]);
   const supabase = await db();
   const since = new Date(Date.now() - 5 * 60000).toISOString();
@@ -173,10 +304,10 @@ async function mainMenu(chatId: number, isAdmin: boolean, user?: TgUser) {
   const onSite = new Set((siteNow ?? []).map((v: { visitor_id: string }) => v.visitor_id)).size;
   const name = user?.first_name ? esc(user.first_name) : "toi";
   const fill = user ? Math.max(0, Math.min(10, Math.round((user.credits / Math.max(user.daily_credits, 1)) * 10))) : 0;
-  const credits = user ? `\n⚡ Crédits : <b>${user.credits}</b>/${user.daily_credits}  ${"▰".repeat(fill)}${"▱".repeat(10 - fill)}` : "";
+  const credits = user ? `\n${tr(lang, "credits")} : <b>${user.credits}</b>/${user.daily_credits}  ${"▰".repeat(fill)}${"▱".repeat(10 - fill)}` : "";
   await say(
     chatId,
-    `<b>🗄 L O O K U P D B</b>\n━━━━━━━━━━━━━━━\n👋 Salut <b>${name}</b> !${credits}\n\n🟢 En ligne : <b>${onSite}</b> sur le site · <b>${onBot ?? 0}</b> sur le bot\n🔎 Recherches faites sur le bot : <b>${totalSearch ?? 0}</b>\n🧩 Modules actifs : <b>${available.length}</b>\n━━━━━━━━━━━━━━━\n👇 Choisis un module :`,
+    `<b>🗄 L O O K U P D B</b>\n━━━━━━━━━━━━━━━\n👋 ${tr(lang, "hi")} <b>${name}</b> !${credits}\n\n${tr(lang, "onlineLine")} : <b>${onSite}</b> ${tr(lang, "onSite")} · <b>${onBot ?? 0}</b> ${tr(lang, "onBot")}\n${tr(lang, "botSearches")} : <b>${totalSearch ?? 0}</b>\n${tr(lang, "activeModules")} : <b>${available.length}</b>\n━━━━━━━━━━━━━━━\n${tr(lang, "chooseModule")}`,
     rows,
   );
 }
@@ -303,23 +434,24 @@ async function setMaintenance(chatId: number, on: boolean, message?: string) {
 }
 
 async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery: string, isAdmin: boolean) {
+  const lang = langOf(user);
   const def = getSearchType(typeId);
-  if (!def) return void (await say(chatId, "Module inconnu."));
+  if (!def) return void (await say(chatId, tr(lang, "unknownModule")));
   const check = validateQuery(typeId, rawQuery);
   if (!check.ok) {
-    return void (await say(chatId, `⚠️ ${esc(check.message ?? "Format invalide.")}\nAucun crédit utilisé.`, [[{ text: "⬅️ Menu", callback_data: "menu" }]]));
+    return void (await say(chatId, `⚠️ ${esc(check.message ?? tr(lang, "invalidFormat"))}\n${tr(lang, "noCreditUsed")}`, [[{ text: tr(lang, "backMenu"), callback_data: "menu" }]]));
   }
   if (user.credits < 1) {
-    return void (await say(chatId, `⛔ Plus de crédits aujourd’hui (${user.daily_credits}/jour). Reviens demain.`, [[{ text: "💬 Discord", url: DISCORD_URL }]]));
+    return void (await say(chatId, `${tr(lang, "noCredits")} (${user.daily_credits}${tr(lang, "perDay")}). ${tr(lang, "comeBackTomorrow")}`, [[{ text: "💬 Discord", url: DISCORD_URL }]]));
   }
   const supabase = await db();
   const { data: connectors } = await supabase.from("api_connectors").select("*").eq("active", true).eq("category", typeId);
-  if (!connectors?.length) return void (await say(chatId, "Aucune API active pour ce module. Aucun crédit utilisé."));
+  if (!connectors?.length) return void (await say(chatId, tr(lang, "noActiveApi")));
 
   await tg("sendChatAction", { chat_id: chatId, action: "typing" });
-  await say(chatId, `${EMOJI[typeId] ?? "🔎"} Recherche <b>${esc(def.label)}</b>\n<code>▱▱▱▱▱▱▱▱▱▱</code> 0 %\nConnexion aux bases…`);
+  await say(chatId, `${EMOJI[typeId] ?? "🔎"} ${tr(lang, "search")} <b>${esc(def.label)}</b>\n<code>▱▱▱▱▱▱▱▱▱▱</code> 0 %\n${tr(lang, "step1")}`);
   const loadingId = lastResult?.message_id;
-  const steps = ["Connexion aux bases…", "Interrogation des sources…", "Analyse des fuites…", "Croisement des données…", "Mise en forme…"];
+  const steps = [tr(lang, "step1"), tr(lang, "step2"), tr(lang, "step3"), tr(lang, "step4"), tr(lang, "step5")];
   let tick = 0;
   let done = false;
   const animate = (async () => {
@@ -330,7 +462,7 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
       const pct = Math.min(95, tick * 6);
       const spin = ["◐", "◓", "◑", "◒"][tick % 4];
       const bar = "▰".repeat(Math.round(pct / 10)) + "▱".repeat(10 - Math.round(pct / 10));
-      await tg("editMessageText", { chat_id: chatId, message_id: loadingId, parse_mode: "HTML", text: `${EMOJI[typeId] ?? "🔎"} Recherche <b>${esc(def.label)}</b>\n<code>${bar}</code> ${pct} %\n${spin} ${steps[Math.floor(tick / 3) % steps.length]}` });
+      await tg("editMessageText", { chat_id: chatId, message_id: loadingId, parse_mode: "HTML", text: `${EMOJI[typeId] ?? "🔎"} ${tr(lang, "search")} <b>${esc(def.label)}</b>\n<code>${bar}</code> ${pct} %\n${spin} ${steps[Math.floor(tick / 3) % steps.length]}` });
       await tg("sendChatAction", { chat_id: chatId, action: "typing" });
     }
   })();
@@ -351,7 +483,7 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
   await stopLoading();
   const ok = results.filter((r) => r.ok);
   if (!ok.length) {
-    return void (await say(chatId, `❌ Les API sont indisponibles pour le moment. Aucun crédit utilisé.\n${esc(results.map((r) => r.status).join(" · ")).slice(0, 500)}`));
+    return void (await say(chatId, `${tr(lang, "apisDown")}\n${esc(results.map((r) => r.status).join(" · ")).slice(0, 500)}`));
   }
   const seen = new Set<string>();
   const records = ok.flatMap((r) => r.records).filter((rec) => {
@@ -363,15 +495,15 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
 
   const { data: left } = await supabase.rpc("tg_consume_credit", { _tid: user.telegram_id });
   if (typeof left !== "number" || left < 0) {
-    return void (await say(chatId, "⛔ Crédits épuisés ou compte suspendu."));
+    return void (await say(chatId, tr(lang, "creditsExhausted")));
   }
   await supabase.from("telegram_search_logs").insert({ telegram_id: user.telegram_id, search_type: typeId, query: check.value, result_count: records.length });
   await supabase.from("telegram_users").update({ pending_type: typeId }).eq("telegram_id", user.telegram_id);
 
-  const footer = `\n\n⚡ Crédits restants : <b>${left}</b>/${user.daily_credits}`;
-  const kb: Kb = [[{ text: `🔁 Nouvelle recherche ${def.label}`, callback_data: `t:${typeId}` }, { text: "🏠 Menu", callback_data: "menu" }]];
+  const footer = `\n\n${tr(lang, "creditsLeft")} : <b>${left}</b>/${user.daily_credits}`;
+  const kb: Kb = [[{ text: `${tr(lang, "newSearch")} ${def.label}`, callback_data: `t:${typeId}` }, { text: tr(lang, "menu"), callback_data: "menu" }]];
   if (!records.length) {
-    return void (await say(chatId, `🔍 <b>${esc(def.label)}</b> · <code>${esc(check.value)}</code>\n\nAucun résultat.${footer}`, kb));
+    return void (await say(chatId, `🔍 <b>${esc(def.label)}</b> · <code>${esc(check.value)}</code>\n\n${tr(lang, "noResult")}${footer}`, kb));
   }
 
   const fileBlocks = records.map((rec, i) => {
@@ -379,13 +511,13 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
     const body = groups
       .map((g) => (g.title ? `  [${g.title}]\n` : "") + g.items.map((f) => `  ${f.label} : ${f.value}`).join("\n"))
       .join("\n");
-    return `══ Résultat #${i + 1} ══\n${body}`;
+    return `══ ${tr(lang, "result")} #${i + 1} ══\n${body}`;
   });
-  const full = `LookupDB — ${def.label} — ${check.value}\n${new Date().toLocaleString("fr-FR")}\n${records.length} résultat(s)\n\n${fileBlocks.join("\n\n")}`;
+  const full = `LookupDB — ${def.label} — ${check.value}\n${new Date().toLocaleString(lang === "en" ? "en-GB" : "fr-FR")}\n${records.length} ${tr(lang, "results")}\n\n${fileBlocks.join("\n\n")}`;
 
-  // Rendu Telegram : tout afficher, découpé en plusieurs messages (max 6).
+  // Rendu Telegram : tout afficher, découpé en plusieurs messages (max 15).
   const chunks: string[] = [];
-  let current = `✅ <b>${esc(def.label)}</b> · <code>${esc(check.value)}</code>\n📦 <b>${records.length}</b> résultat(s) · ${ok.length} source(s)\n━━━━━━━━━━━━━━━`;
+  let current = `✅ <b>${esc(def.label)}</b> · <code>${esc(check.value)}</code>\n📦 <b>${records.length}</b> ${tr(lang, "results")} · ${ok.length} ${tr(lang, "sources")}\n━━━━━━━━━━━━━━━`;
   const push = (piece: string) => {
     if (current.length + piece.length > 3800) {
       chunks.push(current);
@@ -394,7 +526,7 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
     current += piece;
   };
   records.forEach((rec, i) => {
-    push(`\n\n<b>🗂 Résultat #${i + 1}</b>`);
+    push(`\n\n<b>🗂 ${tr(lang, "result")} #${i + 1}</b>`);
     for (const g of groupFields(rec.fields)) {
       if (g.title) push(`\n\n<b>▸ ${esc(g.title)}</b>`);
       g.items.forEach((f, j) => {
@@ -408,11 +540,11 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
   const truncated = chunks.length > shown.length;
   for (let i = 0; i < shown.length; i++) {
     const last = i === shown.length - 1;
-    const text = shown[i] + (last ? `${truncated ? "\n\n📄 La suite est dans le fichier joint." : ""}\n━━━━━━━━━━━━━━━${footer}` : "");
+    const text = shown[i] + (last ? `${truncated ? `\n\n${tr(lang, "moreInFile")}` : ""}\n━━━━━━━━━━━━━━━${footer}` : "");
     await say(chatId, text, last ? kb : undefined);
   }
   if (truncated || records.length > 1) {
-    await sendDocument(chatId, `lookupdb-${typeId}-${Date.now()}.txt`, full, `📄 Résultats complets (${records.length})`);
+    await sendDocument(chatId, `lookupdb-${typeId}-${Date.now()}.txt`, full, `${tr(lang, "fullResults")} (${records.length})`);
   }
   void isAdmin;
 }
@@ -435,21 +567,23 @@ async function handleCommandOrText(msg: TgMessage, isAdmin: boolean, adminId: nu
   const text = (msg.text ?? "").trim();
   if (!text) return;
   const user = await ensureUser(msg.from);
+  const lang = langOf(user);
   const [cmdRaw, ...rest] = text.split(/\s+/);
-  const ALIASES: Record<string, string> = { "/credit": "/credits", "/credis": "/credits", "/crédits": "/credits", "/crédit": "/credits", "/credi": "/credits", "/limit": "/limite", "/online": "/enligne", "/annonces": "/annonce", "/unbann": "/unban", "/bann": "/ban" };
+  const ALIASES: Record<string, string> = { "/credit": "/credits", "/credis": "/credits", "/crédits": "/credits", "/crédit": "/credits", "/credi": "/credits", "/limit": "/limite", "/online": "/enligne", "/annonces": "/annonce", "/unbann": "/unban", "/bann": "/ban", "/language": "/langue", "/lang": "/langue" };
   const cmd0 = cmdRaw.startsWith("/") ? cmdRaw.split("@")[0].toLowerCase() : "";
   const cmd = ALIASES[cmd0] ?? cmd0;
   const arg = rest.join(" ");
 
   const maint = await getMaintenance();
   if (maint.active && !isAdmin) {
-    return void (await say(chatId, `🚧 <b>LookupDB est en maintenance.</b>\n${esc(maint.message)}`, [[{ text: "💬 Discord", url: DISCORD_URL }]]));
+    return void (await say(chatId, `${tr(lang, "maintenanceTitle")}\n${esc(maint.message)}`, [[{ text: "💬 Discord", url: DISCORD_URL }]]));
   }
-  if (user.banned && !isAdmin) return void (await say(chatId, "🚫 Ton accès est suspendu."));
+  if (user.banned && !isAdmin) return void (await say(chatId, tr(lang, "banned")));
 
   if (cmd === "/start" || cmd === "/menu") return mainMenu(chatId, isAdmin, user);
+  if (cmd === "/langue") return languageMenu(chatId);
   if (cmd === "/aide" || cmd === "/help") {
-    return void (await say(chatId, "Appuie sur un module du menu, puis envoie la valeur à chercher (numéro, email, pseudo…).\n/menu — menu · /compte — mes crédits", [[{ text: "🏠 Menu", callback_data: "menu" }]]));
+    return void (await say(chatId, tr(lang, "helpText"), [[{ text: tr(lang, "menu"), callback_data: "menu" }]]));
   }
   if (cmd === "/compte") return accountCard(chatId, user);
 
@@ -481,7 +615,7 @@ async function handleCommandOrText(msg: TgMessage, isAdmin: boolean, adminId: nu
       }
     }
   }
-  if (cmd) return void (await say(chatId, "Commande inconnue. Utilise /menu.", [[{ text: "🏠 Menu", callback_data: "menu" }]]));
+  if (cmd) return void (await say(chatId, tr(lang, "unknownCommand"), [[{ text: tr(lang, "menu"), callback_data: "menu" }]]));
 
   // Texte libre : recherche dans le module choisi
   const pending = user.pending_type;
@@ -490,10 +624,11 @@ async function handleCommandOrText(msg: TgMessage, isAdmin: boolean, adminId: nu
 }
 
 async function accountCard(chatId: number, user: TgUser) {
+  const lang = langOf(user);
   await say(
     chatId,
-    `<b>👤 Mon compte</b>\nID : <code>${user.telegram_id}</code>\n⚡ Crédits aujourd’hui : <b>${user.credits}</b>/${user.daily_credits}\n🔎 Recherches totales : <b>${user.total_searches}</b>\n\nLes crédits se rechargent chaque jour.`,
-    [[{ text: "🏠 Menu", callback_data: "menu" }]],
+    `${tr(lang, "accountTitle")}\nID : <code>${user.telegram_id}</code>\n${tr(lang, "creditsToday")} : <b>${user.credits}</b>/${user.daily_credits}\n${tr(lang, "totalSearches")} : <b>${user.total_searches}</b>\n\n${tr(lang, "creditsReload")}`,
+    [[{ text: tr(lang, "menu"), callback_data: "menu" }]],
   );
 }
 
@@ -503,12 +638,16 @@ async function handleCallback(cb: TgCallback, isAdmin: boolean, adminId: number 
   const data = cb.data ?? "";
   if (!chatId || chatId !== cb.from.id) return;
   const user = await ensureUser(cb.from);
+  const lang = langOf(user);
+
+  if (data === "lang") return languageMenu(chatId);
+  if (data === "lang:fr" || data === "lang:en") return setLanguage(chatId, cb.from.id, data === "lang:en" ? "en" : "fr");
 
   const maint = await getMaintenance();
   if (maint.active && !isAdmin) {
-    return void (await say(chatId, `🚧 <b>LookupDB est en maintenance.</b>\n${esc(maint.message)}`));
+    return void (await say(chatId, `${tr(lang, "maintenanceTitle")}\n${esc(maint.message)}`));
   }
-  if (user.banned && !isAdmin) return void (await say(chatId, "🚫 Ton accès est suspendu."));
+  if (user.banned && !isAdmin) return void (await say(chatId, tr(lang, "banned")));
 
   if (data === "menu") return mainMenu(chatId, isAdmin, user);
   if (data === "me") return accountCard(chatId, user);
@@ -519,7 +658,7 @@ async function handleCallback(cb: TgCallback, isAdmin: boolean, adminId: number 
     if (!def) return;
     const supabase = await db();
     await supabase.from("telegram_users").update({ pending_type: typeId }).eq("telegram_id", cb.from.id);
-    return void (await say(chatId, `${EMOJI[typeId] ?? "🔎"} <b>${esc(def.label)}</b>\n${esc(def.hint)}\nExemple : <code>${esc(def.placeholder)}</code>\n\nEnvoie maintenant ta recherche 👇`, [[{ text: "⬅️ Menu", callback_data: "menu" }]]));
+    return void (await say(chatId, `${EMOJI[typeId] ?? "🔎"} <b>${esc(def.label)}</b>\n${esc(def.hint)}\n${tr(lang, "example")} : <code>${esc(def.placeholder)}</code>\n\n${tr(lang, "sendSearch")}`, [[{ text: tr(lang, "backMenu"), callback_data: "menu" }]]));
   }
 
   if (!isAdmin) return;
@@ -565,6 +704,6 @@ export async function handleUpdate(update: {
   } catch (e) {
     console.error("Telegram bot error", e);
     const chatId = update.message?.chat.id ?? update.callback_query?.message?.chat.id;
-    if (chatId) await say(chatId, "❌ Une erreur est survenue. Réessaie dans un instant.");
+    if (chatId) await say(chatId, "❌ Une erreur est survenue. Réessaie dans un instant. / Something went wrong, try again.");
   }
 }
