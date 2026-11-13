@@ -52,6 +52,8 @@ export async function expectedSecret(): Promise<string> {
   return deriveWebhookSecret(getEnv().tgKey);
 }
 
+let lastResult: { message_id?: number } | null = null;
+
 async function tg(method: string, body: Record<string, unknown>) {
   const env = getEnv();
   const res = await fetch(`${GATEWAY}/${method}`, {
@@ -63,7 +65,9 @@ async function tg(method: string, body: Record<string, unknown>) {
     },
     body: JSON.stringify(body),
   });
-  if (!res.ok) console.error(`Telegram ${method} failed [${res.status}]`, (await res.text()).slice(0, 300));
+  const txt = await res.text();
+  if (!res.ok) console.error(`Telegram ${method} failed [${res.status}]`, txt.slice(0, 300));
+  lastResult = res.ok ? (JSON.parse(txt) as { result?: { message_id?: number } }).result ?? null : null;
   return res.ok;
 }
 
@@ -79,6 +83,20 @@ async function sendDocument(chatId: number, filename: string, content: string, c
     body: form,
   });
   if (!res.ok) console.error("Telegram sendDocument failed", res.status, (await res.text()).slice(0, 300));
+}
+
+const NOISE = new Set(["query", "base", "disk id", "success", "status", "ok"]);
+function cleanFields(fields: Record<string, string>) {
+  const seen = new Set<string>();
+  return formatFields(fields)
+    .map((f) => ({ ...f, label: f.label.replace(/^(Remote|Data|Result|Results|Résultat)s?\s—\s/i, "") }))
+    .filter((f) => !NOISE.has(f.label.toLowerCase()))
+    .filter((f) => {
+      const k = f.label + "|" + f.value;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -169,10 +187,11 @@ async function adminMenu(chatId: number) {
       "<code>/ban ID</code> · <code>/unban ID</code>\n" +
       "<code>/credits ID NOMBRE</code> — définir les crédits du jour\n" +
       "<code>/limite ID NOMBRE</code> — quota quotidien d’un utilisateur\n" +
-      "<code>/user ID</code> — fiche utilisateur\n" +
+      "<code>/user ID</code> — fiche utilisateur\n<code>/enligne</code> — qui est en ligne\n" +
       "<code>/annonce TEXTE</code> — message à tous\n" +
       "<code>/maintenance on MESSAGE</code> · <code>/maintenance off</code>",
     [
+      [{ text: "🟢 Qui est en ligne", callback_data: "a:online" }],
       [{ text: "📊 Statistiques", callback_data: "a:stats" }, { text: "👥 Derniers users", callback_data: "a:users" }],
       [{ text: "🚧 Maintenance ON", callback_data: "a:mon" }, { text: "✅ Maintenance OFF", callback_data: "a:moff" }],
       [{ text: "⬅️ Menu", callback_data: "menu" }],
@@ -195,6 +214,37 @@ async function stats(chatId: number) {
     chatId,
     `<b>📊 Statistiques du bot</b>\n👥 Utilisateurs : <b>${users.count ?? 0}</b>\n🟢 Actifs 24 h : <b>${active.count ?? 0}</b>\n🚫 Bannis : <b>${banned.count ?? 0}</b>\n🔎 Recherches (total) : <b>${searches.count ?? 0}</b>\n🔎 Recherches 24 h : <b>${today.count ?? 0}</b>\n🚧 Maintenance : <b>${m.active ? "ACTIVE" : "non"}</b>`,
     [[{ text: "⬅️ Admin", callback_data: "adm" }]],
+  );
+}
+
+async function online(chatId: number) {
+  const supabase = await db();
+  const since = new Date(Date.now() - 5 * 60000).toISOString();
+  const [{ data: tgRows }, { data: visits }] = await Promise.all([
+    supabase.from("telegram_users").select("telegram_id, username, first_name, last_seen_at").gte("last_seen_at", since).order("last_seen_at", { ascending: false }).limit(30),
+    supabase.from("site_visits").select("visitor_id, user_id, path, device, country, created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(1000),
+  ]);
+  const byVisitor = new Map<string, { user_id: string | null; path: string; device: string | null; country: string | null; created_at: string }>();
+  for (const v of visits ?? []) if (!byVisitor.has(v.visitor_id)) byVisitor.set(v.visitor_id, v);
+  const site = [...byVisitor.values()];
+  const userIds = [...new Set(site.map((v) => v.user_id).filter(Boolean))] as string[];
+  const names = new Map<string, string>();
+  if (userIds.length) {
+    const { data: profs } = await supabase.from("profiles").select("id, username, display_name").in("id", userIds);
+    for (const p of profs ?? []) names.set(p.id, p.username ?? p.display_name ?? "compte");
+  }
+  const ago = (iso: string) => {
+    const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    return s < 60 ? `${s} s` : `${Math.round(s / 60)} min`;
+  };
+  const dev = (d: string | null) => (d === "mobile" ? "📱" : d === "tablet" ? "📟" : "💻");
+  const siteLines = site.slice(0, 25).map((v) => `${dev(v.device)} ${v.user_id ? "<b>" + esc(names.get(v.user_id) ?? "compte") + "</b>" : "visiteur"} · <code>${esc(v.path)}</code>${v.country ? " · " + esc(v.country) : ""} · ${ago(v.created_at)}`);
+  const tgLines = (tgRows ?? []).map((r) => `🤖 ${r.username ? "@" + esc(r.username) : esc(r.first_name ?? "?")} · <code>${r.telegram_id}</code> · ${ago(r.last_seen_at)}`);
+  const accounts = site.filter((v) => v.user_id).length;
+  await say(
+    chatId,
+    `<b>🟢 En ligne maintenant</b> (5 dernières min)\n\n🌐 <b>Site : ${site.length}</b> (dont ${accounts} connectés)\n${siteLines.join("\n") || "Personne."}${site.length > 25 ? `\n… +${site.length - 25}` : ""}\n\n🤖 <b>Bot Telegram : ${tgLines.length}</b>\n${tgLines.join("\n") || "Personne."}`,
+    [[{ text: "🔄 Actualiser", callback_data: "a:online" }, { text: "⬅️ Admin", callback_data: "adm" }]],
   );
 }
 
@@ -266,7 +316,27 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
   if (!connectors?.length) return void (await say(chatId, "Aucune API active pour ce module. Aucun crédit utilisé."));
 
   await tg("sendChatAction", { chat_id: chatId, action: "typing" });
-  await say(chatId, `${EMOJI[typeId] ?? "🔎"} Recherche <b>${esc(def.label)}</b> en cours…`);
+  await say(chatId, `${EMOJI[typeId] ?? "🔎"} Recherche <b>${esc(def.label)}</b>\n<code>▱▱▱▱▱▱▱▱▱▱</code> 0 %\nConnexion aux bases…`);
+  const loadingId = lastResult?.message_id;
+  const steps = ["Connexion aux bases…", "Interrogation des sources…", "Analyse des fuites…", "Croisement des données…", "Mise en forme…"];
+  let tick = 0;
+  let done = false;
+  const animate = (async () => {
+    while (!done && loadingId && tick < 12) {
+      await new Promise((r) => setTimeout(r, 2500));
+      if (done) break;
+      tick++;
+      const pct = Math.min(90, tick * 12);
+      const bar = "▰".repeat(Math.round(pct / 10)) + "▱".repeat(10 - Math.round(pct / 10));
+      await tg("editMessageText", { chat_id: chatId, message_id: loadingId, parse_mode: "HTML", text: `${EMOJI[typeId] ?? "🔎"} Recherche <b>${esc(def.label)}</b>\n<code>${bar}</code> ${pct} %\n${steps[tick % steps.length]}` });
+      await tg("sendChatAction", { chat_id: chatId, action: "typing" });
+    }
+  })();
+  const stopLoading = async () => {
+    done = true;
+    await animate.catch(() => undefined);
+    if (loadingId) await tg("deleteMessage", { chat_id: chatId, message_id: loadingId });
+  };
 
   const { callConnector } = await import("./connector-runtime");
   const results = await Promise.all(
@@ -276,6 +346,7 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
       return res;
     }),
   );
+  await stopLoading();
   const ok = results.filter((r) => r.ok);
   if (!ok.length) {
     return void (await say(chatId, `❌ Les API sont indisponibles pour le moment. Aucun crédit utilisé.\n${esc(results.map((r) => r.status).join(" · ")).slice(0, 500)}`));
@@ -302,17 +373,17 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
   }
 
   const blocks = records.map((rec, i) => {
-    const lines = formatFields(rec.fields).map((f) => `• ${f.label} : ${f.value}`);
+    const lines = cleanFields(rec.fields).map((f) => `• ${f.label} : ${f.value}`);
     return `#${i + 1} — ${rec.source}\n${lines.join("\n")}`;
   });
   const full = `LookupDB — ${def.label} — ${check.value}\n${new Date().toLocaleString("fr-FR")}\n${records.length} résultat(s)\n\n${blocks.join("\n\n")}`;
 
   const previewBlocks: string[] = [];
   let size = 0;
-  for (const rec of records.slice(0, 5)) {
-    const lines = formatFields(rec.fields).slice(0, 14).map((f) => `• <b>${esc(f.label)}</b> : ${esc(f.value.slice(0, 120))}`);
+  for (const rec of records.slice(0, 10)) {
+    const lines = cleanFields(rec.fields).slice(0, 40).map((f) => `├ <b>${esc(f.label)}</b> : <code>${esc(f.value.slice(0, 200))}</code>`);
     const b = `<b>#${previewBlocks.length + 1}</b>\n${lines.join("\n")}`;
-    if (size + b.length > 3000) break;
+    if (size + b.length > 3500) break;
     previewBlocks.push(b);
     size += b.length;
   }
@@ -364,6 +435,7 @@ async function handleCommandOrText(msg: TgMessage, isAdmin: boolean, adminId: nu
     switch (cmd) {
       case "/admin": return adminMenu(chatId);
       case "/stats": return stats(chatId);
+      case "/enligne": return online(chatId);
       case "/user": return Number.isFinite(id) ? userCard(chatId, id) : void (await say(chatId, "Usage : /user ID"));
       case "/ban": return Number.isFinite(id) ? setBan(chatId, id, true, adminId ?? 0) : void (await say(chatId, "Usage : /ban ID"));
       case "/unban": return Number.isFinite(id) ? setBan(chatId, id, false, adminId ?? 0) : void (await say(chatId, "Usage : /unban ID"));
@@ -429,6 +501,7 @@ async function handleCallback(cb: TgCallback, isAdmin: boolean, adminId: number 
   if (!isAdmin) return;
   if (data === "adm") return adminMenu(chatId);
   if (data === "a:stats") return stats(chatId);
+  if (data === "a:online") return online(chatId);
   if (data === "a:moff") return setMaintenance(chatId, false);
   if (data === "a:mon") return setMaintenance(chatId, true);
   if (data === "a:users") {
