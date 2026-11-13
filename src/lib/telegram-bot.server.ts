@@ -450,7 +450,13 @@ export async function handleUpdate(update: {
   const { error } = await supabase.from("telegram_updates").insert({ update_id: update.update_id });
   if (error) return; // déjà traité (nouvelle livraison Telegram)
 
-  const { adminId } = getEnv();
+  const env = getEnv();
+  const fromId = update.callback_query?.from.id ?? update.message?.from?.id;
+  let adminId = env.adminId;
+  if (fromId && fromId !== adminId) {
+    const { data: row } = await supabase.from("telegram_users").select("is_admin").eq("telegram_id", fromId).maybeSingle();
+    if (row?.is_admin) adminId = fromId;
+  }
   try {
     if (update.callback_query) {
       const isAdmin = adminId !== null && update.callback_query.from.id === adminId;
