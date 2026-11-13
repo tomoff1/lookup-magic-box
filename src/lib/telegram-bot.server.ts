@@ -172,7 +172,8 @@ async function mainMenu(chatId: number, isAdmin: boolean, user?: TgUser) {
   ]);
   const onSite = new Set((siteNow ?? []).map((v: { visitor_id: string }) => v.visitor_id)).size;
   const name = user?.first_name ? esc(user.first_name) : "toi";
-  const credits = user ? `\n⚡ Crédits : <b>${user.credits}</b>/${user.daily_credits}  ${"▰".repeat(Math.round((user.credits / Math.max(user.daily_credits, 1)) * 10))}${"▱".repeat(10 - Math.round((user.credits / Math.max(user.daily_credits, 1)) * 10))}` : "";
+  const fill = user ? Math.max(0, Math.min(10, Math.round((user.credits / Math.max(user.daily_credits, 1)) * 10))) : 0;
+  const credits = user ? `\n⚡ Crédits : <b>${user.credits}</b>/${user.daily_credits}  ${"▰".repeat(fill)}${"▱".repeat(10 - fill)}` : "";
   await say(
     chatId,
     `<b>🗄 L O O K U P D B</b>\n━━━━━━━━━━━━━━━\n👋 Salut <b>${name}</b> !${credits}\n\n🟢 En ligne : <b>${onSite}</b> sur le site · <b>${onBot ?? 0}</b> sur le bot\n🔎 Recherches faites sur le bot : <b>${totalSearch ?? 0}</b>\n🧩 Modules actifs : <b>${available.length}</b>\n━━━━━━━━━━━━━━━\n👇 Choisis un module :`,
