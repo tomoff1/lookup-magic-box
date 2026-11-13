@@ -191,6 +191,18 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-surface/30">
+      <div className="border-b border-border">
+        <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener" className="group mx-auto flex max-w-6xl flex-col items-center gap-3 px-5 py-6 text-center sm:flex-row sm:justify-between sm:text-left">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary/15 text-primary-glow ring-1 ring-primary/30"><DiscordIcon className="size-5" /></span>
+            <div>
+              <p className="text-sm font-semibold">Rejoins le Discord officiel LookupDB</p>
+              <p className="text-xs text-muted-foreground">Annonces, support, crédits offerts et nouveautés en premier.</p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-transform group-hover:scale-105">Rejoindre maintenant ↗</span>
+        </a>
+      </div>
       <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-7 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <Brand />
