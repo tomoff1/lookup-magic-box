@@ -15,6 +15,13 @@
       "when": 1793710272130,
       "tag": "0001_create_site_settings_maintenance",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794539834566,
+      "tag": "0002_restrict_site_settings_public_read",
+      "breakpoints": true
     }
   ]
 }
