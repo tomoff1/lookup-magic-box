@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
-// TODO: replace with your project URL once a project name or custom domain is set.
-const BASE_URL = "";
+// Domaine public principal du site.
+const BASE_URL = "https://lookupdb.org";
 
 interface SitemapEntry {
   path: string;
@@ -18,6 +18,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           { path: "/", changefreq: "weekly", priority: "1.0" },
           { path: "/tarifs", changefreq: "monthly", priority: "0.8" },
           { path: "/sources", changefreq: "weekly", priority: "0.7" },
+          { path: "/auth", changefreq: "monthly", priority: "0.6" },
         ];
 
         const urls = entries.map((e) =>

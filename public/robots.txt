@@ -21,3 +21,5 @@ Allow: /
 Disallow: /admin
 Disallow: /recherche
 Disallow: /reset-password
+
+Sitemap: https://lookupdb.org/sitemap.xml

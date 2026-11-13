@@ -6,19 +6,31 @@ import { useOnlineCount } from "@/hooks/useOnlineCount";
 import { useEffect, useState } from "react";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 
-const description = "LookupDB est de retour et ouvert. Lancez vos recherches, gérez votre compte et rejoignez notre serveur Discord.";
+const description = "LookupDB : moteur de recherche OSINT en français. Discord, Roblox, Steam, Snapchat, IBAN, VIN et plus — 25 recherches gratuites par jour, site web et bot Telegram.";
+const SITE = "https://lookupdb.org";
+const ogImage = `${SITE}${brandLogo.url}`;
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "LookupDB — Le site est ouvert" },
+      { title: "LookupDB — Recherche OSINT gratuite : Discord, Roblox, Steam & plus" },
       { name: "description", content: description },
-      { property: "og:title", content: "LookupDB — Le site est ouvert" },
+      { property: "og:title", content: "LookupDB — Recherche OSINT gratuite, 25 crédits par jour" },
+      { property: "og:url", content: SITE + "/" },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:image", content: brandLogo.url },
-      { name: "twitter:image", content: brandLogo.url },
+      { property: "og:image", content: ogImage },
+      { name: "twitter:image", content: ogImage },
+      { name: "twitter:title", content: "LookupDB — Recherche OSINT gratuite" },
+      { name: "twitter:description", content: description },
+    ],
+    links: [{ rel: "canonical", href: SITE + "/" }],
+    scripts: [
+      { type: "application/ld+json", children: JSON.stringify({ "@context": "https://schema.org", "@graph": [
+        { "@type": "Organization", name: "LookupDB", url: SITE, logo: ogImage, sameAs: ["https://discord.gg/lookupdb", "https://t.me/Lookupdb1obot"] },
+        { "@type": "WebSite", name: "LookupDB", url: SITE, inLanguage: "fr" },
+      ] }) },
     ],
   }),
   component: LandingPage,
