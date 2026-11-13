@@ -213,6 +213,7 @@ export function SiteFooter() {
           <Link to="/tarifs" className="hover:text-foreground">Tarifs</Link>
           <Link to="/recherche" className="hover:text-foreground">Recherche</Link>
           <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener" className="hover:text-foreground">Discord ↗</a>
+          <a href="https://t.me/lookupdb1" target="_blank" rel="noreferrer noopener" className="hover:text-foreground">Telegram ↗</a>
         </nav>
       </div>
     </footer>

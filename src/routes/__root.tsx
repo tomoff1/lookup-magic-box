@@ -13,7 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
-import { DiscordFloatingButton } from "@/components/site/DiscordPromo";
+import { DiscordFloatingButton, TelegramFloatingButton } from "@/components/site/DiscordPromo";
 import { VisitTracker } from "@/components/site/VisitTracker";
 import { MaintenanceGate } from "@/components/site/MaintenanceGate";
 import { AccountSessionBoundary } from "@/components/site/AccountSessionBoundary";
@@ -137,6 +137,7 @@ function RootComponent() {
         </MaintenanceGate>
       </AccountSessionBoundary>
       <DiscordFloatingButton />
+      <TelegramFloatingButton />
       <VisitTracker />
       <Toaster position="top-center" richColors />
     </QueryClientProvider>
