@@ -379,6 +379,7 @@ export type Database = {
           daily_credits: number
           first_name: string | null
           is_admin: boolean
+          language: string
           last_reset: string
           last_seen_at: string
           pending_type: string | null
@@ -393,6 +394,7 @@ export type Database = {
           daily_credits?: number
           first_name?: string | null
           is_admin?: boolean
+          language?: string
           last_reset?: string
           last_seen_at?: string
           pending_type?: string | null
@@ -407,6 +409,7 @@ export type Database = {
           daily_credits?: number
           first_name?: string | null
           is_admin?: boolean
+          language?: string
           last_reset?: string
           last_seen_at?: string
           pending_type?: string | null
