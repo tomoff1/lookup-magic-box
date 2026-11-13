@@ -383,19 +383,19 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
       if (g.title) push(`\n\n<b>▸ ${esc(g.title)}</b>`);
       g.items.forEach((f, j) => {
         const branch = j === g.items.length - 1 ? "└" : "├";
-        push(`\n${branch} <b>${esc(f.label)}</b> : <code>${esc(f.value.slice(0, 600))}</code>`);
+        push(`\n${branch} <b>${esc(f.label)}</b> : <code>${esc(f.value.slice(0, 3000))}</code>`);
       });
     }
   });
   chunks.push(current);
-  const shown = chunks.slice(0, 6);
+  const shown = chunks.slice(0, 15);
   const truncated = chunks.length > shown.length;
   for (let i = 0; i < shown.length; i++) {
     const last = i === shown.length - 1;
     const text = shown[i] + (last ? `${truncated ? "\n\n📄 La suite est dans le fichier joint." : ""}\n━━━━━━━━━━━━━━━${footer}` : "");
     await say(chatId, text, last ? kb : undefined);
   }
-  if (truncated || records.length > 3) {
+  if (truncated || records.length > 1) {
     await sendDocument(chatId, `lookupdb-${typeId}-${Date.now()}.txt`, full, `📄 Résultats complets (${records.length})`);
   }
   void isAdmin;

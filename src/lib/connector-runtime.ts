@@ -209,7 +209,7 @@ function flatten(value: unknown, prefix = "", out: Record<string, string> = {}):
       out[prefix || "valeurs"] = value.join(", ");
       return out;
     }
-    value.slice(0, 50).forEach((v, i) => flatten(v, prefix ? `${prefix}.${i + 1}` : String(i + 1), out));
+    value.slice(0, 500).forEach((v, i) => flatten(v, prefix ? `${prefix}.${i + 1}` : String(i + 1), out));
     return out;
   }
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
@@ -260,12 +260,12 @@ export function extractRecords(
   const target = getPath(payload, connector.results_path);
   const raw = Array.isArray(target) ? target : target ? [target] : [];
   const items = expandItems(raw);
-  return items.slice(0, 100).map((item) => {
+  return items.slice(0, 1000).map((item) => {
 
     const fields = flatten(item);
     const trimmed: Record<string, string> = {};
-    for (const [k, v] of Object.entries(fields).slice(0, 400)) {
-      trimmed[k] = v.length > 1000 ? `${v.slice(0, 1000)}…` : v;
+    for (const [k, v] of Object.entries(fields).slice(0, 5000)) {
+      trimmed[k] = v.length > 20000 ? `${v.slice(0, 20000)}…` : v;
     }
     return {
       source: "LookupDB",
