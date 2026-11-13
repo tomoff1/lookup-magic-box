@@ -4,7 +4,7 @@
  */
 import { SEARCH_TYPES, getSearchType } from "./search-types";
 import { validateQuery } from "./query-validation";
-import { formatFields } from "./field-labels";
+import { groupFields } from "./field-labels";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/telegram";
 const DISCORD_URL = "https://discord.gg/lookupdb";
@@ -83,20 +83,6 @@ async function sendDocument(chatId: number, filename: string, content: string, c
     body: form,
   });
   if (!res.ok) console.error("Telegram sendDocument failed", res.status, (await res.text()).slice(0, 300));
-}
-
-const NOISE = new Set(["query", "base", "disk id", "success", "status", "ok"]);
-function cleanFields(fields: Record<string, string>) {
-  const seen = new Set<string>();
-  return formatFields(fields)
-    .map((f) => ({ ...f, label: f.label.replace(/^(Remote|Data|Result|Results|Résultat)s?\s—\s/i, "") }))
-    .filter((f) => !NOISE.has(f.label.toLowerCase()))
-    .filter((f) => {
-      const k = f.label + "|" + f.value;
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    });
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -372,24 +358,44 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
     return void (await say(chatId, `🔍 <b>${esc(def.label)}</b> · <code>${esc(check.value)}</code>\n\nAucun résultat.${footer}`, kb));
   }
 
-  const blocks = records.map((rec, i) => {
-    const lines = cleanFields(rec.fields).map((f) => `• ${f.label} : ${f.value}`);
-    return `#${i + 1} — ${rec.source}\n${lines.join("\n")}`;
+  const fileBlocks = records.map((rec, i) => {
+    const groups = groupFields(rec.fields);
+    const body = groups
+      .map((g) => (g.title ? `  [${g.title}]\n` : "") + g.items.map((f) => `  ${f.label} : ${f.value}`).join("\n"))
+      .join("\n");
+    return `══ Résultat #${i + 1} ══\n${body}`;
   });
-  const full = `LookupDB — ${def.label} — ${check.value}\n${new Date().toLocaleString("fr-FR")}\n${records.length} résultat(s)\n\n${blocks.join("\n\n")}`;
+  const full = `LookupDB — ${def.label} — ${check.value}\n${new Date().toLocaleString("fr-FR")}\n${records.length} résultat(s)\n\n${fileBlocks.join("\n\n")}`;
 
-  const previewBlocks: string[] = [];
-  let size = 0;
-  for (const rec of records.slice(0, 10)) {
-    const lines = cleanFields(rec.fields).slice(0, 40).map((f) => `├ <b>${esc(f.label)}</b> : <code>${esc(f.value.slice(0, 200))}</code>`);
-    const b = `<b>#${previewBlocks.length + 1}</b>\n${lines.join("\n")}`;
-    if (size + b.length > 3500) break;
-    previewBlocks.push(b);
-    size += b.length;
+  // Rendu Telegram : tout afficher, découpé en plusieurs messages (max 6).
+  const chunks: string[] = [];
+  let current = `✅ <b>${esc(def.label)}</b> · <code>${esc(check.value)}</code>\n📦 <b>${records.length}</b> résultat(s) · ${ok.length} source(s)\n━━━━━━━━━━━━━━━`;
+  const push = (piece: string) => {
+    if (current.length + piece.length > 3800) {
+      chunks.push(current);
+      current = "";
+    }
+    current += piece;
+  };
+  records.forEach((rec, i) => {
+    push(`\n\n<b>🗂 Résultat #${i + 1}</b>`);
+    for (const g of groupFields(rec.fields)) {
+      if (g.title) push(`\n\n<b>▸ ${esc(g.title)}</b>`);
+      g.items.forEach((f, j) => {
+        const branch = j === g.items.length - 1 ? "└" : "├";
+        push(`\n${branch} <b>${esc(f.label)}</b> : <code>${esc(f.value.slice(0, 600))}</code>`);
+      });
+    }
+  });
+  chunks.push(current);
+  const shown = chunks.slice(0, 6);
+  const truncated = chunks.length > shown.length;
+  for (let i = 0; i < shown.length; i++) {
+    const last = i === shown.length - 1;
+    const text = shown[i] + (last ? `${truncated ? "\n\n📄 La suite est dans le fichier joint." : ""}\n━━━━━━━━━━━━━━━${footer}` : "");
+    await say(chatId, text, last ? kb : undefined);
   }
-  const more = records.length > previewBlocks.length ? `\n\n… ${records.length - previewBlocks.length} autre(s) résultat(s) dans le fichier joint.` : "";
-  await say(chatId, `✅ <b>${esc(def.label)}</b> · <code>${esc(check.value)}</code>\n<b>${records.length}</b> résultat(s)\n\n${previewBlocks.join("\n\n")}${more}${footer}`, kb);
-  if (more || full.length > 3000) {
+  if (truncated || records.length > 3) {
     await sendDocument(chatId, `lookupdb-${typeId}-${Date.now()}.txt`, full, `📄 Résultats complets (${records.length})`);
   }
   void isAdmin;

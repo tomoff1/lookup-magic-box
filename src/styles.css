@@ -439,3 +439,10 @@
 }
 .line-in { animation: line-in 0.35s ease-out both; }
 @keyframes spin-steps { to { transform: rotate(360deg); } }
+
+/* Résultats : apparition en cascade */
+@keyframes result-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.result-group { animation: result-in 0.35s ease-out both; }

@@ -1,4 +1,20 @@
 const LABELS: Record<string, string> = {
+  content: "Message",
+  author: "Auteur",
+  serverName: "Serveur",
+  servername: "Serveur",
+  serverId: "ID serveur",
+  serverid: "ID serveur",
+  channelName: "Salon",
+  channelId: "ID salon",
+  username: "Pseudo",
+  display_name: "Nom affiché",
+  displayName: "Nom affiché",
+  avatar: "Avatar",
+  messages: "Message",
+  date: "Date",
+  timestamp: "Date",
+  id: "ID",
   nom: "Nom",
   prenom: "Prénom",
   prenoms: "Prénoms",
@@ -32,7 +48,6 @@ const LABELS: Record<string, string> = {
   fai: "Fournisseur d'accès",
   isp: "Fournisseur d'accès",
   password: "Mot de passe",
-  username: "Identifiant",
   pseudo: "Pseudo",
   discord_id: "ID Discord",
   plaque: "Plaque",
@@ -99,4 +114,48 @@ export function formatFields(fields: Record<string, string>) {
   return Object.entries(fields)
     .map(([k, v]) => ({ key: k, label: formatFieldLabel(k), value: formatFieldValue(v) }))
     .filter((f) => f.value !== "");
+}
+
+const WRAPPERS = new Set(["remote", "data", "result", "results", "response", "payload", "items", "records", "hits"]);
+const NOISE_KEYS = new Set(["query", "base", "disk_id", "diskid", "success", "status", "ok", "took", "error"]);
+
+export interface FieldGroup {
+  title: string;
+  items: { key: string; label: string; value: string }[];
+}
+
+/**
+ * Regroupe les champs d'une fiche par élément de liste (message 1, message 2…),
+ * retire les enveloppes techniques (remote, data…) et les champs parasites.
+ */
+export function groupFields(fields: Record<string, string>): FieldGroup[] {
+  const groups = new Map<string, FieldGroup>();
+  const seenValues = new Set<string>();
+  for (const [rawKey, rawValue] of Object.entries(fields)) {
+    const value = formatFieldValue(rawValue);
+    if (!value) continue;
+    const parts = rawKey.split(".").filter((p, i) => !(i === 0 && WRAPPERS.has(p.toLowerCase())));
+    const leaf = (parts[parts.length - 1] ?? rawKey).toLowerCase();
+    if (NOISE_KEYS.has(leaf)) continue;
+    let idx = -1;
+    for (let i = parts.length - 2; i >= 0; i--) if (/^\d+$/.test(parts[i])) { idx = i; break; }
+    let title = "";
+    let rest = parts;
+    if (idx >= 0) {
+      const listName = parts.slice(0, idx).filter((p) => !WRAPPERS.has(p.toLowerCase())).pop();
+      title = `${listName ? formatFieldLabel(listName) : "Élément"} #${parts[idx]}`;
+      rest = parts.slice(idx + 1);
+    }
+    const label = formatFieldLabel(rest.join(".") || leaf);
+    if (!title) {
+      const dedupe = `${label}|${value}`;
+      if (seenValues.has(dedupe)) continue;
+      seenValues.add(dedupe);
+    }
+    const groupKey = title || "_";
+    if (!groups.has(groupKey)) groups.set(groupKey, { title, items: [] });
+    groups.get(groupKey)!.items.push({ key: rawKey, label, value });
+  }
+  const list = [...groups.values()];
+  return [...list.filter((g) => !g.title), ...list.filter((g) => g.title)];
 }

@@ -25,7 +25,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SEARCH_TYPES, type SearchTypeId } from "@/lib/search-types";
 import { getAvailableTypes, getMyAccount, runLookup } from "@/lib/lookup.functions";
 import { saveDossier } from "@/lib/account.functions";
-import { formatFields } from "@/lib/field-labels";
+import { formatFields, groupFields } from "@/lib/field-labels";
 import { validateQuery } from "@/lib/query-validation";
 import { privateQueryKey } from "@/lib/account-access";
 
@@ -389,17 +389,29 @@ function SearchConsole() {
                           </button>
                         </div>
                       </div>
-                      <dl className="space-y-2 text-sm">
-                        {formatFields(r.fields).map((f) => (
-                          <div
-                            key={f.key}
-                            className="grid gap-1 border-b border-border/60 pb-2 last:border-0 sm:grid-cols-[10rem_1fr] sm:gap-3"
-                          >
-                            <dt className="text-xs text-muted-foreground sm:text-sm">{f.label}</dt>
-                            <dd className="break-all font-mono">{f.value}</dd>
+                      <div className="space-y-4 text-sm">
+                        {groupFields(r.fields).map((g, gi) => (
+                          <div key={gi} className={g.title ? "result-group rounded-lg border border-border/60 bg-surface/40 p-3" : ""} style={{ animationDelay: `${Math.min(gi, 12) * 60}ms` }}>
+                            {g.title && (
+                              <div className="mb-2 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-primary-glow">
+                                <span className="inline-block size-1.5 rounded-full bg-primary-glow" />
+                                {g.title}
+                              </div>
+                            )}
+                            <dl className="space-y-2">
+                              {g.items.map((f) => (
+                                <div
+                                  key={f.key}
+                                  className="grid gap-1 border-b border-border/60 pb-2 last:border-0 sm:grid-cols-[10rem_1fr] sm:gap-3"
+                                >
+                                  <dt className="text-xs text-muted-foreground sm:text-sm">{f.label}</dt>
+                                  <dd className="whitespace-pre-wrap break-words font-mono">{f.value}</dd>
+                                </div>
+                              ))}
+                            </dl>
                           </div>
                         ))}
-                      </dl>
+                      </div>
                     </article>
                   ))}
                 </div>
