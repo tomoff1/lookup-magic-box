@@ -1,0 +1,467 @@
+/**
+ * Bot Telegram LookupDB : menu à boutons, recherches, quotas, menu admin.
+ * Exécuté côté serveur uniquement (webhook /api/public/telegram/webhook).
+ */
+import { SEARCH_TYPES, getSearchType } from "./search-types";
+import { validateQuery } from "./query-validation";
+import { formatFields } from "./field-labels";
+
+const GATEWAY = "https://connector-gateway.lovable.dev/telegram";
+const DISCORD_URL = "https://discord.gg/lookupdb";
+const DEFAULT_DAILY = 25;
+
+const EMOJI: Record<string, string> = {
+  all: "🌐", identite: "🪪", telephone: "📞", email: "📧", pseudo: "🕵️", discord: "💬", ip: "📡",
+  domain: "🌍", advanced: "🎛", intelx: "🔎", fivem: "🎮", roblox: "🧱", minecraft: "⛏", steam: "🚂",
+  xbox: "🟩", twitch: "🟣", youtube: "▶️", reddit: "🤖", github: "🐙", medal: "🏅", snapchat: "👻",
+  tiktok: "🎵", ulp: "🔑", plaque: "🚗", vin: "🔧", adresse: "🏠", siren: "🏢", iban: "💳",
+  bic: "🏦", nir: "🛡", imei: "📱", crypto: "₿",
+};
+
+const TYPE_MAPPING: Record<string, string> = {
+  identite: "name", telephone: "phone", email: "mail", pseudo: "username", discord: "discord", ip: "ip",
+  ulp: "ulp", plaque: "plate", adresse: "address", advanced: "advanced", intelx: "intelx", domain: "domain",
+  fivem: "fivem", snapchat: "snapchat", tiktok: "tiktok",
+};
+
+type Kb = { text: string; callback_data?: string; url?: string }[][];
+
+interface Env {
+  lovableKey: string;
+  tgKey: string;
+  adminId: number | null;
+}
+
+function getEnv(): Env {
+  const lovableKey = process.env["LOVABLE_API_KEY"];
+  const tgKey = process.env["TELEGRAM_API_KEY"];
+  if (!lovableKey || !tgKey) throw new Error("Telegram connector not configured");
+  const adminRaw = process.env["TELEGRAM_ADMIN_ID"];
+  const adminId = adminRaw && /^\d+$/.test(adminRaw.trim()) ? Number(adminRaw.trim()) : null;
+  return { lovableKey, tgKey, adminId };
+}
+
+export async function deriveWebhookSecret(tgKey: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`telegram-webhook:${tgKey}`));
+  let bin = "";
+  new Uint8Array(buf).forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export async function expectedSecret(): Promise<string> {
+  return deriveWebhookSecret(getEnv().tgKey);
+}
+
+async function tg(method: string, body: Record<string, unknown>) {
+  const env = getEnv();
+  const res = await fetch(`${GATEWAY}/${method}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.lovableKey}`,
+      "X-Connection-Api-Key": env.tgKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) console.error(`Telegram ${method} failed [${res.status}]`, (await res.text()).slice(0, 300));
+  return res.ok;
+}
+
+async function sendDocument(chatId: number, filename: string, content: string, caption: string) {
+  const env = getEnv();
+  const form = new FormData();
+  form.append("chat_id", String(chatId));
+  form.append("caption", caption);
+  form.append("document", new Blob([content], { type: "text/plain" }), filename);
+  const res = await fetch(`${GATEWAY}/sendDocument`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.lovableKey}`, "X-Connection-Api-Key": env.tgKey },
+    body: form,
+  });
+  if (!res.ok) console.error("Telegram sendDocument failed", res.status, (await res.text()).slice(0, 300));
+}
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function say(chatId: number, text: string, keyboard?: Kb) {
+  return tg("sendMessage", {
+    chat_id: chatId,
+    text: text.slice(0, 4000),
+    parse_mode: "HTML",
+    disable_web_page_preview: true,
+    ...(keyboard ? { reply_markup: { inline_keyboard: keyboard } } : {}),
+  });
+}
+
+async function db() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin;
+}
+
+interface TgUser {
+  telegram_id: number;
+  credits: number;
+  daily_credits: number;
+  banned: boolean;
+  pending_type: string | null;
+  total_searches: number;
+  last_reset: string;
+}
+
+async function ensureUser(from: { id: number; username?: string; first_name?: string }): Promise<TgUser> {
+  const supabase = await db();
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: existing } = await supabase.from("telegram_users").select("*").eq("telegram_id", from.id).maybeSingle();
+  if (!existing) {
+    const { data } = await supabase
+      .from("telegram_users")
+      .insert({ telegram_id: from.id, username: from.username ?? null, first_name: from.first_name ?? null, credits: DEFAULT_DAILY, daily_credits: DEFAULT_DAILY })
+      .select("*")
+      .single();
+    return data as TgUser;
+  }
+  const patch: { last_seen_at: string; username: string | null; first_name: string | null; credits?: number; last_reset?: string } = { last_seen_at: new Date().toISOString(), username: from.username ?? null, first_name: from.first_name ?? null };
+  const user = existing as TgUser;
+  if (user.last_reset < today) {
+    patch.credits = user.daily_credits;
+    patch.last_reset = today;
+    user.credits = user.daily_credits;
+  }
+  await supabase.from("telegram_users").update(patch).eq("telegram_id", from.id);
+  return user;
+}
+
+async function getMaintenance() {
+  const supabase = await db();
+  const { data } = await supabase.from("site_settings").select("maintenance_active, maintenance_message").eq("id", 1).maybeSingle();
+  return { active: !!data?.maintenance_active, message: data?.maintenance_message ?? "" };
+}
+
+async function activeTypes(): Promise<Set<string>> {
+  const supabase = await db();
+  const { data } = await supabase.from("api_connectors").select("category, last_status").eq("active", true);
+  return new Set((data ?? []).map((r) => r.category as string));
+}
+
+async function mainMenu(chatId: number, isAdmin: boolean, user?: TgUser) {
+  const types = await activeTypes();
+  const available = SEARCH_TYPES.filter((t) => types.has(t.id));
+  const rows: Kb = [];
+  const all = available.find((t) => t.id === "all");
+  if (all) rows.push([{ text: `${EMOJI.all} Recherche ALL`, callback_data: "t:all" }]);
+  const others = available.filter((t) => t.id !== "all");
+  for (let i = 0; i < others.length; i += 2) {
+    rows.push(others.slice(i, i + 2).map((t) => ({ text: `${EMOJI[t.id] ?? "🔹"} ${t.label}`, callback_data: `t:${t.id}` })));
+  }
+  rows.push([
+    { text: "👤 Mon compte", callback_data: "me" },
+    { text: "💬 Discord", url: DISCORD_URL },
+  ]);
+  if (isAdmin) rows.push([{ text: "🛠 Menu admin", callback_data: "adm" }]);
+  const credits = user ? `\n⚡ Crédits restants aujourd’hui : <b>${user.credits}</b>/${user.daily_credits}` : "";
+  await say(chatId, `<b>🗄 LookupDB</b>\nChoisis un module de recherche :${credits}`, rows);
+}
+
+async function adminMenu(chatId: number) {
+  await say(
+    chatId,
+    "<b>🛠 Administration LookupDB</b>\n\n" +
+      "<code>/ban ID</code> · <code>/unban ID</code>\n" +
+      "<code>/credits ID NOMBRE</code> — définir les crédits du jour\n" +
+      "<code>/limite ID NOMBRE</code> — quota quotidien d’un utilisateur\n" +
+      "<code>/user ID</code> — fiche utilisateur\n" +
+      "<code>/annonce TEXTE</code> — message à tous\n" +
+      "<code>/maintenance on MESSAGE</code> · <code>/maintenance off</code>",
+    [
+      [{ text: "📊 Statistiques", callback_data: "a:stats" }, { text: "👥 Derniers users", callback_data: "a:users" }],
+      [{ text: "🚧 Maintenance ON", callback_data: "a:mon" }, { text: "✅ Maintenance OFF", callback_data: "a:moff" }],
+      [{ text: "⬅️ Menu", callback_data: "menu" }],
+    ],
+  );
+}
+
+async function stats(chatId: number) {
+  const supabase = await db();
+  const since = new Date(Date.now() - 86400000).toISOString();
+  const [users, banned, searches, today, active] = await Promise.all([
+    supabase.from("telegram_users").select("telegram_id", { count: "exact", head: true }),
+    supabase.from("telegram_users").select("telegram_id", { count: "exact", head: true }).eq("banned", true),
+    supabase.from("telegram_search_logs").select("id", { count: "exact", head: true }),
+    supabase.from("telegram_search_logs").select("id", { count: "exact", head: true }).gte("created_at", since),
+    supabase.from("telegram_users").select("telegram_id", { count: "exact", head: true }).gte("last_seen_at", since),
+  ]);
+  const m = await getMaintenance();
+  await say(
+    chatId,
+    `<b>📊 Statistiques du bot</b>\n👥 Utilisateurs : <b>${users.count ?? 0}</b>\n🟢 Actifs 24 h : <b>${active.count ?? 0}</b>\n🚫 Bannis : <b>${banned.count ?? 0}</b>\n🔎 Recherches (total) : <b>${searches.count ?? 0}</b>\n🔎 Recherches 24 h : <b>${today.count ?? 0}</b>\n🚧 Maintenance : <b>${m.active ? "ACTIVE" : "non"}</b>`,
+    [[{ text: "⬅️ Admin", callback_data: "adm" }]],
+  );
+}
+
+async function userCard(chatId: number, id: number) {
+  const supabase = await db();
+  const { data } = await supabase.from("telegram_users").select("*").eq("telegram_id", id).maybeSingle();
+  if (!data) return void (await say(chatId, "Utilisateur introuvable."));
+  await say(
+    chatId,
+    `<b>👤 ${esc(data.first_name ?? "?")}</b> ${data.username ? "@" + esc(data.username) : ""}\nID : <code>${data.telegram_id}</code>\nCrédits : ${data.credits}/${data.daily_credits}\nRecherches : ${data.total_searches}\nStatut : ${data.banned ? "🚫 banni" : "✅ actif"}\nDernière activité : ${new Date(data.last_seen_at).toLocaleString("fr-FR")}`,
+    [[
+      data.banned
+        ? { text: "✅ Débannir", callback_data: `a:unban:${id}` }
+        : { text: "🚫 Bannir", callback_data: `a:ban:${id}` },
+      { text: "⬅️ Admin", callback_data: "adm" },
+    ]],
+  );
+}
+
+async function setBan(chatId: number, id: number, banned: boolean, adminId: number) {
+  if (id === adminId) return void (await say(chatId, "Tu ne peux pas te bannir toi-même."));
+  const supabase = await db();
+  const { data } = await supabase.from("telegram_users").update({ banned }).eq("telegram_id", id).select("telegram_id");
+  if (!data?.length) return void (await say(chatId, "Utilisateur introuvable."));
+  await say(chatId, banned ? `🚫 <code>${id}</code> est banni.` : `✅ <code>${id}</code> est débanni.`);
+}
+
+async function broadcast(chatId: number, text: string) {
+  const supabase = await db();
+  const { data } = await supabase.from("telegram_users").select("telegram_id").eq("banned", false).order("last_seen_at", { ascending: false }).limit(900);
+  const ids = (data ?? []).map((r) => r.telegram_id as number);
+  let sent = 0;
+  for (let i = 0; i < ids.length; i += 15) {
+    const results = await Promise.all(
+      ids.slice(i, i + 15).map((id) => say(id, `📢 <b>LookupDB</b>\n\n${esc(text)}`, [[{ text: "💬 Discord", url: DISCORD_URL }]])),
+    );
+    sent += results.filter(Boolean).length;
+  }
+  await say(chatId, `📢 Annonce envoyée à <b>${sent}</b>/${ids.length} utilisateurs.`);
+}
+
+async function setMaintenance(chatId: number, on: boolean, message?: string) {
+  const supabase = await db();
+  const patch: { maintenance_active: boolean; updated_at: string; maintenance_started_at?: string; maintenance_message?: string } = { maintenance_active: on, updated_at: new Date().toISOString() };
+  if (on) {
+    patch.maintenance_started_at = new Date().toISOString();
+    if (message) patch.maintenance_message = message.slice(0, 500);
+  }
+  const { error } = await supabase.from("site_settings").update(patch).eq("id", 1);
+  if (error) {
+    console.error("Maintenance update failed", error);
+    return void (await say(chatId, "❌ Impossible de changer la maintenance."));
+  }
+  await say(chatId, on ? "🚧 Maintenance <b>activée</b> (site + bot)." : "✅ Site et bot <b>remis en ligne</b>.");
+}
+
+async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery: string, isAdmin: boolean) {
+  const def = getSearchType(typeId);
+  if (!def) return void (await say(chatId, "Module inconnu."));
+  const check = validateQuery(typeId, rawQuery);
+  if (!check.ok) {
+    return void (await say(chatId, `⚠️ ${esc(check.message ?? "Format invalide.")}\nAucun crédit utilisé.`, [[{ text: "⬅️ Menu", callback_data: "menu" }]]));
+  }
+  if (user.credits < 1) {
+    return void (await say(chatId, `⛔ Plus de crédits aujourd’hui (${user.daily_credits}/jour). Reviens demain.`, [[{ text: "💬 Discord", url: DISCORD_URL }]]));
+  }
+  const supabase = await db();
+  const { data: connectors } = await supabase.from("api_connectors").select("*").eq("active", true).eq("category", typeId);
+  if (!connectors?.length) return void (await say(chatId, "Aucune API active pour ce module. Aucun crédit utilisé."));
+
+  await tg("sendChatAction", { chat_id: chatId, action: "typing" });
+  await say(chatId, `${EMOJI[typeId] ?? "🔎"} Recherche <b>${esc(def.label)}</b> en cours…`);
+
+  const { callConnector } = await import("./connector-runtime");
+  const results = await Promise.all(
+    connectors.map(async (c) => {
+      const res = await callConnector(c as never, check.value, TYPE_MAPPING[typeId] || typeId);
+      await supabase.from("api_connectors").update({ last_status: res.status, last_called_at: new Date().toISOString() }).eq("id", c.id);
+      return res;
+    }),
+  );
+  const ok = results.filter((r) => r.ok);
+  if (!ok.length) {
+    return void (await say(chatId, `❌ Les API sont indisponibles pour le moment. Aucun crédit utilisé.\n${esc(results.map((r) => r.status).join(" · ")).slice(0, 500)}`));
+  }
+  const seen = new Set<string>();
+  const records = ok.flatMap((r) => r.records).filter((rec) => {
+    const k = JSON.stringify(rec.fields);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+
+  const { data: left } = await supabase.rpc("tg_consume_credit", { _tid: user.telegram_id });
+  if (typeof left !== "number" || left < 0) {
+    return void (await say(chatId, "⛔ Crédits épuisés ou compte suspendu."));
+  }
+  await supabase.from("telegram_search_logs").insert({ telegram_id: user.telegram_id, search_type: typeId, query: check.value, result_count: records.length });
+  await supabase.from("telegram_users").update({ pending_type: typeId }).eq("telegram_id", user.telegram_id);
+
+  const footer = `\n\n⚡ Crédits restants : <b>${left}</b>/${user.daily_credits}`;
+  const kb: Kb = [[{ text: `🔁 Nouvelle recherche ${def.label}`, callback_data: `t:${typeId}` }, { text: "🏠 Menu", callback_data: "menu" }]];
+  if (!records.length) {
+    return void (await say(chatId, `🔍 <b>${esc(def.label)}</b> · <code>${esc(check.value)}</code>\n\nAucun résultat.${footer}`, kb));
+  }
+
+  const blocks = records.map((rec, i) => {
+    const lines = formatFields(rec.fields).map((f) => `• ${f.label} : ${f.value}`);
+    return `#${i + 1} — ${rec.source}\n${lines.join("\n")}`;
+  });
+  const full = `LookupDB — ${def.label} — ${check.value}\n${new Date().toLocaleString("fr-FR")}\n${records.length} résultat(s)\n\n${blocks.join("\n\n")}`;
+
+  const previewBlocks: string[] = [];
+  let size = 0;
+  for (const rec of records.slice(0, 5)) {
+    const lines = formatFields(rec.fields).slice(0, 14).map((f) => `• <b>${esc(f.label)}</b> : ${esc(f.value.slice(0, 120))}`);
+    const b = `<b>#${previewBlocks.length + 1}</b>\n${lines.join("\n")}`;
+    if (size + b.length > 3000) break;
+    previewBlocks.push(b);
+    size += b.length;
+  }
+  const more = records.length > previewBlocks.length ? `\n\n… ${records.length - previewBlocks.length} autre(s) résultat(s) dans le fichier joint.` : "";
+  await say(chatId, `✅ <b>${esc(def.label)}</b> · <code>${esc(check.value)}</code>\n<b>${records.length}</b> résultat(s)\n\n${previewBlocks.join("\n\n")}${more}${footer}`, kb);
+  if (more || full.length > 3000) {
+    await sendDocument(chatId, `lookupdb-${typeId}-${Date.now()}.txt`, full, `📄 Résultats complets (${records.length})`);
+  }
+  void isAdmin;
+}
+
+interface TgMessage {
+  chat: { id: number };
+  from?: { id: number; username?: string; first_name?: string };
+  text?: string;
+}
+interface TgCallback {
+  id: string;
+  from: { id: number; username?: string; first_name?: string };
+  data?: string;
+  message?: { chat: { id: number } };
+}
+
+async function handleCommandOrText(msg: TgMessage, isAdmin: boolean, adminId: number | null) {
+  const chatId = msg.chat.id;
+  if (!msg.from || msg.chat.id !== msg.from.id) return; // messages privés uniquement
+  const text = (msg.text ?? "").trim();
+  if (!text) return;
+  const user = await ensureUser(msg.from);
+  const [cmdRaw, ...rest] = text.split(/\s+/);
+  const cmd = cmdRaw.startsWith("/") ? cmdRaw.split("@")[0].toLowerCase() : "";
+  const arg = rest.join(" ");
+
+  const maint = await getMaintenance();
+  if (maint.active && !isAdmin) {
+    return void (await say(chatId, `🚧 <b>LookupDB est en maintenance.</b>\n${esc(maint.message)}`, [[{ text: "💬 Discord", url: DISCORD_URL }]]));
+  }
+  if (user.banned && !isAdmin) return void (await say(chatId, "🚫 Ton accès est suspendu."));
+
+  if (cmd === "/start" || cmd === "/menu") return mainMenu(chatId, isAdmin, user);
+  if (cmd === "/aide" || cmd === "/help") {
+    return void (await say(chatId, "Appuie sur un module du menu, puis envoie la valeur à chercher (numéro, email, pseudo…).\n/menu — menu · /compte — mes crédits", [[{ text: "🏠 Menu", callback_data: "menu" }]]));
+  }
+  if (cmd === "/compte") return accountCard(chatId, user);
+
+  if (isAdmin && cmd) {
+    const [a, b] = rest;
+    const id = Number(a);
+    switch (cmd) {
+      case "/admin": return adminMenu(chatId);
+      case "/stats": return stats(chatId);
+      case "/user": return Number.isFinite(id) ? userCard(chatId, id) : void (await say(chatId, "Usage : /user ID"));
+      case "/ban": return Number.isFinite(id) ? setBan(chatId, id, true, adminId ?? 0) : void (await say(chatId, "Usage : /ban ID"));
+      case "/unban": return Number.isFinite(id) ? setBan(chatId, id, false, adminId ?? 0) : void (await say(chatId, "Usage : /unban ID"));
+      case "/credits":
+      case "/limite": {
+        const n = Number(b);
+        if (!Number.isFinite(id) || !Number.isInteger(n) || n < 0 || n > 100000) return void (await say(chatId, `Usage : ${cmd} ID NOMBRE`));
+        const supabase = await db();
+        const patch = cmd === "/credits" ? { credits: n } : { daily_credits: n };
+        const { data } = await supabase.from("telegram_users").update(patch).eq("telegram_id", id).select("telegram_id");
+        return void (await say(chatId, data?.length ? `✅ ${cmd === "/credits" ? "Crédits" : "Quota quotidien"} de <code>${id}</code> : <b>${n}</b>` : "Utilisateur introuvable."));
+      }
+      case "/annonce":
+        return arg ? broadcast(chatId, arg) : void (await say(chatId, "Usage : /annonce TEXTE"));
+      case "/maintenance": {
+        if (a === "on") return setMaintenance(chatId, true, rest.slice(1).join(" ") || undefined);
+        if (a === "off") return setMaintenance(chatId, false);
+        return void (await say(chatId, "Usage : /maintenance on MESSAGE ou /maintenance off"));
+      }
+    }
+  }
+  if (cmd) return void (await say(chatId, "Commande inconnue. Utilise /menu.", [[{ text: "🏠 Menu", callback_data: "menu" }]]));
+
+  // Texte libre : recherche dans le module choisi
+  const pending = user.pending_type;
+  if (!pending) return mainMenu(chatId, isAdmin, user);
+  return runSearch(chatId, user, pending, text, isAdmin);
+}
+
+async function accountCard(chatId: number, user: TgUser) {
+  await say(
+    chatId,
+    `<b>👤 Mon compte</b>\nID : <code>${user.telegram_id}</code>\n⚡ Crédits aujourd’hui : <b>${user.credits}</b>/${user.daily_credits}\n🔎 Recherches totales : <b>${user.total_searches}</b>\n\nLes crédits se rechargent chaque jour.`,
+    [[{ text: "🏠 Menu", callback_data: "menu" }]],
+  );
+}
+
+async function handleCallback(cb: TgCallback, isAdmin: boolean, adminId: number | null) {
+  await tg("answerCallbackQuery", { callback_query_id: cb.id });
+  const chatId = cb.message?.chat.id;
+  const data = cb.data ?? "";
+  if (!chatId || chatId !== cb.from.id) return;
+  const user = await ensureUser(cb.from);
+
+  const maint = await getMaintenance();
+  if (maint.active && !isAdmin) {
+    return void (await say(chatId, `🚧 <b>LookupDB est en maintenance.</b>\n${esc(maint.message)}`));
+  }
+  if (user.banned && !isAdmin) return void (await say(chatId, "🚫 Ton accès est suspendu."));
+
+  if (data === "menu") return mainMenu(chatId, isAdmin, user);
+  if (data === "me") return accountCard(chatId, user);
+
+  if (data.startsWith("t:")) {
+    const typeId = data.slice(2);
+    const def = getSearchType(typeId);
+    if (!def) return;
+    const supabase = await db();
+    await supabase.from("telegram_users").update({ pending_type: typeId }).eq("telegram_id", cb.from.id);
+    return void (await say(chatId, `${EMOJI[typeId] ?? "🔎"} <b>${esc(def.label)}</b>\n${esc(def.hint)}\nExemple : <code>${esc(def.placeholder)}</code>\n\nEnvoie maintenant ta recherche 👇`, [[{ text: "⬅️ Menu", callback_data: "menu" }]]));
+  }
+
+  if (!isAdmin) return;
+  if (data === "adm") return adminMenu(chatId);
+  if (data === "a:stats") return stats(chatId);
+  if (data === "a:moff") return setMaintenance(chatId, false);
+  if (data === "a:mon") return setMaintenance(chatId, true);
+  if (data === "a:users") {
+    const supabase = await db();
+    const { data: rows } = await supabase.from("telegram_users").select("telegram_id, username, first_name, banned, total_searches").order("last_seen_at", { ascending: false }).limit(10);
+    const list = (rows ?? []).map((r) => `${r.banned ? "🚫" : "🟢"} <code>${r.telegram_id}</code> ${r.username ? "@" + esc(r.username) : esc(r.first_name ?? "")} · ${r.total_searches}`).join("\n");
+    return void (await say(chatId, `<b>👥 10 derniers utilisateurs</b>\n${list || "Aucun."}\n\nFiche : <code>/user ID</code>`, [[{ text: "⬅️ Admin", callback_data: "adm" }]]));
+  }
+  const m = data.match(/^a:(ban|unban):(\d+)$/);
+  if (m) return setBan(chatId, Number(m[2]), m[1] === "ban", adminId ?? 0);
+}
+
+export async function handleUpdate(update: {
+  update_id: number;
+  message?: TgMessage;
+  callback_query?: TgCallback;
+}) {
+  const supabase = await db();
+  const { error } = await supabase.from("telegram_updates").insert({ update_id: update.update_id });
+  if (error) return; // déjà traité (nouvelle livraison Telegram)
+
+  const { adminId } = getEnv();
+  try {
+    if (update.callback_query) {
+      const isAdmin = adminId !== null && update.callback_query.from.id === adminId;
+      await handleCallback(update.callback_query, isAdmin, adminId);
+    } else if (update.message?.from) {
+      const isAdmin = adminId !== null && update.message.from.id === adminId;
+      await handleCommandOrText(update.message, isAdmin, adminId);
+    }
+  } catch (e) {
+    console.error("Telegram bot error", e);
+    const chatId = update.message?.chat.id ?? update.callback_query?.message?.chat.id;
+    if (chatId) await say(chatId, "❌ Une erreur est survenue. Réessaie dans un instant.");
+  }
+}

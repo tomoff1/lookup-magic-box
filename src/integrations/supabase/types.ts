@@ -329,6 +329,93 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_search_logs: {
+        Row: {
+          created_at: string
+          id: string
+          query: string
+          result_count: number
+          search_type: string
+          telegram_id: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          query: string
+          result_count?: number
+          search_type: string
+          telegram_id: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          query?: string
+          result_count?: number
+          search_type?: string
+          telegram_id?: number
+        }
+        Relationships: []
+      }
+      telegram_updates: {
+        Row: {
+          created_at: string
+          update_id: number
+        }
+        Insert: {
+          created_at?: string
+          update_id: number
+        }
+        Update: {
+          created_at?: string
+          update_id?: number
+        }
+        Relationships: []
+      }
+      telegram_users: {
+        Row: {
+          banned: boolean
+          created_at: string
+          credits: number
+          daily_credits: number
+          first_name: string | null
+          is_admin: boolean
+          last_reset: string
+          last_seen_at: string
+          pending_type: string | null
+          telegram_id: number
+          total_searches: number
+          username: string | null
+        }
+        Insert: {
+          banned?: boolean
+          created_at?: string
+          credits?: number
+          daily_credits?: number
+          first_name?: string | null
+          is_admin?: boolean
+          last_reset?: string
+          last_seen_at?: string
+          pending_type?: string | null
+          telegram_id: number
+          total_searches?: number
+          username?: string | null
+        }
+        Update: {
+          banned?: boolean
+          created_at?: string
+          credits?: number
+          daily_credits?: number
+          first_name?: string | null
+          is_admin?: boolean
+          last_reset?: string
+          last_seen_at?: string
+          pending_type?: string | null
+          telegram_id?: number
+          total_searches?: number
+          username?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -403,6 +490,7 @@ export type Database = {
           retry_after_seconds: number
         }[]
       }
+      tg_consume_credit: { Args: { _tid: number }; Returns: number }
     }
     Enums: {
       app_role: "admin" | "user"
