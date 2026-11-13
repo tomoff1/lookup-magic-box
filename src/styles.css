@@ -446,3 +446,7 @@
   to { opacity: 1; transform: none; }
 }
 .result-group { animation: result-in 0.35s ease-out both; }
+
+@keyframes lookup-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.lookup-marquee { animation: lookup-marquee 28s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .lookup-marquee { animation: none; } }

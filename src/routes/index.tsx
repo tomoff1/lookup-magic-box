@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
+import { useOnlineCount } from "@/hooks/useOnlineCount";
+import { useEffect, useState } from "react";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 
 const description = "LookupDB est de retour et ouvert. Lancez vos recherches, gérez votre compte et rejoignez notre serveur Discord.";
@@ -41,7 +43,8 @@ function LandingPage() {
             <Button asChild variant="link" className="h-auto p-0 text-xs"><Link to="/compte">[ Mon compte ]</Link></Button>
             <Button asChild variant="link" className="h-auto p-0 text-xs"><a href={DISCORD_URL} target="_blank" rel="noreferrer noopener">[ Discord ↗ ]</a></Button>
           </nav>
-          <h2 className="mt-7 text-lg font-bold text-success sm:text-xl">LookupDB est de retour.</h2>
+          <LiveBadge />
+          <h2 className="mt-4 text-lg font-bold text-success sm:text-xl"><TypeLine text="LookupDB est de retour." /></h2>
           <p className="mx-auto mt-3 max-w-lg text-xs leading-6 text-muted-foreground">Le site est ouvert. Connectez-vous et lancez vos recherches dès maintenant.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Button asChild size="sm"><Link to="/recherche">Lancer une recherche <ArrowRight className="size-3.5" /></Link></Button>
@@ -49,6 +52,7 @@ function LandingPage() {
           </div>
         </section>
 
+        <ModuleTicker />
         <section className="py-5" aria-labelledby="news-title">
           <div className="mb-3 flex items-center justify-between gap-4">
             <h2 id="news-title" className="font-mono text-xs font-semibold uppercase">Dernières annonces</h2>
@@ -74,6 +78,39 @@ function LandingPage() {
         </section>
       </main>
       <SiteFooter />
+    </div>
+  );
+}
+
+function LiveBadge() {
+  const online = useOnlineCount();
+  return (
+    <div className="mx-auto mt-6 inline-flex items-center gap-2 border border-success/40 bg-success/10 px-3 py-1 text-[11px] text-success">
+      <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-success/70" /><span className="relative inline-flex size-2 rounded-full bg-success" /></span>
+      {Math.max(online, 1)} personne{Math.max(online, 1) > 1 ? "s" : ""} en ligne maintenant
+    </div>
+  );
+}
+
+function TypeLine({ text }: { text: string }) {
+  const [n, setN] = useState(text.length);
+  useEffect(() => {
+    setN(0);
+    const id = setInterval(() => setN((v) => (v >= text.length ? (clearInterval(id), v) : v + 1)), 55);
+    return () => clearInterval(id);
+  }, [text]);
+  return <>{text.slice(0, n)}<span className="animate-pulse">▌</span></>;
+}
+
+const MODULES = ["Discord", "Roblox", "Steam", "Twitch", "Snapchat", "IBAN", "VIN", "Email", "Téléphone", "IP", "Pseudo", "Recherche ALL", "Telegram bot"];
+
+function ModuleTicker() {
+  const items = [...MODULES, ...MODULES];
+  return (
+    <div className="relative overflow-hidden border-b border-border py-3" aria-label="Modules disponibles">
+      <div className="lookup-marquee flex w-max gap-8 whitespace-nowrap text-[11px] uppercase text-muted-foreground">
+        {items.map((m, i) => (<span key={i}><span className="text-success">▸</span> {m}</span>))}
+      </div>
     </div>
   );
 }

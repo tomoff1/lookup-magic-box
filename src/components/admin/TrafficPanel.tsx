@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
-import { getTrafficStats } from "@/lib/traffic.functions";
+import { getTrafficStats, getLiveVisitors } from "@/lib/traffic.functions";
 import { useOnlineCount } from "@/hooks/useOnlineCount";
 
 function Kpi({
@@ -110,6 +110,7 @@ export function TrafficPanel() {
           ))}
         </div>
       </div>
+      <LiveVisitors />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi icon={Users} label="Visiteurs en ligne" value={Math.max(online, 0)} hint="Présence temps réel" live />
         <Kpi
@@ -231,6 +232,41 @@ export function TrafficPanel() {
           {d.recent.length === 0 && <p className="text-sm text-muted-foreground">Aucune visite pour l'instant.</p>}
         </div>
       </div>
+    </div>
+  );
+}
+
+function LiveVisitors() {
+  const fetchLive = useServerFn(getLiveVisitors);
+  const q = useQuery({ queryKey: ["admin", "live-visitors"], queryFn: () => fetchLive(), refetchInterval: 10000 });
+  const list = q.data ?? [];
+  return (
+    <div className="glass-card rounded-2xl border border-border p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-success/70" /><span className="relative inline-flex size-2 rounded-full bg-success" /></span>
+          Qui est en ligne · {list.length}
+        </h3>
+        <span className="font-mono text-[10px] uppercase text-muted-foreground">5 dernières min · actualisé toutes les 10 s</span>
+      </div>
+      {q.isLoading ? (
+        <Loader2 className="size-4 animate-spin text-muted-foreground" />
+      ) : list.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Personne en ce moment.</p>
+      ) : (
+        <ul className="max-h-80 divide-y divide-border overflow-auto">
+          {list.map((v) => (
+            <li key={v.visitor_id} className="flex animate-fade-in items-center justify-between gap-3 py-2 text-xs">
+              <span className="flex min-w-0 items-center gap-2">
+                <MonitorSmartphone className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className={v.name ? "font-semibold text-success" : "text-muted-foreground"}>{v.name ?? "Visiteur"}</span>
+                <code className="truncate text-muted-foreground">{v.path}</code>
+              </span>
+              <span className="shrink-0 text-muted-foreground">{v.pages} page(s) · {formatDistanceToNow(new Date(v.created_at), { locale: fr, addSuffix: true })}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

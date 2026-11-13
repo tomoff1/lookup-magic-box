@@ -110,6 +110,7 @@ interface TgUser {
   pending_type: string | null;
   total_searches: number;
   last_reset: string;
+  first_name?: string | null;
 }
 
 async function ensureUser(from: { id: number; username?: string; first_name?: string }): Promise<TgUser> {
@@ -162,8 +163,21 @@ async function mainMenu(chatId: number, isAdmin: boolean, user?: TgUser) {
     { text: "💬 Discord", url: DISCORD_URL },
   ]);
   if (isAdmin) rows.push([{ text: "🛠 Menu admin", callback_data: "adm" }]);
-  const credits = user ? `\n⚡ Crédits restants aujourd’hui : <b>${user.credits}</b>/${user.daily_credits}` : "";
-  await say(chatId, `<b>🗄 LookupDB</b>\nChoisis un module de recherche :${credits}`, rows);
+  const supabase = await db();
+  const since = new Date(Date.now() - 5 * 60000).toISOString();
+  const [{ count: onBot }, { data: siteNow }, { count: totalSearch }] = await Promise.all([
+    supabase.from("telegram_users").select("telegram_id", { count: "exact", head: true }).gte("last_seen_at", since),
+    supabase.from("site_visits").select("visitor_id").gte("created_at", since).limit(1000),
+    supabase.from("telegram_search_logs").select("*", { count: "exact", head: true }),
+  ]);
+  const onSite = new Set((siteNow ?? []).map((v: { visitor_id: string }) => v.visitor_id)).size;
+  const name = user?.first_name ? esc(user.first_name) : "toi";
+  const credits = user ? `\n⚡ Crédits : <b>${user.credits}</b>/${user.daily_credits}  ${"▰".repeat(Math.round((user.credits / Math.max(user.daily_credits, 1)) * 10))}${"▱".repeat(10 - Math.round((user.credits / Math.max(user.daily_credits, 1)) * 10))}` : "";
+  await say(
+    chatId,
+    `<b>🗄 L O O K U P D B</b>\n━━━━━━━━━━━━━━━\n👋 Salut <b>${name}</b> !${credits}\n\n🟢 En ligne : <b>${onSite}</b> sur le site · <b>${onBot ?? 0}</b> sur le bot\n🔎 Recherches faites sur le bot : <b>${totalSearch ?? 0}</b>\n🧩 Modules actifs : <b>${available.length}</b>\n━━━━━━━━━━━━━━━\n👇 Choisis un module :`,
+    rows,
+  );
 }
 
 async function adminMenu(chatId: number) {
@@ -191,8 +205,8 @@ async function stats(chatId: number) {
   const [users, banned, searches, today, active] = await Promise.all([
     supabase.from("telegram_users").select("telegram_id", { count: "exact", head: true }),
     supabase.from("telegram_users").select("telegram_id", { count: "exact", head: true }).eq("banned", true),
-    supabase.from("telegram_search_logs").select("id", { count: "exact", head: true }),
-    supabase.from("telegram_search_logs").select("id", { count: "exact", head: true }).gte("created_at", since),
+    supabase.from("telegram_search_logs").select("*", { count: "exact", head: true }),
+    supabase.from("telegram_search_logs").select("*", { count: "exact", head: true }).gte("created_at", since),
     supabase.from("telegram_users").select("telegram_id", { count: "exact", head: true }).gte("last_seen_at", since),
   ]);
   const m = await getMaintenance();

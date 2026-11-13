@@ -80,3 +80,33 @@ export const getTrafficStats = createServerFn({ method: "GET" })
       allTime: { visitors: ids.size, views, accounts: accounts ?? 0, since: first },
     };
   });
+
+/** Liste des visiteurs actifs (5 dernières minutes) — administrateurs uniquement. */
+export const getLiveVisitors = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (!isAdmin) throw new Error("Accès refusé.");
+    const since = new Date(Date.now() - 5 * 60000).toISOString();
+    const { data, error } = await context.supabase
+      .from("site_visits")
+      .select("visitor_id, user_id, path, device, created_at")
+      .gte("created_at", since)
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    if (error) throw new Error(error.message);
+    const seen = new Map<string, { visitor_id: string; user_id: string | null; path: string; device: string | null; created_at: string; pages: number }>();
+    for (const v of data ?? []) {
+      const cur = seen.get(v.visitor_id);
+      if (cur) cur.pages++;
+      else seen.set(v.visitor_id, { ...v, pages: 1 });
+    }
+    const list = [...seen.values()];
+    const ids = [...new Set(list.map((v) => v.user_id).filter(Boolean))] as string[];
+    const names = new Map<string, string>();
+    if (ids.length) {
+      const { data: profiles } = await context.supabase.from("profiles").select("id, username").in("id", ids);
+      for (const p of profiles ?? []) names.set(p.id, (p as { username?: string | null }).username ?? "compte");
+    }
+    return list.map((v) => ({ ...v, name: v.user_id ? names.get(v.user_id) ?? "compte" : null }));
+  });
