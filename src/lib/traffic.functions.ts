@@ -112,7 +112,10 @@ export const getLiveVisitors = createServerFn({ method: "GET" })
     const seen = new Map<string, { visitor_id: string; user_id: string | null; path: string; device: string | null; created_at: string; pages: number }>();
     for (const v of data ?? []) {
       const cur = seen.get(v.visitor_id);
-      if (cur) cur.pages++;
+      if (cur) {
+        cur.pages++;
+        if (!cur.user_id && v.user_id) cur.user_id = v.user_id;
+      }
       else seen.set(v.visitor_id, { ...v, pages: 1 });
     }
     const list = [...seen.values()];
