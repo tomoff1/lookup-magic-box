@@ -12,3 +12,5 @@
 - [ ] Isoler l’historique et les données privées entre les comptes.
 - [ ] Appliquer les suspensions aux sessions déjà connectées et aux actions serveur.
 - [ ] Vérifier ces protections et expliquer le risque lié à un email partagé.
+- [x] Bouton Google sign-in (logo officiel) sur /auth
+- [x] Masquer le badge Edit with Lovable (abonnement payant)
