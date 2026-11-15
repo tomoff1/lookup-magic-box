@@ -8,6 +8,7 @@ import { OnlineDot, useOnlineCount } from "@/hooks/useOnlineCount";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 import { AnnouncementBar } from "@/components/site/AnnouncementBar";
 import { useAccountSession } from "./AccountSessionBoundary";
+import { AdminStatus, VerifiedAdminBadge } from "./AdminStatus";
 
 export const DISCORD_URL = "https://discord.gg/lookupdb";
 
@@ -131,7 +132,7 @@ export function SiteHeader() {
               to="/admin"
               className="flex items-center gap-1.5 text-sm font-semibold text-primary-glow transition-colors hover:opacity-80"
             >
-              <Shield className="size-3.5" /> Administration
+              <Shield className="size-3.5" /> Administration <VerifiedAdminBadge />
             </Link>
           )}
           <Button variant="surface" size="sm" onClick={signOut}>
@@ -183,6 +184,7 @@ export function SiteHeader() {
         </nav>
       )}
     </header>
+    <AdminStatus isAdmin={isAdmin} />
 
     </>
   );

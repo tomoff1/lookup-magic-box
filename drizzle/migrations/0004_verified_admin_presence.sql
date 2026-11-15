@@ -1,0 +1,8 @@
+CREATE TABLE public.admin_presence (user_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE, last_seen_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT, UPDATE ON public.admin_presence TO authenticated;
+GRANT ALL ON public.admin_presence TO service_role;
+ALTER TABLE public.admin_presence ENABLE ROW LEVEL SECURITY;
+CREATE POLICY admin_presence_own ON public.admin_presence FOR ALL TO authenticated USING (user_id = auth.uid() AND private.has_role(auth.uid(), 'admin'::public.app_role) AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND NOT p.banned)) WITH CHECK (user_id = auth.uid() AND private.has_role(auth.uid(), 'admin'::public.app_role) AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND NOT p.banned));
+CREATE OR REPLACE FUNCTION public.public_admin_status() RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT jsonb_build_object('site', EXISTS (SELECT 1 FROM public.admin_presence a JOIN public.profiles p ON p.id = a.user_id JOIN public.user_roles r ON r.user_id = a.user_id AND r.role = 'admin' WHERE NOT p.banned AND a.last_seen_at > now() - interval '90 seconds'), 'telegram', EXISTS (SELECT 1 FROM public.telegram_users t WHERE t.is_admin AND NOT t.banned AND t.last_seen_at > now() - interval '5 minutes')); $$;
+REVOKE ALL ON FUNCTION public.public_admin_status() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.public_admin_status() TO anon, authenticated, service_role;

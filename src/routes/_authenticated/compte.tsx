@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteHeader, SiteFooter } from "@/components/site/SiteHeader";
+import { VerifiedAdminBadge } from "@/components/site/AdminStatus";
 import { SEARCH_TYPES } from "@/lib/search-types";
 import { getMyAccount } from "@/lib/lookup.functions";
 import { privateQueryKey } from "@/lib/account-access";
@@ -178,6 +179,7 @@ function AccountPage() {
                   </button>
                 </h1>
               )}
+              {account.data?.isAdmin && <div className="mt-2"><VerifiedAdminBadge /></div>}
               <p className="mt-1 font-mono text-xs text-muted-foreground">
                 Formule {profile?.plan ?? "decouverte"} · {profile?.daily_limit ?? 25} recherches / jour
               </p>

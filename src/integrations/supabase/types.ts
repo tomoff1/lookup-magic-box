@@ -14,6 +14,29 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_presence: {
+        Row: {
+          last_seen_at: string
+          user_id: string
+        }
+        Insert: {
+          last_seen_at?: string
+          user_id: string
+        }
+        Update: {
+          last_seen_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_presence_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcements: {
         Row: {
           active: boolean
@@ -476,6 +499,7 @@ export type Database = {
         Returns: boolean
       }
       plan_daily_credits: { Args: { _plan: string }; Returns: number }
+      public_admin_status: { Args: never; Returns: Json }
       refresh_daily_credits: {
         Args: { _user_id: string }
         Returns: {

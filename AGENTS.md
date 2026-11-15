@@ -14,6 +14,7 @@
 - Express the shared monochrome identity through semantic global tokens so all existing pages inherit the same theme without changing business logic.
 
 ## Access control
+- Public administrator presence is exposed only by the boolean-only `public_admin_status` RPC; website heartbeats require an active administrator and expire after 90 seconds, while Telegram activity expires after five minutes, keeping personal data and page-view counts private.
 - Enforce administrator-only access to `public.data_sources` through the existing role-scoped RLS policy; unrestricted authenticated SELECT policies would expose source configuration to ordinary accounts.
 - All signed-in server functions use the app-owned active-account middleware layered over generated authentication, so suspensions block existing tokens without modifying generated integrations.
 - Mount session isolation once at the root and scope personal query keys by user ID, so account switches cannot reuse private data or local page state.

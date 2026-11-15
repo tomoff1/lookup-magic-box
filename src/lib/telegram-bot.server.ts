@@ -6,6 +6,7 @@
 import { SEARCH_TYPES, getSearchType } from "./search-types";
 import { validateQuery } from "./query-validation";
 import { groupFields } from "./field-labels";
+import { parseAdminStatus, adminStatusText } from "./admin-presence";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/telegram";
 const DISCORD_URL = "https://discord.gg/lookupdb";
@@ -216,6 +217,7 @@ async function db() {
 }
 
 interface TgUser {
+  is_admin?: boolean;
   telegram_id: number;
   credits: number;
   daily_credits: number;
@@ -296,18 +298,21 @@ async function mainMenu(chatId: number, isAdmin: boolean, user?: TgUser) {
   if (isAdmin) rows.push([{ text: "🛠 Menu admin", callback_data: "adm" }]);
   const supabase = await db();
   const since = new Date(Date.now() - 5 * 60000).toISOString();
-  const [{ count: onBot }, { data: siteNow }, { count: totalSearch }] = await Promise.all([
+  const [{ count: onBot }, { data: siteNow }, { count: totalSearch }, presence] = await Promise.all([
     supabase.from("telegram_users").select("telegram_id", { count: "exact", head: true }).gte("last_seen_at", since),
     supabase.from("site_visits").select("visitor_id").gte("created_at", since).limit(1000),
     supabase.from("telegram_search_logs").select("*", { count: "exact", head: true }),
+    supabase.rpc("public_admin_status"),
   ]);
   const onSite = new Set((siteNow ?? []).map((v: { visitor_id: string }) => v.visitor_id)).size;
   const name = user?.first_name ? esc(user.first_name) : "toi";
   const fill = user ? Math.max(0, Math.min(10, Math.round((user.credits / Math.max(user.daily_credits, 1)) * 10))) : 0;
   const credits = user ? `\n${tr(lang, "credits")} : <b>${user.credits}</b>/${user.daily_credits}  ${"▰".repeat(fill)}${"▱".repeat(10 - fill)}` : "";
+  const certification = lang === "fr" ? "☑️ Admin certifié LookupDB" : "☑️ Verified LookupDB admin";
+  const adminLine = presence.error ? (lang === "fr" ? "Présence indisponible" : "Presence unavailable") : adminStatusText(parseAdminStatus(presence.data), lang);
   await say(
     chatId,
-    `<b>🗄 L O O K U P D B</b>\n━━━━━━━━━━━━━━━\n👋 ${tr(lang, "hi")} <b>${name}</b> !${credits}\n\n${tr(lang, "onlineLine")} : <b>${onSite}</b> ${tr(lang, "onSite")} · <b>${onBot ?? 0}</b> ${tr(lang, "onBot")}\n${tr(lang, "botSearches")} : <b>${totalSearch ?? 0}</b>\n${tr(lang, "activeModules")} : <b>${available.length}</b>\n━━━━━━━━━━━━━━━\n${tr(lang, "chooseModule")}`,
+    `<b>🗄 L O O K U P D B</b>\n━━━━━━━━━━━━━━━\n👋 ${tr(lang, "hi")} <b>${name}</b> !${isAdmin ? `\n<b>${certification}</b>` : ""}${credits}\n\n<b>${certification}</b>\n${adminLine}\n\n${tr(lang, "onlineLine")} : <b>${onSite}</b> ${tr(lang, "onSite")} · <b>${onBot ?? 0}</b> ${tr(lang, "onBot")}\n${tr(lang, "botSearches")} : <b>${totalSearch ?? 0}</b>\n${tr(lang, "activeModules")} : <b>${available.length}</b>\n━━━━━━━━━━━━━━━\n${tr(lang, "chooseModule")}`,
     rows,
   );
 }
@@ -585,7 +590,7 @@ async function handleCommandOrText(msg: TgMessage, isAdmin: boolean, adminId: nu
   if (cmd === "/aide" || cmd === "/help") {
     return void (await say(chatId, tr(lang, "helpText"), [[{ text: tr(lang, "menu"), callback_data: "menu" }]]));
   }
-  if (cmd === "/compte") return accountCard(chatId, user);
+  if (cmd === "/compte") return accountCard(chatId, user, isAdmin);
 
   if (isAdmin && cmd) {
     const [a, b] = rest;
@@ -623,11 +628,11 @@ async function handleCommandOrText(msg: TgMessage, isAdmin: boolean, adminId: nu
   return runSearch(chatId, user, pending, text, isAdmin);
 }
 
-async function accountCard(chatId: number, user: TgUser) {
+async function accountCard(chatId: number, user: TgUser, isAdmin: boolean) {
   const lang = langOf(user);
   await say(
     chatId,
-    `${tr(lang, "accountTitle")}\nID : <code>${user.telegram_id}</code>\n${tr(lang, "creditsToday")} : <b>${user.credits}</b>/${user.daily_credits}\n${tr(lang, "totalSearches")} : <b>${user.total_searches}</b>\n\n${tr(lang, "creditsReload")}`,
+    `${tr(lang, "accountTitle")}${isAdmin ? `\n☑️ <b>${lang === "fr" ? "Admin certifié" : "Verified admin"}</b>` : ""}\nID : <code>${user.telegram_id}</code>\n${tr(lang, "creditsToday")} : <b>${user.credits}</b>/${user.daily_credits}\n${tr(lang, "totalSearches")} : <b>${user.total_searches}</b>\n\n${tr(lang, "creditsReload")}`,
     [[{ text: tr(lang, "menu"), callback_data: "menu" }]],
   );
 }
@@ -650,7 +655,7 @@ async function handleCallback(cb: TgCallback, isAdmin: boolean, adminId: number 
   if (user.banned && !isAdmin) return void (await say(chatId, tr(lang, "banned")));
 
   if (data === "menu") return mainMenu(chatId, isAdmin, user);
-  if (data === "me") return accountCard(chatId, user);
+  if (data === "me") return accountCard(chatId, user, isAdmin);
 
   if (data.startsWith("t:")) {
     const typeId = data.slice(2);
@@ -694,6 +699,11 @@ export async function handleUpdate(update: {
     if (row?.is_admin) adminId = fromId;
   }
   try {
+    if (fromId && fromId === adminId) {
+      // Sync the configured administrator for the safe public presence RPC.
+      await ensureUser(update.callback_query?.from ?? update.message?.from ?? { id: fromId });
+      await supabase.from("telegram_users").update({ is_admin: true }).eq("telegram_id", fromId);
+    }
     if (update.callback_query) {
       const isAdmin = adminId !== null && update.callback_query.from.id === adminId;
       await handleCallback(update.callback_query, isAdmin, adminId);

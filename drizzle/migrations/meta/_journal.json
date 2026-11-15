@@ -29,6 +29,20 @@
       "when": 1794576271942,
       "tag": "0003_telegram_bot",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794708197485,
+      "tag": "0004_verified_admin_presence",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794708279756,
+      "tag": "0005_tighten_admin_presence_grants",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,10 @@
 # Refonte LookupDB
+## Administrateur certifié
+- [x] Ajouter le badge du compte et une présence publique sans informations personnelles.
+- [x] Afficher le statut sur le site et le bot en français et en anglais.
+- [x] Vérifier les règles de présence et l’affichage public sur ordinateur et téléphone.
+- [ ] Vérifier connecté au compte administrateur et par un vrai /start Telegram (session administrateur et interaction Telegram nécessaires).
+
 - [x] Refaire l’accueil autour de l’annonce du retour.
 - [x] Harmoniser le thème et la navigation sans changer les comptes ni les recherches.
 - [x] Vérifier l’affichage, les liens et les titres des pages.
@@ -9,8 +15,8 @@
 - [x] Vérifier le comportement visiteur / administrateur.
 
 ## Confidentialité et suspensions
-- [ ] Isoler l’historique et les données privées entre les comptes.
-- [ ] Appliquer les suspensions aux sessions déjà connectées et aux actions serveur.
-- [ ] Vérifier ces protections et expliquer le risque lié à un email partagé.
+- [x] Isoler l’historique et les données privées entre les comptes.
+- [x] Appliquer les suspensions aux sessions déjà connectées et aux actions serveur.
+- [x] Vérifier ces protections et expliquer le risque lié à un email partagé.
 - [x] Bouton Google sign-in (logo officiel) sur /auth
 - [x] Masquer le badge Edit with Lovable (abonnement payant)
