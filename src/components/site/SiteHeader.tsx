@@ -213,6 +213,7 @@ export function SiteFooter() {
         <nav aria-label="Liens de pied de page" className="flex flex-wrap items-center gap-5 text-xs text-muted-foreground">
           <Link to="/sources" className="hover:text-foreground">Sources</Link>
           <Link to="/tarifs" className="hover:text-foreground">Tarifs</Link>
+          <Link to="/statut" className="hover:text-foreground">Statut</Link>
           <Link to="/recherche" className="hover:text-foreground">Recherche</Link>
           <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener" className="hover:text-foreground">Discord ↗</a>
           <a href="https://t.me/lookupdb1" target="_blank" rel="noreferrer noopener" className="hover:text-foreground">Telegram ↗</a>
