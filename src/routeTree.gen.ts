@@ -21,6 +21,7 @@ import { Route as TarifsRouteImport } from './routes/tarifs'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCompteRouteImport } from './routes/_authenticated/compte'
 import { Route as AuthenticatedRechercheRouteImport } from './routes/_authenticated/recherche'
+import { Route as ApiPublicDiscordStatusRouteImport } from './routes/api/public/discord/status'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -84,6 +85,11 @@ const AuthenticatedRechercheRoute = AuthenticatedRechercheRouteImport.update({
   path: '/recherche',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicDiscordStatusRoute = ApiPublicDiscordStatusRouteImport.update({
+  id: '/api/public/discord/status',
+  path: '/api/public/discord/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/compte': typeof AuthenticatedCompteRoute
   '/recherche': typeof AuthenticatedRechercheRoute
+  '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/compte': typeof AuthenticatedCompteRoute
   '/recherche': typeof AuthenticatedRechercheRoute
+  '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/compte': typeof AuthenticatedCompteRoute
   '/_authenticated/recherche': typeof AuthenticatedRechercheRoute
+  '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -165,6 +174,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/compte'
     | '/recherche'
+    | '/api/public/discord/status'
     | '/api/public/telegram/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -181,6 +191,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/compte'
     | '/recherche'
+    | '/api/public/discord/status'
     | '/api/public/telegram/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -198,6 +209,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/compte'
     | '/_authenticated/recherche'
+    | '/api/public/discord/status'
     | '/api/public/telegram/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -213,6 +225,7 @@ export interface RootRouteChildren {
   SourcesRoute: typeof SourcesRoute
   StatutRoute: typeof StatutRoute
   TarifsRoute: typeof TarifsRoute
+  ApiPublicDiscordStatusRoute: typeof ApiPublicDiscordStatusRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
@@ -304,6 +317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRechercheRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/discord/status': {
+      id: '/api/public/discord/status'
+      path: '/api/public/discord/status'
+      fullPath: '/api/public/discord/status'
+      preLoaderRoute: typeof ApiPublicDiscordStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram/webhook': {
       id: '/api/public/telegram/webhook'
       path: '/api/public/telegram/webhook'
@@ -353,6 +373,7 @@ const rootRouteChildren: RootRouteChildren = {
   SourcesRoute: SourcesRoute,
   StatutRoute: StatutRoute,
   TarifsRoute: TarifsRoute,
+  ApiPublicDiscordStatusRoute: ApiPublicDiscordStatusRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
