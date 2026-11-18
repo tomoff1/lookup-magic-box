@@ -7,7 +7,7 @@ import { getSiteOrigin } from "@/lib/site-origin.functions";
 const CATALOG: Record<string, string[]> = {
   Identité: ["Registre civil FR", "Cadastre FR", "INSEE Sirene", "Registres officiels UE"],
   Téléphone: ["Annuaire téléphonique FR", "Truecaller reverse", "HLR lookup"],
-  "Email & Leaks": ["ULP Combolists", "BreachDB", "HIBP", "Snusbase", "LeakCheck"],
+  "Email & Comptes": ["Vérification email", "Profils en ligne", "Réputation", "Domaines"],
   OSINT: ["Discord Registry", "Telegram", "Twitter/X", "Instagram", "GitHub", "IPinfo", "Shodan", "Steam"],
 };
 
@@ -22,12 +22,12 @@ export const Route = createFileRoute("/sources")({
       {
         name: "description",
         content:
-          "Catalogue des sources LookupDB : registres publics, télécom, combolists ULP, breach databases et APIs OSINT.",
+          "Catalogue des sources LookupDB : registres publics, télécom, réseaux sociaux et APIs OSINT.",
       },
       { property: "og:title", content: "Sources — LookupDB" },
       {
         property: "og:description",
-        content: "Registres publics, télécom, ULP, breach databases et APIs OSINT indexés en continu.",
+        content: "Registres publics, télécom, réseaux sociaux et APIs OSINT indexés en continu.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -54,8 +54,8 @@ function SourcesPage() {
               Sources connectées en continu
             </h1>
             <p className="mt-4 text-muted-foreground">
-              LookupDB agrège des sources publiques, semi-publiques et des jeux de données de fuites
-              indexés en interne. Chaque source dispose d'un score de fiabilité et d'une fenêtre de
+              LookupDB agrège des sources publiques et des APIs OSINT
+              spécialisées. Chaque source dispose d'un score de fiabilité et d'une fenêtre de
               fraîcheur.
             </p>
           </div>

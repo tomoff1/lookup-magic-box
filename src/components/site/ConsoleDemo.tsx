@@ -5,7 +5,7 @@ const QUERY = "+33 6 12 34 56 78";
 
 const SOURCES = [
   { name: "telecom-registry", hits: 3 },
-  { name: "leak-index / ULP", hits: 7 },
+  { name: "email-index", hits: 7 },
   { name: "social-graph", hits: 2 },
   { name: "public-records", hits: 1 },
 ];
@@ -15,7 +15,7 @@ const FIELDS = [
   { k: "operateur", v: "Free Mobile · FR", c: 99 },
   { k: "email_lie", v: "j.d*****@gmail.com", c: 88 },
   { k: "pseudo", v: "@jdup_34", c: 72 },
-  { k: "derniere_fuite", v: "combo_2024_q3.txt", c: 81 },
+  { k: "derniere_activite", v: "2024-Q3", c: 81 },
 ];
 
 /** Démonstration animée de la console de recherche (données fictives). */

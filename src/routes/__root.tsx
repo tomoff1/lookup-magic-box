@@ -86,7 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "LookupDB — Moteur de recherche OSINT" },
       {
         name: "description",
-        content: "Recherche OSINT multi-sources : identité, téléphone, email, ULP, Discord, IP.",
+        content: "Recherche OSINT multi-sources : identité, téléphone, email, Discord, IP.",
       },
       { property: "og:site_name", content: "LookupDB" },
       { property: "og:type", content: "website" },
