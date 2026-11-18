@@ -18,11 +18,23 @@ async function discord(path: string, init: RequestInit = {}) {
   return res.json();
 }
 
+const LOGO = "https://lookupdb.org/__l5e/assets-v1/7bc4958f-c4a4-4df3-b1d6-8a6b0520082e/lookup-ip-exe-logo.png";
+const BUTTONS = [{ type: 1, components: [
+  { type: 2, style: 5, label: "Site", emoji: { name: "🌐" }, url: "https://lookupdb.org" },
+  { type: 2, style: 5, label: "Statut en direct", emoji: { name: "📊" }, url: "https://lookupdb.org/statut" },
+  { type: 2, style: 5, label: "Tarifs", emoji: { name: "💎" }, url: "https://lookupdb.org/tarifs" },
+  { type: 2, style: 5, label: "Telegram", emoji: { name: "✈️" }, url: "https://t.me/lookupdb1" },
+] }];
+
 async function buildEmbed() {
+  const t0 = Date.now();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin
     .from("api_connectors").select("category,last_status,last_called_at").eq("active", true);
+  const ping = Date.now() - t0;
   const rows = data ?? [];
+  const { count: searches24h } = await supabaseAdmin.from("search_logs").select("*", { count: "exact", head: true })
+    .gte("created_at", new Date(Date.now() - 86400000).toISOString());
   const states = rows.map((r) => classifyStatus(r.last_status));
   const n = (s: ModuleState) => states.filter((x) => x === s).length;
   const byCat = new Map<string, ModuleState[]>();
@@ -32,12 +44,16 @@ async function buildEmbed() {
   const last = rows.map((r) => r.last_called_at).filter(Boolean).sort().pop();
   const global = n("down") === 0 && n("degraded") === 0 ? ["🟢", "Tous les systèmes sont opérationnels", 0x22c55e]
     : n("ok") === 0 ? ["🔴", "Panne majeure du système", 0xef4444] : ["🟡", "Panne partielle du système", 0xeab308];
-  const half = Math.ceil(cats.length / 2);
+  const third = Math.ceil(cats.length / 3);
+  const pct = rows.length ? Math.round((n("ok") / rows.length) * 100) : 0;
+  const bar = "🟩".repeat(Math.round(pct / 10)) + "⬛".repeat(10 - Math.round(pct / 10));
   return {
+    author: { name: "LookupDB · Centre de statut", icon_url: LOGO, url: "https://lookupdb.org" },
+    thumbnail: { url: LOGO },
     title: "⚙️ LookupDB — Statut",
     url: "https://lookupdb.org/statut",
     color: global[2] as number,
-    description: `${global[0]} **${global[1]}**`,
+    description: `${global[0]} **${global[1]}**\n\n${bar} **${pct}%** disponibles`,
     fields: [
       { name: "Vue d'ensemble", value: [
         `✅ Services opérationnels : **${n("ok")}/${rows.length}**`,
@@ -45,11 +61,15 @@ async function buildEmbed() {
         `❌ En panne : **${n("down")}**`,
         `⚪ Non testés : **${n("unknown")}**`,
       ].map((l) => `> ${l}`).join("\n") },
-      { name: "Catégories", value: cats.slice(0, half).join("\n") || "—", inline: true },
-      { name: "\u200b", value: cats.slice(half).join("\n") || "\u200b", inline: true },
+      { name: "⚡ Latence", value: `\`${ping} ms\``, inline: true },
+      { name: "🔎 Recherches 24 h", value: `\`${searches24h ?? 0}\``, inline: true },
+      { name: "🧩 Modules", value: `\`${rows.length}\``, inline: true },
+      { name: "📂 Catégories", value: cats.slice(0, third).join("\n") || "—", inline: true },
+      { name: "\u200b", value: cats.slice(third, third * 2).join("\n") || "\u200b", inline: true },
+      { name: "\u200b", value: cats.slice(third * 2).join("\n") || "\u200b", inline: true },
       { name: "📅 Dernière vérification", value: last ? `<t:${Math.floor(new Date(last).getTime() / 1000)}:R>` : "—" },
     ],
-    footer: { text: "Ce panneau s'actualise automatiquement toutes les 5 minutes · lookupdb.org" },
+    footer: { icon_url: LOGO, text: "Ce panneau s'actualise automatiquement toutes les 5 minutes · lookupdb.org" },
     timestamp: new Date().toISOString(),
   };
 }
@@ -64,7 +84,7 @@ export const Route = createFileRoute("/api/public/discord/status")({
           const me = await discord("/users/@me");
           const msgs = (await discord(`/channels/${CHANNEL_ID}/messages?limit=50`)) as { id: string; author: { id: string } }[];
           const mine = msgs.find((m) => m.author.id === me.id);
-          const body = JSON.stringify({ content: "", embeds: [await buildEmbed()] });
+          const body = JSON.stringify({ content: "", embeds: [await buildEmbed()], components: BUTTONS });
           if (mine) await discord(`/channels/${CHANNEL_ID}/messages/${mine.id}`, { method: "PATCH", body });
           else await discord(`/channels/${CHANNEL_ID}/messages`, { method: "POST", body });
           return Response.json({ ok: true, updated: !!mine });
