@@ -127,6 +127,48 @@ export type Database = {
         }
         Relationships: []
       }
+      api_keys: {
+        Row: {
+          active: boolean
+          created_at: string
+          credits: number
+          daily_credits: number
+          id: string
+          key_hash: string
+          key_prefix: string
+          last_reset: string
+          last_used_at: string | null
+          name: string
+          total_calls: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          credits?: number
+          daily_credits?: number
+          id?: string
+          key_hash: string
+          key_prefix: string
+          last_reset?: string
+          last_used_at?: string | null
+          name: string
+          total_calls?: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          credits?: number
+          daily_credits?: number
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          last_reset?: string
+          last_used_at?: string | null
+          name?: string
+          total_calls?: number
+        }
+        Relationships: []
+      }
       data_sources: {
         Row: {
           active: boolean
@@ -478,6 +520,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      api_key_consume: { Args: { _hash: string }; Returns: number }
       consume_lookup_credit: {
         Args: {
           _query: string

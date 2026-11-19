@@ -43,6 +43,13 @@
       "when": 1794708279756,
       "tag": "0005_tighten_admin_presence_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795115222365,
+      "tag": "0006_api_keys",
+      "breakpoints": true
     }
   ]
 }
