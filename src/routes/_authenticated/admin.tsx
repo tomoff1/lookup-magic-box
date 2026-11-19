@@ -223,7 +223,7 @@ function AdminPage() {
             })}
           </div>
 
-          <div className="mt-10 flex gap-1.5 overflow-x-auto pb-2 scrollbar-none">
+          <div className="mt-10 flex flex-wrap gap-1.5 pb-2 lg:flex-nowrap lg:overflow-x-auto lg:scrollbar-none">
             {(
               [
                 ["overview", "Supervision"],
