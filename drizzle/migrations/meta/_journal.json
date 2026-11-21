@@ -64,6 +64,13 @@
       "when": 1795224530858,
       "tag": "0008_payments_referrals_and_telegram_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795225008453,
+      "tag": "0009_restrict_approve_payment_order_execute",
+      "breakpoints": true
     }
   ]
 }
