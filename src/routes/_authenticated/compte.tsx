@@ -12,6 +12,7 @@ import {
   Loader2,
   Pencil,
   Search,
+  ShieldCheck,
   Trash2,
   TrendingUp,
 } from "lucide-react";
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteHeader, SiteFooter } from "@/components/site/SiteHeader";
 import { VerifiedAdminBadge } from "@/components/site/AdminStatus";
+import { SecurityReferralPanel } from "@/components/account/SecurityReferralPanel";
 import { SEARCH_TYPES } from "@/lib/search-types";
 import { getMyAccount } from "@/lib/lookup.functions";
 import { privateQueryKey } from "@/lib/account-access";
@@ -54,7 +56,7 @@ function label(type: string) {
   return TYPE_LABEL.get(type) ?? type;
 }
 
-type Tab = "apercu" | "historique" | "dossiers";
+type Tab = "apercu" | "historique" | "dossiers" | "securite";
 
 function AccountPage() {
   const { user } = Route.useRouteContext();
@@ -133,6 +135,7 @@ function AccountPage() {
     { id: "apercu", label: "Aperçu", icon: BarChart3 },
     { id: "historique", label: "Historique", icon: History },
     { id: "dossiers", label: "Dossiers", icon: FolderOpen },
+    { id: "securite", label: "Parrainage & 2FA", icon: ShieldCheck },
   ];
 
   return (
@@ -435,6 +438,8 @@ function AccountPage() {
               </div>
             </section>
           )}
+
+          {tab === "securite" && <SecurityReferralPanel userId={user.id} />}
         </div>
       </div>
       <SiteFooter />

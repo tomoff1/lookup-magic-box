@@ -39,6 +39,27 @@ async function buildEmbed() {
   const n = (s: ModuleState) => states.filter((x) => x === s).length;
   const byCat = new Map<string, ModuleState[]>();
   rows.forEach((r, i) => byCat.set(r.category, [...(byCat.get(r.category) ?? []), states[i]]));
+  const currentDown = [...byCat.entries()]
+    .filter(([, s]) => combineStates(s) === "down")
+    .map(([c]) => c)
+    .sort();
+  const { data: ps } = await supabaseAdmin
+    .from("payment_settings")
+    .select("last_down_modules")
+    .eq("id", 1)
+    .maybeSingle();
+  const prevDown = new Set(ps?.last_down_modules ?? []);
+  const newlyDown = currentDown.filter((c) => !prevDown.has(c));
+  if (newlyDown.length > 0) {
+    const { sendAdminTelegramAlert, escapeHtml } = await import("@/lib/telegram-alerts.server");
+    await sendAdminTelegramAlert(
+      "module_down",
+      `🚨 <b>Module en panne détecté</b>\n\n❌ Hors ligne : <b>${escapeHtml(newlyDown.join(", "))}</b>\n📊 Voir https://lookupdb.org/statut`,
+    );
+  }
+  if (JSON.stringify(currentDown) !== JSON.stringify(ps?.last_down_modules ?? [])) {
+    await supabaseAdmin.from("payment_settings").update({ last_down_modules: currentDown }).eq("id", 1);
+  }
   const cats = [...byCat.entries()].sort((a, b) => a[0].localeCompare(b[0]))
     .map(([c, s]) => `${ICON[combineStates(s)]} ${c}`);
   const last = rows.map((r) => r.last_called_at).filter(Boolean).sort().pop();

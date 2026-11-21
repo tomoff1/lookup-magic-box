@@ -9,12 +9,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Brand } from "@/components/site/SiteHeader";
 import { checkLoginBlock, registerLoginAttempt } from "@/lib/security.functions";
+import { finalizeNewSignup } from "@/lib/referral.functions";
 import { useServerFn } from "@tanstack/react-start";
 
 
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({
     mode: z.enum(["login", "signup"]).optional().default("login"),
+    ref: z.string().max(32).optional(),
   }),
   head: () => ({
     meta: [
@@ -50,16 +52,20 @@ function usernameToEmail(raw: string) {
 type Identity = "email" | "username";
 
 function AuthPage() {
-  const { mode } = Route.useSearch();
+  const { mode, ref } = Route.useSearch();
   const navigate = useNavigate();
   const checkBlock = useServerFn(checkLoginBlock);
   const registerAttempt = useServerFn(registerLoginAttempt);
+  const finalizeSignup = useServerFn(finalizeNewSignup);
 
   const [isSignup, setIsSignup] = useState(mode === "signup");
   const [identity, setIdentity] = useState<Identity>("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
+  const [referralCode, setReferralCode] = useState((ref ?? "").trim().toUpperCase());
+  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -67,8 +73,31 @@ function AuthPage() {
   useEffect(() => setIsSignup(mode === "signup"), [mode]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/recherche", replace: true });
+    if (ref?.trim()) {
+      const clean = ref.trim().toUpperCase();
+      setReferralCode(clean);
+      try { sessionStorage.setItem("lookupdb_ref", clean); } catch { /* ignore */ }
+    } else {
+      try {
+        const saved = sessionStorage.getItem("lookupdb_ref");
+        if (saved) setReferralCode(saved);
+      } catch { /* ignore */ }
+    }
+  }, [ref]);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!data.session) return;
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+        const { data: factors } = await supabase.auth.mfa.listFactors();
+        const totp = factors?.totp?.find((f) => f.status === "verified");
+        if (totp) {
+          setMfaFactorId(totp.id);
+          return;
+        }
+      }
+      navigate({ to: "/recherche", replace: true });
     });
   }, [navigate]);
 
@@ -103,6 +132,8 @@ function AuthPage() {
         if (err) throw err;
         const { data: sess } = await supabase.auth.getSession();
         if (sess.session) {
+          await finalizeSignup({ data: { referralCode } }).catch(() => null);
+          try { sessionStorage.removeItem("lookupdb_ref"); } catch { /* ignore */ }
           navigate({ to: "/recherche" });
         } else if (usesUsername) {
           const { error: signInErr } = await supabase.auth.signInWithPassword({
@@ -110,6 +141,8 @@ function AuthPage() {
             password,
           });
           if (signInErr) throw signInErr;
+          await finalizeSignup({ data: { referralCode } }).catch(() => null);
+          try { sessionStorage.removeItem("lookupdb_ref"); } catch { /* ignore */ }
           navigate({ to: "/recherche" });
         } else {
           setNotice("Compte créé. Vérifiez votre boîte mail pour confirmer l'adresse.");
@@ -140,11 +173,39 @@ function AuthPage() {
               : "Identifiants invalides.",
           );
         }
+        const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+          const { data: factors } = await supabase.auth.mfa.listFactors();
+          const totp = factors?.totp?.find((f) => f.status === "verified");
+          if (totp) {
+            setMfaFactorId(totp.id);
+            return;
+          }
+        }
         navigate({ to: "/recherche" });
       }
 
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyMfa(e: React.FormEvent) {
+    e.preventDefault();
+    if (!mfaFactorId || mfaCode.length !== 6) return;
+    setError(null);
+    setLoading(true);
+    try {
+      const { error: err } = await supabase.auth.mfa.challengeAndVerify({
+        factorId: mfaFactorId,
+        code: mfaCode,
+      });
+      if (err) throw new Error("Code 2FA invalide.");
+      navigate({ to: "/recherche" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Code 2FA invalide.");
     } finally {
       setLoading(false);
     }
@@ -194,6 +255,45 @@ function AuthPage() {
         </div>
 
         <div className="panel p-7">
+          {mfaFactorId ? (
+            <form onSubmit={handleVerifyMfa} className="space-y-4">
+              <div className="flex items-center gap-2 text-lg font-bold">
+                <ShieldCheck className="size-5 text-primary" /> Double vérification (2FA)
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Entre le code à 6 chiffres affiché dans ton application d'authentification.
+              </p>
+              <Input
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="000000"
+                inputMode="numeric"
+                autoFocus
+                className="h-12 text-center font-mono text-xl tracking-[0.4em]"
+              />
+              {error && (
+                <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  {error}
+                </p>
+              )}
+              <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading || mfaCode.length !== 6}>
+                {loading && <Loader2 className="animate-spin" />}
+                Valider le code
+              </Button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await supabase.auth.signOut();
+                  setMfaFactorId(null);
+                  setMfaCode("");
+                }}
+                className="w-full text-center text-xs text-muted-foreground hover:text-foreground"
+              >
+                Annuler et revenir à la connexion
+              </button>
+            </form>
+          ) : (
+            <>
           <h1 className="text-2xl font-bold tracking-tight">
             {isSignup ? "Créer un compte" : "Connexion"}
           </h1>
@@ -202,6 +302,12 @@ function AuthPage() {
               ? "25 crédits offerts immédiatement après inscription."
               : "Accédez à votre console de recherche."}
           </p>
+
+          {isSignup && referralCode && (
+            <div className="mt-4 rounded-lg border border-success/40 bg-success/10 px-3.5 py-2 text-xs text-success">
+              Code parrainage actif : <strong className="font-mono">{referralCode}</strong> (+10 crédits bonus à l'inscription)
+            </div>
+          )}
 
           <div className="mt-5 border-l-2 border-primary bg-primary/10 px-4 py-3">
             <p className="text-sm font-semibold text-foreground">5 crédits supplémentaires offerts chaque jour</p>
@@ -358,6 +464,8 @@ function AuthPage() {
             >
               Mot de passe oublié ?
             </button>
+          )}
+            </>
           )}
 
           <button

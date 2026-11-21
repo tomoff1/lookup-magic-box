@@ -1,4 +1,12 @@
 # Refonte LookupDB
+## Paiements, parrainage, 2FA, alertes Telegram, FAQ & Conditions
+- [x] Paiement de crédits (Litecoin -10%, PayPal, Carte) avec modal d'achat et validation dans l'Admin.
+- [x] Coordonnées Litecoin et PayPal enregistrées dans les réglages de paiement.
+- [x] Système de parrainage (+15 crédits parrain / +10 crédits filleul) dans Mon compte et à l'inscription.
+- [x] Double vérification (2FA TOTP) dans Mon compte et à la connexion.
+- [x] Alertes Telegram administrateur (commandes, inscriptions, modules en panne).
+- [x] Pages FAQ (/faq) et Conditions d'utilisation (/conditions) reliées dans le pied de page.
+
 ## Bonus quotidien et Discord
 - [x] Ajouter 5 crédits supplémentaires par compte actif à 20h, heure de Paris, sans double distribution.
 - [x] Afficher l’offre exacte et vérifier la distribution (test transactionnel annulé : 25 → 30, seconde distribution sans bonus ; affichage mobile vérifié).

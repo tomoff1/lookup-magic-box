@@ -243,6 +243,101 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_orders: {
+        Row: {
+          admin_note: string
+          amount_eur: number
+          created_at: string
+          credits: number
+          id: string
+          method: string
+          pack_name: string
+          reference_code: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          txid: string
+          user_id: string
+        }
+        Insert: {
+          admin_note?: string
+          amount_eur: number
+          created_at?: string
+          credits: number
+          id?: string
+          method: string
+          pack_name: string
+          reference_code: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          txid?: string
+          user_id: string
+        }
+        Update: {
+          admin_note?: string
+          amount_eur?: number
+          created_at?: string
+          credits?: number
+          id?: string
+          method?: string
+          pack_name?: string
+          reference_code?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          txid?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_settings: {
+        Row: {
+          alert_on_module_down: boolean
+          alert_on_order: boolean
+          alert_on_signup: boolean
+          card_url: string
+          id: number
+          last_down_modules: string[]
+          ltc_address: string
+          ltc_discount_pct: number
+          paypal_url: string
+          updated_at: string
+        }
+        Insert: {
+          alert_on_module_down?: boolean
+          alert_on_order?: boolean
+          alert_on_signup?: boolean
+          card_url?: string
+          id?: number
+          last_down_modules?: string[]
+          ltc_address?: string
+          ltc_discount_pct?: number
+          paypal_url?: string
+          updated_at?: string
+        }
+        Update: {
+          alert_on_module_down?: boolean
+          alert_on_order?: boolean
+          alert_on_signup?: boolean
+          card_url?: string
+          id?: number
+          last_down_modules?: string[]
+          ltc_address?: string
+          ltc_discount_pct?: number
+          paypal_url?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           banned: boolean
@@ -254,6 +349,7 @@ export type Database = {
           id: string
           last_credit_reset: string
           plan: string
+          referral_code: string | null
           updated_at: string
           username: string | null
         }
@@ -267,6 +363,7 @@ export type Database = {
           id: string
           last_credit_reset?: string
           plan?: string
+          referral_code?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -280,10 +377,53 @@ export type Database = {
           id?: string
           last_credit_reset?: string
           plan?: string
+          referral_code?: string | null
           updated_at?: string
           username?: string | null
         }
         Relationships: []
+      }
+      referrals: {
+        Row: {
+          created_at: string
+          id: string
+          referred_bonus: number
+          referred_id: string
+          referrer_bonus: number
+          referrer_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          referred_bonus?: number
+          referred_id: string
+          referrer_bonus?: number
+          referrer_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referred_bonus?: number
+          referred_id?: string
+          referrer_bonus?: number
+          referrer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_referred_id_fkey"
+            columns: ["referred_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       saved_dossiers: {
         Row: {
@@ -544,6 +684,17 @@ export type Database = {
         Returns: undefined
       }
       api_key_consume: { Args: { _hash: string }; Returns: number }
+      approve_payment_order: {
+        Args: { _admin_id: string; _note?: string; _order_id: string }
+        Returns: {
+          credits_added: number
+          user_id: string
+        }[]
+      }
+      claim_referral: {
+        Args: { _code: string; _referred_id: string }
+        Returns: boolean
+      }
       consume_lookup_credit: {
         Args: {
           _query: string
