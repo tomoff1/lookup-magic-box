@@ -1,4 +1,9 @@
 # Refonte LookupDB
+## Bonus quotidien et Discord
+- [x] Ajouter 5 crédits supplémentaires par compte actif à 20h, heure de Paris, sans double distribution.
+- [x] Afficher l’offre exacte et vérifier la distribution (test transactionnel annulé : 25 → 30, seconde distribution sans bonus ; affichage mobile vérifié).
+- [ ] Connexion Discord et transfert de membres : bloqués par l’absence de connexion Discord prise en charge par Lovable Cloud.
+
 ## Administrateur certifié
 - [x] Ajouter le badge du compte et une présence publique sans informations personnelles.
 - [x] Afficher le statut sur le site et le bot en français et en anglais.

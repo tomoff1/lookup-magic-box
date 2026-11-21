@@ -169,6 +169,29 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_credit_bonus: {
+        Row: {
+          last_bonus_day: string
+          user_id: string
+        }
+        Insert: {
+          last_bonus_day: string
+          user_id: string
+        }
+        Update: {
+          last_bonus_day?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_credit_bonus_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       data_sources: {
         Row: {
           active: boolean
@@ -534,6 +557,7 @@ export type Database = {
           daily_limit: number
         }[]
       }
+      grant_daily_five_credit_bonus: { Args: never; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

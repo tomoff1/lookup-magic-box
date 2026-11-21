@@ -203,6 +203,12 @@ function AuthPage() {
               : "Accédez à votre console de recherche."}
           </p>
 
+          <div className="mt-5 border-l-2 border-primary bg-primary/10 px-4 py-3">
+            <p className="text-sm font-semibold text-foreground">5 crédits supplémentaires offerts chaque jour</p>
+            <p className="mt-1 text-xs text-muted-foreground">Distribution automatique à 20h (heure de Paris), en plus de vos crédits habituels.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Avec Google, aucun mot de passe à retenir.</p>
+          </div>
+
           <Button
             type="button"
             variant="surface"
