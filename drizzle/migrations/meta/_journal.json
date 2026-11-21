@@ -71,6 +71,13 @@
       "when": 1795225008453,
       "tag": "0009_restrict_approve_payment_order_execute",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795226224046,
+      "tag": "0010_discord_new_account_alerts",
+      "breakpoints": true
     }
   ]
 }

@@ -120,13 +120,18 @@ export const getAdminPaymentData = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: settings }, { data: orders }] = await Promise.all([
+    const [{ data: settings }, { data: orders }, { data: discordAlerts }] = await Promise.all([
       supabaseAdmin.from("payment_settings").select("*").eq("id", 1).maybeSingle(),
       supabaseAdmin
         .from("payment_orders")
         .select("id, user_id, pack_name, credits, amount_eur, method, reference_code, txid, status, admin_note, created_at, reviewed_at")
         .order("created_at", { ascending: false })
         .limit(80),
+      supabaseAdmin
+        .from("discord_new_account_alerts")
+        .select("id, discord_user_id, username, display_name, account_created_at, joined_at, account_age_hours, notified_telegram, notified_discord, created_at")
+        .order("created_at", { ascending: false })
+        .limit(20),
     ]);
 
     const userIds = [...new Set((orders ?? []).map((o) => o.user_id))];
@@ -144,11 +149,17 @@ export const getAdminPaymentData = createServerFn({ method: "GET" })
         alert_on_order: true,
         alert_on_signup: true,
         alert_on_module_down: true,
+        discord_guard_enabled: true,
+        discord_guard_min_age_days: 7,
+        discord_guard_channel_id: "",
+        discord_guard_last_check_at: null,
+        discord_guard_last_error: "",
       },
       orders: (orders ?? []).map((o) => ({
         ...o,
         user_label: byId.get(o.user_id)?.display_name || byId.get(o.user_id)?.username || "Membre",
       })),
+      discordAlerts: discordAlerts ?? [],
     };
   });
 
@@ -160,6 +171,11 @@ const saveSettingsSchema = z.object({
   alertOnOrder: z.boolean(),
   alertOnSignup: z.boolean(),
   alertOnModuleDown: z.boolean(),
+  discordGuardEnabled: z.boolean(),
+  discordGuardMinAgeDays: z.number().int().min(1).max(365),
+  discordGuardChannelId: z.string().trim().refine((v) => v === "" || /^\d{17,20}$/.test(v), {
+    message: "L'identifiant du salon Discord doit contenir 17 à 20 chiffres (ou rester vide).",
+  }),
 });
 
 export const saveAdminPaymentSettings = createServerFn({ method: "POST" })
@@ -178,11 +194,22 @@ export const saveAdminPaymentSettings = createServerFn({ method: "POST" })
         alert_on_order: data.alertOnOrder,
         alert_on_signup: data.alertOnSignup,
         alert_on_module_down: data.alertOnModuleDown,
+        discord_guard_enabled: data.discordGuardEnabled,
+        discord_guard_min_age_days: data.discordGuardMinAgeDays,
+        discord_guard_channel_id: data.discordGuardChannelId,
         updated_at: new Date().toISOString(),
       })
       .eq("id", 1);
     if (error) throw new Error("Impossible d'enregistrer les réglages.");
     return { ok: true };
+  });
+
+export const runDiscordGuardNow = createServerFn({ method: "POST" })
+  .middleware([requireActiveAccount])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { runDiscordNewAccountScan } = await import("./discord-guard.server");
+    return runDiscordNewAccountScan({ force: true });
   });
 
 const reviewOrderSchema = z.object({

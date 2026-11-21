@@ -222,6 +222,48 @@ export type Database = {
         }
         Relationships: []
       }
+      discord_new_account_alerts: {
+        Row: {
+          account_age_hours: number
+          account_created_at: string
+          created_at: string
+          discord_user_id: string
+          display_name: string
+          guild_id: string
+          id: string
+          joined_at: string
+          notified_discord: boolean
+          notified_telegram: boolean
+          username: string
+        }
+        Insert: {
+          account_age_hours: number
+          account_created_at: string
+          created_at?: string
+          discord_user_id: string
+          display_name?: string
+          guild_id: string
+          id?: string
+          joined_at: string
+          notified_discord?: boolean
+          notified_telegram?: boolean
+          username: string
+        }
+        Update: {
+          account_age_hours?: number
+          account_created_at?: string
+          created_at?: string
+          discord_user_id?: string
+          display_name?: string
+          guild_id?: string
+          id?: string
+          joined_at?: string
+          notified_discord?: boolean
+          notified_telegram?: boolean
+          username?: string
+        }
+        Relationships: []
+      }
       login_attempts: {
         Row: {
           created_at: string
@@ -305,6 +347,11 @@ export type Database = {
           alert_on_order: boolean
           alert_on_signup: boolean
           card_url: string
+          discord_guard_channel_id: string
+          discord_guard_enabled: boolean
+          discord_guard_last_check_at: string | null
+          discord_guard_last_error: string
+          discord_guard_min_age_days: number
           id: number
           last_down_modules: string[]
           ltc_address: string
@@ -317,6 +364,11 @@ export type Database = {
           alert_on_order?: boolean
           alert_on_signup?: boolean
           card_url?: string
+          discord_guard_channel_id?: string
+          discord_guard_enabled?: boolean
+          discord_guard_last_check_at?: string | null
+          discord_guard_last_error?: string
+          discord_guard_min_age_days?: number
           id?: number
           last_down_modules?: string[]
           ltc_address?: string
@@ -329,6 +381,11 @@ export type Database = {
           alert_on_order?: boolean
           alert_on_signup?: boolean
           card_url?: string
+          discord_guard_channel_id?: string
+          discord_guard_enabled?: boolean
+          discord_guard_last_check_at?: string | null
+          discord_guard_last_error?: string
+          discord_guard_min_age_days?: number
           id?: number
           last_down_modules?: string[]
           ltc_address?: string

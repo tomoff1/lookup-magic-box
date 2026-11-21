@@ -108,7 +108,14 @@ export const Route = createFileRoute("/api/public/discord/status")({
           const body = JSON.stringify({ content: "", embeds: [await buildEmbed()], components: BUTTONS });
           if (mine) await discord(`/channels/${CHANNEL_ID}/messages/${mine.id}`, { method: "PATCH", body });
           else await discord(`/channels/${CHANNEL_ID}/messages`, { method: "POST", body });
-          return Response.json({ ok: true, updated: !!mine });
+          const { runDiscordNewAccountScan } = await import("@/lib/discord-guard.server");
+          const guard = await runDiscordNewAccountScan().catch((err) => ({
+            ok: false,
+            checked: 0,
+            alerted: 0,
+            error: String(err),
+          }));
+          return Response.json({ ok: true, updated: !!mine, guard });
         } catch (e) {
           console.error(e);
           return Response.json({ ok: false, error: String(e) }, { status: 502 });
