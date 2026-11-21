@@ -201,13 +201,13 @@ function AccountPage() {
             </div>
           </div>
 
-          <div className="mt-8 flex gap-1 rounded-xl border border-border bg-surface/50 p-1">
+          <div className="mt-8 grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-surface/50 p-1.5 sm:grid-cols-4">
             {tabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   tab === t.id
                     ? "bg-primary/15 text-primary-glow"
                     : "text-muted-foreground hover:text-foreground"
