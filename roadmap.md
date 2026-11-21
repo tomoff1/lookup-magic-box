@@ -28,6 +28,7 @@
 - [x] Vérifier le comportement visiteur / administrateur.
 
 ## Confidentialité et suspensions
+- [x] Corriger le refus de suspension sans élargir les droits des utilisateurs ; userr22113 suspendu depuis l’interface et statut confirmé après rechargement.
 - [x] Isoler l’historique et les données privées entre les comptes.
 - [x] Appliquer les suspensions aux sessions déjà connectées et aux actions serveur.
 - [x] Vérifier ces protections et expliquer le risque lié à un email partagé.

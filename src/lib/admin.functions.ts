@@ -55,7 +55,10 @@ export const setUserBanned = createServerFn({ method: "POST" })
     if (!isAdmin) throw new Error("Accès refusé.");
 
     assertBanTarget(userId, data.userId, data.banned);
-    const { error } = await supabase.from("profiles")
+    // Profile security fields deliberately have no authenticated UPDATE grant.
+    // Authorize as the caller before using the server-only writer.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("profiles")
       .update({ banned: data.banned }).eq("id", data.userId);
     if (error) throw new Error(error.message);
     const { data: updated, error: readError } = await supabase.from("profiles")

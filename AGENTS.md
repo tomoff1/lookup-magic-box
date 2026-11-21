@@ -19,6 +19,7 @@
 - Enforce administrator-only access to `public.data_sources` through the existing role-scoped RLS policy; unrestricted authenticated SELECT policies would expose source configuration to ordinary accounts.
 - All signed-in server functions use the app-owned active-account middleware layered over generated authentication, so suspensions block existing tokens without modifying generated integrations.
 - Mount session isolation once at the root and scope personal query keys by user ID, so account switches cannot reuse private data or local page state.
+- Write account suspensions through the server-only client after caller-scoped administrator validation; protected profile columns intentionally deny ordinary authenticated writes.
 
 ## Maintenance mode
 - Keep the maintenance switch in the single-row `public.site_settings` table and gate it once in `__root`, always leaving `/auth` and `/reset-password` open so an administrator can always sign in and lift the maintenance.
