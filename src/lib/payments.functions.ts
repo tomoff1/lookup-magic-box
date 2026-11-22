@@ -49,7 +49,7 @@ export const getPublicPaymentConfig = createServerFn({ method: "GET" }).handler(
 
 const createOrderSchema = z.object({
   packId: z.string().min(1).max(40),
-  method: z.enum(["litecoin", "paypal", "card"]),
+  method: z.enum(["litecoin", "paypal"]),
   txid: z.string().max(180).optional().default(""),
 });
 
@@ -92,7 +92,7 @@ export const createPaymentOrder = createServerFn({ method: "POST" })
     if (error || !order) throw new Error("Impossible d'enregistrer la commande.");
 
     const { sendAdminTelegramAlert, escapeHtml } = await import("./telegram-alerts.server");
-    const methodLabel = data.method === "litecoin" ? "⚡ Litecoin" : data.method === "paypal" ? "💳 PayPal" : "💎 Carte";
+    const methodLabel = data.method === "litecoin" ? "⚡ Litecoin" : "💳 PayPal";
     const who = escapeHtml(profile?.display_name || profile?.username || "Membre");
     const txLine = data.txid.trim() ? `\n🧾 TXID / Note : <code>${escapeHtml(data.txid.trim())}</code>` : "";
     await sendAdminTelegramAlert(

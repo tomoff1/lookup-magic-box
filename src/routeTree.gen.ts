@@ -23,9 +23,7 @@ import { Route as TarifsRouteImport } from './routes/tarifs'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCompteRouteImport } from './routes/_authenticated/compte'
 import { Route as AuthenticatedRechercheRouteImport } from './routes/_authenticated/recherche'
-import { Route as CheckoutReturnRouteImport } from './routes/checkout/return'
 import { Route as ApiPublicDiscordStatusRouteImport } from './routes/api/public/discord/status'
-import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 import { Route as ApiPublicV1SearchRouteImport } from './routes/api/public/v1/search'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
@@ -100,22 +98,11 @@ const AuthenticatedRechercheRoute = AuthenticatedRechercheRouteImport.update({
   path: '/recherche',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const CheckoutReturnRoute = CheckoutReturnRouteImport.update({
-  id: '/checkout/return',
-  path: '/checkout/return',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicDiscordStatusRoute = ApiPublicDiscordStatusRouteImport.update({
   id: '/api/public/discord/status',
   path: '/api/public/discord/status',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicPaymentsWebhookRoute =
-  ApiPublicPaymentsWebhookRouteImport.update({
-    id: '/api/public/payments/webhook',
-    path: '/api/public/payments/webhook',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
@@ -152,9 +139,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/compte': typeof AuthenticatedCompteRoute
   '/recherche': typeof AuthenticatedRechercheRoute
-  '/checkout/return': typeof CheckoutReturnRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
-  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/v1/search': typeof ApiPublicV1SearchRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -174,9 +159,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/compte': typeof AuthenticatedCompteRoute
   '/recherche': typeof AuthenticatedRechercheRoute
-  '/checkout/return': typeof CheckoutReturnRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
-  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/v1/search': typeof ApiPublicV1SearchRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -198,9 +181,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/compte': typeof AuthenticatedCompteRoute
   '/_authenticated/recherche': typeof AuthenticatedRechercheRoute
-  '/checkout/return': typeof CheckoutReturnRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
-  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/v1/search': typeof ApiPublicV1SearchRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -222,9 +203,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/compte'
     | '/recherche'
-    | '/checkout/return'
     | '/api/public/discord/status'
-    | '/api/public/payments/webhook'
     | '/api/public/telegram/webhook'
     | '/api/public/v1/search'
     | '/lovable/email/auth/preview'
@@ -244,9 +223,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/compte'
     | '/recherche'
-    | '/checkout/return'
     | '/api/public/discord/status'
-    | '/api/public/payments/webhook'
     | '/api/public/telegram/webhook'
     | '/api/public/v1/search'
     | '/lovable/email/auth/preview'
@@ -267,9 +244,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/compte'
     | '/_authenticated/recherche'
-    | '/checkout/return'
     | '/api/public/discord/status'
-    | '/api/public/payments/webhook'
     | '/api/public/telegram/webhook'
     | '/api/public/v1/search'
     | '/lovable/email/auth/preview'
@@ -288,9 +263,7 @@ export interface RootRouteChildren {
   SourcesRoute: typeof SourcesRoute
   StatutRoute: typeof StatutRoute
   TarifsRoute: typeof TarifsRoute
-  CheckoutReturnRoute: typeof CheckoutReturnRoute
   ApiPublicDiscordStatusRoute: typeof ApiPublicDiscordStatusRoute
-  ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
   ApiPublicV1SearchRoute: typeof ApiPublicV1SearchRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
@@ -397,25 +370,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRechercheRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/checkout/return': {
-      id: '/checkout/return'
-      path: '/checkout/return'
-      fullPath: '/checkout/return'
-      preLoaderRoute: typeof CheckoutReturnRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/discord/status': {
       id: '/api/public/discord/status'
       path: '/api/public/discord/status'
       fullPath: '/api/public/discord/status'
       preLoaderRoute: typeof ApiPublicDiscordStatusRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/payments/webhook': {
-      id: '/api/public/payments/webhook'
-      path: '/api/public/payments/webhook'
-      fullPath: '/api/public/payments/webhook'
-      preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/telegram/webhook': {
@@ -476,9 +435,7 @@ const rootRouteChildren: RootRouteChildren = {
   SourcesRoute: SourcesRoute,
   StatutRoute: StatutRoute,
   TarifsRoute: TarifsRoute,
-  CheckoutReturnRoute: CheckoutReturnRoute,
   ApiPublicDiscordStatusRoute: ApiPublicDiscordStatusRoute,
-  ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
   ApiPublicV1SearchRoute: ApiPublicV1SearchRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,

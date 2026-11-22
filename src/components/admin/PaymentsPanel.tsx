@@ -123,10 +123,6 @@ export function PaymentsPanel() {
               <span className="text-muted-foreground">Lien PayPal.me</span>
               <Input value={paypalUrl} onChange={(e) => setPaypalUrl(e.target.value)} placeholder="https://www.paypal.me/..." className="font-mono text-xs" />
             </label>
-            <label className="block space-y-1">
-              <span className="text-muted-foreground">Lien paiement par carte (ex : lien sécurisé)</span>
-              <Input value={cardUrl} onChange={(e) => setCardUrl(e.target.value)} placeholder="https://..." className="font-mono text-xs" />
-            </label>
           </div>
         </div>
 

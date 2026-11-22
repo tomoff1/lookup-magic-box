@@ -2,14 +2,14 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, CreditCard, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { Check, CreditCard, KeyRound, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
 import { useAccountSession } from "@/components/site/AccountSessionBoundary";
 import { CheckoutModal } from "@/components/payments/CheckoutModal";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 import { getSiteOrigin } from "@/lib/site-origin.functions";
-import { CREDIT_PACKS, formatEur, formatPricePerCredit, type CreditPack } from "@/lib/payments";
+import { CREDIT_PACKS, computeFinalPrice, formatEur, formatPricePerCredit, type CreditPack } from "@/lib/payments";
 import { listMyPaymentOrders } from "@/lib/payments.functions";
 import { privateQueryKey } from "@/lib/account-access";
 
@@ -76,19 +76,22 @@ function PricingPage() {
         <div className="pointer-events-none absolute inset-0 grid-backdrop" />
         <div className="relative mx-auto max-w-6xl px-5">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="text-xs uppercase tracking-widest text-primary">Tarifs</div>
+            <div className="font-mono text-xs uppercase tracking-widest text-success">Tarifs & Packs Crédits</div>
             <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">
               Payez à la recherche, pas à l'abonnement inutile
             </h1>
             <p className="mt-4 text-muted-foreground">
-              Une recherche = un crédit. Paiement par Litecoin (-10%), PayPal ou Carte — les crédits achetés n'expirent jamais.
+              Une recherche = un crédit. Règlement simple par Litecoin (-10 %) ou PayPal. Accès API inclus dès le pack Pro (200 crédits).
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-3 py-1 font-mono text-warning">
                 <Zap className="size-3.5" /> Litecoin (-10 %)
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 font-mono text-foreground">
-                <CreditCard className="size-3.5 text-success" /> PayPal & Carte
+                <CreditCard className="size-3.5 text-success" /> PayPal accepté
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-success/35 bg-success/10 px-3 py-1 font-mono text-success">
+                <KeyRound className="size-3.5" /> API dès le pack Pro
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 font-mono text-muted-foreground">
                 <ShieldCheck className="size-3.5 text-success" /> Crédits sans expiration
@@ -96,16 +99,21 @@ function PricingPage() {
             </div>
           </div>
 
-          <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <div className="panel relative flex flex-col p-7">
-              <h2 className="text-lg font-semibold">Découverte</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">Découverte</h2>
+                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                  <Lock className="size-3" /> Sans API
+                </span>
+              </div>
               <div className="mt-4 flex items-baseline gap-1.5">
                 <span className="text-4xl font-bold tracking-tight">0 €</span>
                 <span className="text-sm text-muted-foreground">à vie</span>
               </div>
-              <div className="mt-2 font-mono text-sm text-primary-glow">25 crédits / jour + 5 bonus à 20h</div>
+              <div className="mt-2 font-mono text-xs text-success">25 crédits / jour + 5 bonus à 20h</div>
               <ul className="mt-6 flex-1 space-y-3 text-sm">
-                {["Tous les types de recherche", "25 recherches / jour", "+5 crédits offerts chaque jour à 20h"].map((f) => (
+                {["Tous les modules web actifs", "25 recherches offertes chaque jour", "+5 crédits bonus chaque jour à 20h", "Sans accès API"].map((f) => (
                   <li key={f} className="flex items-start gap-2.5 text-muted-foreground">
                     <Check className="mt-0.5 size-4 shrink-0 text-success" />
                     {f}
@@ -119,20 +127,34 @@ function PricingPage() {
               </Link>
             </div>
 
-            {CREDIT_PACKS.map((p) => (
+            {CREDIT_PACKS.map((p) => {
+              const ltcEur = computeFinalPrice(p.priceEur, "litecoin", 10);
+              return (
               <div
                 key={p.id}
                 className={
-                  "panel relative flex flex-col p-7 " +
+                  "panel lift relative flex flex-col p-7 " +
                   (p.highlight ? "border-primary/60 glow-ring" : "")
                 }
               >
-                {p.highlight && (
-                  <span className="absolute -top-3 left-7 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+                {(p.highlight || p.badge) && (
+                  <span className={`absolute -top-3 left-7 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${p.highlight ? "bg-primary text-primary-foreground" : "border border-border bg-surface text-foreground"}`}>
                     <Sparkles className="size-3" /> {p.badge ?? "Populaire"}
                   </span>
                 )}
-                <h2 className="text-lg font-semibold">{p.name}</h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-lg font-semibold">{p.name}</h2>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] ${
+                      p.apiAccess
+                        ? "border border-success/40 bg-success/10 text-success"
+                        : "border border-border bg-surface text-muted-foreground"
+                    }`}
+                  >
+                    {p.apiAccess ? <KeyRound className="size-3" /> : <Lock className="size-3" />}
+                    {p.apiLabel}
+                  </span>
+                </div>
                 <div className="mt-4 flex items-baseline gap-1.5">
                   <span className="text-4xl font-bold tracking-tight">{formatEur(p.priceEur)}</span>
                   <span className="text-sm text-muted-foreground">
@@ -142,7 +164,7 @@ function PricingPage() {
                 <div className="mt-2 flex items-center justify-between font-mono text-sm text-primary-glow">
                   <span>{p.credits} crédits</span>
                   <span className="inline-flex items-center gap-1 text-xs text-warning">
-                    <Zap className="size-3" /> -10% en LTC
+                    <Zap className="size-3" /> {formatEur(ltcEur)} en LTC
                   </span>
                 </div>
 
@@ -165,7 +187,8 @@ function PricingPage() {
                   Acheter {p.credits} crédits
                 </Button>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {user && (myOrders.data?.length ?? 0) > 0 && (

@@ -3,12 +3,14 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bot,
+  CheckCircle2,
   CreditCard,
   Database,
   KeyRound,
   Search,
   ShieldCheck,
   Sparkles,
+  Terminal,
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -57,33 +59,75 @@ function LandingPage() {
       <main>
         <section className="relative overflow-hidden border-b border-border/70 py-16 sm:py-24">
           <div className="pointer-events-none absolute inset-0 grid-backdrop" />
-          <div className="relative mx-auto max-w-6xl px-5 text-center">
-            <LiveBadge />
-            <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl">
-              Moteur OSINT rapide, complet et structuré
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg">
-              Interrogez plus de 25 modules publics en un clic : Discord, Roblox, Steam, Snapchat, IBAN, VIN, Email, Téléphone et IP. 25 crédits offerts chaque jour + 5 bonus à 20h.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Button asChild variant="hero" size="lg">
-                <Link to="/recherche">
-                  <Search className="size-4" /> Lancer une recherche <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-              <Button asChild variant="surface" size="lg">
-                <Link to="/tarifs">
-                  <CreditCard className="size-4 text-success" /> Acheter des crédits
-                </Link>
-              </Button>
-              <Button asChild variant="ghost" size="lg">
-                <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener">
-                  <DiscordIcon className="size-4" /> Discord <ArrowUpRight className="size-3.5" />
-                </a>
-              </Button>
+          <div className="relative mx-auto max-w-6xl px-5">
+            <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+              <div className="text-center lg:text-left">
+                <LiveBadge />
+                <h1 className="mt-6 text-4xl font-bold tracking-tight sm:text-6xl">
+                  Moteur OSINT rapide, complet et structuré
+                </h1>
+                <p className="mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg lg:mx-0">
+                  Interrogez plus de 25 modules publics en un clic : Discord, Roblox, Steam, Snapchat, IBAN, VIN, Email, Téléphone et IP. 25 crédits offerts chaque jour + 5 bonus à 20h.
+                </p>
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+                  <Button asChild variant="hero" size="lg">
+                    <Link to="/recherche">
+                      <Search className="size-4" /> Lancer une recherche <ArrowRight className="size-4" />
+                    </Link>
+                  </Button>
+                  <Button asChild variant="surface" size="lg">
+                    <Link to="/tarifs">
+                      <CreditCard className="size-4 text-success" /> Voir les packs & API
+                    </Link>
+                  </Button>
+                  <Button asChild variant="ghost" size="lg">
+                    <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener">
+                      <DiscordIcon className="size-4" /> Discord <ArrowUpRight className="size-3.5" />
+                    </a>
+                  </Button>
+                </div>
+              </div>
+
+              <div className="panel overflow-hidden border-border/80">
+                <div className="flex items-center justify-between border-b border-border/70 bg-surface/70 px-4 py-2.5 font-mono text-[11px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-2 text-foreground">
+                    <Terminal className="size-3.5 text-success" /> lookupdb://console
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-success">
+                    <CheckCircle2 className="size-3" /> Opérationnel
+                  </span>
+                </div>
+                <div className="space-y-3 p-5 font-mono text-xs">
+                  <div className="rounded-lg border border-border/70 bg-background/80 px-3.5 py-2.5 text-muted-foreground">
+                    <span className="text-success">$</span> query --module=<span className="text-foreground">all</span> --target=<span className="text-foreground">discord_id / email / ip</span>
+                  </div>
+                  <div className="space-y-2">
+                    {[
+                      { mod: "Discord · Roblox · Steam", status: "OK", ms: "118 ms" },
+                      { mod: "Email · Téléphone · IP", status: "OK", ms: "142 ms" },
+                      { mod: "IBAN · VIN · Snapchat", status: "OK", ms: "165 ms" },
+                      { mod: "Export JSON / CSV · API", status: "ACTIF", ms: "Prêt" },
+                    ].map((row) => (
+                      <div key={row.mod} className="flex items-center justify-between rounded-md border border-border/50 bg-surface/40 px-3 py-2">
+                        <span className="text-foreground">{row.mod}</span>
+                        <span className="flex items-center gap-2 text-[11px]">
+                          <span className="text-muted-foreground">{row.ms}</span>
+                          <span className="rounded bg-success/15 px-1.5 py-0.5 text-success">{row.status}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
+                    <span>Web + Bot Telegram + API</span>
+                    <Link to="/statut" className="text-foreground hover:underline">
+                      Statut en direct →
+                    </Link>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
                 { value: "25+", label: "Modules OSINT actifs" },
                 { value: "25 / jour", label: "Crédits gratuits" },
@@ -160,10 +204,10 @@ function LandingPage() {
                   <Zap className="size-3.5" /> Crédits sans expiration
                 </div>
                 <h2 id="credits-title" className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                  Besoin de plus de recherches ? Rechargez en quelques secondes
+                  Packs crédits & accès API selon votre volume
                 </h2>
                 <p className="mt-2.5 text-sm text-muted-foreground">
-                  Packs dès 2,00 € (10 à 1 500 crédits). Paiement par <strong className="text-foreground">Litecoin (-10 %)</strong>, <strong className="text-foreground">PayPal</strong> ou <strong className="text-foreground">Carte bancaire</strong>.
+                  Packs dès 2,00 € (sans API) jusqu’à 5 000 crédits avec <strong className="text-foreground">clé API incluse dès le pack Pro</strong>. Paiement par <strong className="text-foreground">Litecoin (-10 %)</strong> ou <strong className="text-foreground">PayPal</strong>.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">

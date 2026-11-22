@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, ArrowLeft, Check, Copy, CreditCard, ExternalLink, Loader2, ShieldCheck, X, Zap } from "lucide-react";
+import { AlertTriangle, Check, Copy, CreditCard, ExternalLink, KeyRound, Loader2, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { StripeEmbeddedCheckout } from "@/components/payments/StripeEmbeddedCheckout";
-import { isCardCheckoutConfigured } from "@/lib/stripe";
 import {
   computeFinalPrice,
   formatEur,
@@ -28,9 +26,7 @@ export function CheckoutModal({ pack, userLabel, onClose }: CheckoutModalProps) 
   const getConfig = useServerFn(getPublicPaymentConfig);
   const createOrder = useServerFn(createPaymentOrder);
 
-  const cardReady = isCardCheckoutConfigured();
-  const [method, setMethod] = useState<PaymentMethod>("card");
-  const [showEmbeddedCard, setShowEmbeddedCard] = useState(false);
+  const [method, setMethod] = useState<PaymentMethod>("litecoin");
   const [txid, setTxid] = useState("");
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -70,21 +66,11 @@ export function CheckoutModal({ pack, userLabel, onClose }: CheckoutModalProps) 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-background/80 p-4 backdrop-blur-sm">
-      <div className={`panel relative my-auto w-full border-border/80 bg-card p-5 shadow-2xl ${showEmbeddedCard ? "max-w-xl" : "max-w-md"}`}>
+      <div className="panel relative my-auto w-full max-w-md border-border/80 bg-card p-5 shadow-2xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-base font-semibold">
-            {showEmbeddedCard && (
-              <button
-                type="button"
-                onClick={() => setShowEmbeddedCard(false)}
-                aria-label="Retour"
-                className="grid size-7 place-items-center rounded-md border border-border/60 text-muted-foreground hover:text-foreground"
-              >
-                <ArrowLeft className="size-3.5" />
-              </button>
-            )}
             <CreditCard className="size-4 text-primary" />
-            {showEmbeddedCard ? `Paiement sécurisé — ${pack.name}` : "Finaliser l'achat"}
+            Finaliser l'achat — {pack.name}
           </div>
           <button
             type="button"
@@ -96,11 +82,7 @@ export function CheckoutModal({ pack, userLabel, onClose }: CheckoutModalProps) 
           </button>
         </div>
 
-        {showEmbeddedCard ? (
-          <div className="mt-4 max-h-[75vh] overflow-y-auto">
-            <StripeEmbeddedCheckout packId={pack.id} />
-          </div>
-        ) : done ? (
+        {done ? (
           <div className="mt-6 space-y-4 py-4 text-center">
             <div className="mx-auto grid size-12 place-items-center rounded-full bg-success/15 text-success">
               <Check className="size-6" />
@@ -129,16 +111,24 @@ export function CheckoutModal({ pack, userLabel, onClose }: CheckoutModalProps) 
               </div>
               <div>
                 <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Total</div>
-                <div className="mt-0.5 font-mono text-xl font-bold text-primary">{formatEur(pack.priceEur)}</div>
+                <div className="mt-0.5 font-mono text-xl font-bold text-primary">{formatEur(finalEur)}</div>
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="mt-3 flex items-center justify-between rounded-lg border border-border/60 bg-surface/50 px-3 py-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                <KeyRound className="size-3.5" /> Accès API
+              </span>
+              <span className={`font-mono font-medium ${pack.apiAccess ? "text-success" : "text-muted-foreground"}`}>
+                {pack.apiLabel}
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2">
               {(
                 [
-                  { id: "card", label: "Carte", sub: "Instantané" },
                   { id: "litecoin", label: "Litecoin", sub: discount > 0 ? `-${discount}%` : undefined },
-                  { id: "paypal", label: "PayPal" },
+                  { id: "paypal", label: "PayPal", sub: "Direct" },
                 ] as const
               ).map((m) => (
                 <button
@@ -154,11 +144,10 @@ export function CheckoutModal({ pack, userLabel, onClose }: CheckoutModalProps) 
                 >
                   <span className="flex items-center gap-1">
                     {m.id === "litecoin" && <Zap className="size-3.5 text-warning" />}
-                    {m.id === "card" && <CreditCard className="size-3.5 text-success" />}
                     {m.label}
                   </span>
-                  {"sub" in m && m.sub && (
-                    <span className={`mt-0.5 font-mono text-[10px] ${m.id === "card" ? "text-success" : "text-warning"}`}>
+                  {m.sub && (
+                    <span className={`mt-0.5 font-mono text-[10px] ${m.id === "litecoin" ? "text-warning" : "text-muted-foreground"}`}>
                       {m.sub}
                     </span>
                   )}
@@ -256,65 +245,30 @@ export function CheckoutModal({ pack, userLabel, onClose }: CheckoutModalProps) 
                   </button>
                 </div>
               )}
-
-              {method === "card" && (
-                <div className="space-y-3 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-                      <ShieldCheck className="size-3.5 text-success" /> Paiement automatique 24h/24
-                    </span>
-                    <span className="font-mono font-bold text-primary">Total : {formatEur(finalEur)}</span>
-                  </div>
-                  <p className="leading-relaxed text-muted-foreground">
-                    Carte bancaire, Apple Pay et Google Pay. Tes <strong className="text-foreground">{pack.credits} crédits</strong> sont ajoutés automatiquement dès la validation du paiement, sans attente.
-                  </p>
-                  {!cardReady && (
-                    <p className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-warning">
-                      Le paiement automatique par carte est en cours d'activation pour la version en ligne. Tu peux utiliser Litecoin (-10 %) ou PayPal en attendant.
-                    </p>
-                  )}
-                </div>
-              )}
             </div>
 
-            {method !== "card" && (
-              <Input
-                value={txid}
-                onChange={(e) => setTxid(e.target.value)}
-                maxLength={180}
-                placeholder="TXID ou note de transaction (optionnel)"
-                className="mt-3 h-10 font-mono text-xs"
-              />
-            )}
+            <Input
+              value={txid}
+              onChange={(e) => setTxid(e.target.value)}
+              maxLength={180}
+              placeholder="TXID ou note de transaction (optionnel)"
+              className="mt-3 h-10 font-mono text-xs"
+            />
 
             <Button
               type="button"
-              variant={method === "card" ? "hero" : "default"}
+              variant="default"
               size="lg"
               disabled={
                 submit.isPending ||
-                (method === "card" && !cardReady) ||
                 (method === "litecoin" && !ltcAddress) ||
                 (method === "paypal" && !paypalUrl)
               }
-              onClick={() => {
-                if (method === "card") {
-                  setShowEmbeddedCard(true);
-                  return;
-                }
-                submit.mutate();
-              }}
-              className={
-                "mt-3 w-full font-semibold " +
-                (method !== "card" ? "bg-success text-success-foreground hover:bg-success/90" : "")
-              }
+              onClick={() => submit.mutate()}
+              className="mt-3 w-full bg-success font-semibold text-success-foreground hover:bg-success/90"
             >
               {submit.isPending ? (
                 <Loader2 className="size-4 animate-spin" />
-              ) : method === "card" ? (
-                <>
-                  <CreditCard className="size-4" /> Payer {formatEur(finalEur)} (crédité immédiatement)
-                </>
               ) : (
                 <>
                   <Check className="size-4" /> J'ai effectué le paiement
