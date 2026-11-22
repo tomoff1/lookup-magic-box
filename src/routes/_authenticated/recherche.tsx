@@ -9,13 +9,16 @@ import {
   Coins,
   Copy,
   Download,
+  FileText,
   FolderOpen,
+  Gift,
   History,
   Loader2,
   Save,
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  Star,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -24,10 +27,11 @@ import { Input } from "@/components/ui/input";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SEARCH_CATEGORIES, SEARCH_TYPES, type SearchCategoryId, type SearchTypeId } from "@/lib/search-types";
 import { getAvailableTypes, getMyAccount, runLookup } from "@/lib/lookup.functions";
-import { saveDossier } from "@/lib/account.functions";
+import { claimDailyStreak, getLoyaltyState, saveDossier, setFavoriteModules } from "@/lib/account.functions";
 import { formatFields, groupFields } from "@/lib/field-labels";
 import { validateQuery } from "@/lib/query-validation";
 import { privateQueryKey } from "@/lib/account-access";
+import { formatResultsAsCsv, formatResultsAsTxt, triggerDownload } from "@/lib/result-export";
 
 export const Route = createFileRoute("/_authenticated/recherche")({
   validateSearch: z.object({
@@ -60,6 +64,9 @@ function SearchConsole() {
   const account = useServerFn(getMyAccount);
   const lookup = useServerFn(runLookup);
   const save = useServerFn(saveDossier);
+  const loyaltyFn = useServerFn(getLoyaltyState);
+  const saveFavsFn = useServerFn(setFavoriteModules);
+  const claimStreakFn = useServerFn(claimDailyStreak);
 
   const [type, setType] = useState<SearchTypeId>((params.type as SearchTypeId) ?? "identite");
   const [category, setCategory] = useState<SearchCategoryId>("all");
@@ -73,14 +80,45 @@ function SearchConsole() {
   }, [params.type, params.q]);
 
   const accountQuery = useQuery({ queryKey: privateQueryKey("account", user.id), queryFn: () => account({}) });
+  const loyaltyQuery = useQuery({ queryKey: privateQueryKey("loyalty", user.id), queryFn: () => loyaltyFn({}) });
   const availableFn = useServerFn(getAvailableTypes);
   const availableQuery = useQuery({ queryKey: ["available-types"], queryFn: () => availableFn({}) });
   const availableTypes = availableQuery.data;
   const visibleTypes = availableTypes
     ? SEARCH_TYPES.filter((t) => availableTypes.includes(t.id))
     : [];
+  const favoriteIds = loyaltyQuery.data?.favoriteModules ?? [];
+  const favoriteSet = new Set(favoriteIds);
+  const pinnedTypes = visibleTypes.filter((t) => favoriteSet.has(t.id));
   const displayedTypes =
     category === "all" ? visibleTypes : visibleTypes.filter((t) => t.category === category);
+
+  const favMutation = useMutation({
+    mutationFn: (modules: string[]) => saveFavsFn({ data: { modules } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["loyalty"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Mise à jour des favoris impossible."),
+  });
+
+  const streakMutation = useMutation({
+    mutationFn: () => claimStreakFn({}),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["loyalty"] });
+      queryClient.invalidateQueries({ queryKey: ["account"] });
+      if (!res.alreadyClaimed) {
+        toast.success(`+${res.bonusAwarded} crédit${res.bonusAwarded > 1 ? "s" : ""} offert${res.bonusAwarded > 1 ? "s" : ""} ! Série : ${res.currentStreak} j.`);
+      }
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Bonus indisponible."),
+  });
+
+  function toggleFavorite(id: string) {
+    const next = favoriteSet.has(id)
+      ? favoriteIds.filter((m) => m !== id)
+      : [...favoriteIds, id].slice(0, 12);
+    favMutation.mutate(next);
+  }
 
   const mutation = useMutation({
     mutationFn: (vars: { type: SearchTypeId; query: string }) => lookup({ data: vars }),
@@ -134,26 +172,21 @@ function SearchConsole() {
     );
   }, [records, filter]);
 
-  function download(format: "json" | "csv") {
+  function download(format: "json" | "csv" | "txt") {
     if (!mutation.data) return;
-    let blob: Blob;
+    const baseName = `lookupdb-${mutation.data.type}-${Date.now()}`;
     if (format === "json") {
-      blob = new Blob([JSON.stringify(mutation.data, null, 2)], { type: "application/json" });
+      triggerDownload(JSON.stringify(mutation.data, null, 2), `${baseName}.json`, "application/json");
+    } else if (format === "txt") {
+      const txt = formatResultsAsTxt({
+        query: mutation.data.query,
+        searchType: active?.label ?? mutation.data.type,
+        records: filtered,
+      });
+      triggerDownload(txt, `${baseName}.txt`, "text/plain;charset=utf-8");
     } else {
-      const keys = Array.from(new Set(filtered.flatMap((r) => Object.keys(r.fields))));
-      const escape = (v: string) => `"${(/^[=+\-@]/.test(v) ? "'" + v : v).replace(/"/g, '""')}"`;
-      const csv = [
-        ["source", ...keys].map(escape).join(","),
-        ...filtered.map((r) => [r.source, ...keys.map((k) => r.fields[k] ?? "")].map(escape).join(",")),
-      ].join("\n");
-      blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      triggerDownload(formatResultsAsCsv(filtered), `${baseName}.csv`, "text/csv;charset=utf-8");
     }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `lookupdb-${mutation.data.type}-${Date.now()}.${format}`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   function copyRecord(record: ResultRecord) {
@@ -196,6 +229,17 @@ function SearchConsole() {
                 <span className="font-mono font-semibold">{credits}</span>
                 <span className="text-muted-foreground">crédits</span>
               </div>
+              {loyaltyQuery.data && !loyaltyQuery.data.claimedToday && (
+                <Button
+                  variant="hero"
+                  size="sm"
+                  disabled={streakMutation.isPending}
+                  onClick={() => streakMutation.mutate()}
+                >
+                  {streakMutation.isPending ? <Loader2 className="animate-spin" /> : <Gift />}
+                  Bonus du jour
+                </Button>
+              )}
               <Link to="/compte">
                 <Button variant="surface" size="sm">
                   <FolderOpen /> Mon compte
@@ -213,6 +257,40 @@ function SearchConsole() {
 
           {/* category tabs & module grid */}
           <div className="mb-5 space-y-3">
+            {pinnedTypes.length > 0 && (
+              <div className="rounded-xl border border-primary/25 bg-surface/40 p-3">
+                <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary-glow">
+                  <Star className="size-3.5 fill-current" /> Modules favoris ({pinnedTypes.length})
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {pinnedTypes.map((t) => {
+                    const Icon = t.icon;
+                    const selected = t.id === effectiveType;
+                    return (
+                      <button
+                        key={`fav-${t.id}`}
+                        type="button"
+                        onClick={() => {
+                          setType(t.id);
+                          setFormatError(null);
+                        }}
+                        className={
+                          "inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all " +
+                          (selected
+                            ? "border-primary/70 bg-surface-2 text-foreground glow-ring"
+                            : "border-border/70 bg-card/80 text-muted-foreground hover:border-primary/40 hover:text-foreground")
+                        }
+                      >
+                        <span className={`module-logo size-5 ${t.brandClass}`}>
+                          <Icon className="size-3" />
+                        </span>
+                        <span>{t.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1.5">
                 {SEARCH_CATEGORIES.map((cat) => {
@@ -259,26 +337,44 @@ function SearchConsole() {
               {displayedTypes.map((t) => {
                 const Icon = t.icon;
                 const selected = t.id === effectiveType;
+                const isFav = favoriteSet.has(t.id);
                 return (
-                  <button
+                  <div
                     key={t.id}
-                    type="button"
-                    onClick={() => {
-                      setType(t.id);
-                      setFormatError(null);
-                    }}
                     className={
-                      "group flex h-12 min-w-0 items-center gap-2.5 rounded-xl border px-2.5 text-left text-sm font-medium transition-all " +
+                      "group relative flex h-12 min-w-0 items-center rounded-xl border transition-all " +
                       (selected
                         ? "border-primary/70 bg-surface-2 text-foreground glow-ring"
                         : "border-border/70 bg-card/80 text-muted-foreground hover:border-primary/40 hover:bg-surface hover:text-foreground")
                     }
                   >
-                    <span className={`module-logo size-7 ${t.brandClass} group-hover:scale-105`}>
-                      <Icon className="size-4" />
-                    </span>
-                    <span className="truncate">{t.label}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setType(t.id);
+                        setFormatError(null);
+                      }}
+                      className="flex h-full min-w-0 flex-1 items-center gap-2.5 px-2.5 text-left text-sm font-medium"
+                    >
+                      <span className={`module-logo size-7 ${t.brandClass} group-hover:scale-105`}>
+                        <Icon className="size-4" />
+                      </span>
+                      <span className="truncate">{t.label}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={isFav ? `Retirer ${t.label} des favoris` : `Épingler ${t.label} en favori`}
+                      onClick={() => toggleFavorite(t.id)}
+                      className={
+                        "mr-1.5 grid size-7 shrink-0 place-items-center rounded-md transition-colors " +
+                        (isFav
+                          ? "text-warning"
+                          : "text-muted-foreground/40 hover:text-warning group-hover:text-muted-foreground")
+                      }
+                    >
+                      <Star className={`size-3.5 ${isFav ? "fill-current" : ""}`} />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -385,6 +481,9 @@ function SearchConsole() {
                   >
                     {saveMutation.isPending ? <Loader2 className="animate-spin" /> : <Save />}
                     Sauvegarder
+                  </Button>
+                  <Button variant="surface" size="sm" onClick={() => download("txt")}>
+                    <FileText /> TXT
                   </Button>
                   <Button variant="surface" size="sm" onClick={() => download("csv")}>
                     <Download /> CSV

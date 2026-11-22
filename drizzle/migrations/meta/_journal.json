@@ -92,6 +92,13 @@
       "when": 1795389717644,
       "tag": "0012_stripe_auto_credit_fulfillment",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795391615385,
+      "tag": "0013_loyalty_leaderboard_and_news_feed",
+      "breakpoints": true
     }
   ]
 }

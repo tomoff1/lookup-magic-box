@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Activity, ArrowDownRight, ArrowUpRight, Crown, Gauge, Loader2, PlugZap, Sparkles, Users2 } from "lucide-react";
+import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, Crown, Gauge, Loader2, PlugZap, Sparkles, Users2 } from "lucide-react";
 import { getAdminAnalytics } from "@/lib/admin.functions";
+import { SEARCH_TYPES } from "@/lib/search-types";
+
+const MODULE_LABEL = new Map<string, string>(SEARCH_TYPES.map((t) => [t.id, t.label]));
 
 function Kpi({
   icon: Icon,
@@ -57,6 +60,7 @@ export function AnalyticsPanel() {
   const d = q.data;
   const max = Math.max(1, ...d.days.map((x) => x.count));
   const maxType = Math.max(1, ...d.topTypes.map((t) => t.count));
+  const totalTypeSearches = Math.max(1, d.topTypes.reduce((sum, t) => sum + t.count, 0));
 
   return (
     <div className="mt-4 space-y-4">
@@ -93,23 +97,57 @@ export function AnalyticsPanel() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="panel border-border/50 p-6">
-          <div className="mb-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            Modules les plus utilisés
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              <BarChart3 className="size-3.5 text-primary-glow" /> Graphique des recherches par module
+            </div>
+            <span className="font-mono text-[11px] text-muted-foreground">{d.topTypes.length} modules</span>
           </div>
-          <div className="space-y-3">
-            {d.topTypes.slice(0, 8).map((t) => (
-              <div key={t.type}>
-                <div className="mb-1 flex justify-between text-xs">
-                  <span className="font-semibold capitalize">{t.type}</span>
-                  <span className="font-mono text-muted-foreground">{t.count}</span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-surface-lighter">
-                  <div className="h-full rounded-full bg-primary-glow" style={{ width: `${(t.count / maxType) * 100}%` }} />
-                </div>
+          {d.topTypes.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Aucune donnée.</p>
+          ) : (
+            <>
+              <div className="mb-5 flex h-36 items-end gap-2 border-b border-border/50 pb-3">
+                {d.topTypes.slice(0, 10).map((t) => {
+                  const pct = Math.round((t.count / totalTypeSearches) * 100);
+                  const label = MODULE_LABEL.get(t.type) ?? t.type;
+                  return (
+                    <div key={`bar-${t.type}`} className="group relative flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                      <div className="pointer-events-none absolute -top-7 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded border border-border/70 bg-surface px-2 py-0.5 font-mono text-[10px] group-hover:block">
+                        {label} · {t.count} ({pct}%)
+                      </div>
+                      <div
+                        className="w-full max-w-8 rounded-t bg-gradient-to-t from-primary/40 to-primary-glow transition-all group-hover:opacity-90"
+                        style={{ height: `${Math.max(8, (t.count / maxType) * 100)}%` }}
+                      />
+                      <span className="w-full truncate text-center font-mono text-[9px] text-muted-foreground">
+                        {t.type.slice(0, 6)}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
-            ))}
-            {d.topTypes.length === 0 && <p className="text-sm text-muted-foreground">Aucune donnée.</p>}
-          </div>
+              <div className="space-y-2.5">
+                {d.topTypes.slice(0, 8).map((t) => {
+                  const pct = Math.round((t.count / totalTypeSearches) * 100);
+                  const label = MODULE_LABEL.get(t.type) ?? t.type;
+                  return (
+                    <div key={t.type}>
+                      <div className="mb-1 flex justify-between text-xs">
+                        <span className="font-semibold">{label}</span>
+                        <span className="font-mono text-muted-foreground">
+                          {t.count} <span className="text-[10px] opacity-75">({pct}%)</span>
+                        </span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-surface-lighter">
+                        <div className="h-full rounded-full bg-primary-glow" style={{ width: `${(t.count / maxType) * 100}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
 
         <div className="panel border-border/50 p-6">

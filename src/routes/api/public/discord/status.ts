@@ -50,11 +50,19 @@ async function buildEmbed() {
     .maybeSingle();
   const prevDown = new Set(ps?.last_down_modules ?? []);
   const newlyDown = currentDown.filter((c) => !prevDown.has(c));
+  const recovered = [...prevDown].filter((c) => !currentDown.includes(c));
   if (newlyDown.length > 0) {
     const { sendAdminTelegramAlert, escapeHtml } = await import("@/lib/telegram-alerts.server");
     await sendAdminTelegramAlert(
       "module_down",
       `🚨 <b>Module en panne détecté</b>\n\n❌ Hors ligne : <b>${escapeHtml(newlyDown.join(", "))}</b>\n📊 Voir https://lookupdb.org/statut`,
+    );
+  }
+  if (recovered.length > 0) {
+    const { sendAdminTelegramAlert, escapeHtml } = await import("@/lib/telegram-alerts.server");
+    await sendAdminTelegramAlert(
+      "module_down",
+      `✅ <b>Module rétabli</b>\n\n🟢 De retour en ligne : <b>${escapeHtml(recovered.join(", "))}</b>\n📊 Voir https://lookupdb.org/statut`,
     );
   }
   if (JSON.stringify(currentDown) !== JSON.stringify(ps?.last_down_modules ?? [])) {

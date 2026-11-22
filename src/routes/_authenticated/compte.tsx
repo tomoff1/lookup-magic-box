@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import {
+  Award,
   BarChart3,
   Check,
   Coins,
@@ -13,6 +14,7 @@ import {
   Pencil,
   Search,
   ShieldCheck,
+  Sparkles,
   Trash2,
   TrendingUp,
 } from "lucide-react";
@@ -21,13 +23,17 @@ import { Input } from "@/components/ui/input";
 import { SiteHeader, SiteFooter } from "@/components/site/SiteHeader";
 import { VerifiedAdminBadge } from "@/components/site/AdminStatus";
 import { SecurityReferralPanel } from "@/components/account/SecurityReferralPanel";
+import { LoyaltyPanel } from "@/components/account/LoyaltyPanel";
 import { SEARCH_TYPES } from "@/lib/search-types";
 import { getMyAccount } from "@/lib/lookup.functions";
 import { privateQueryKey } from "@/lib/account-access";
+import { getUserLevel } from "@/lib/loyalty";
+import { formatResultsAsCsv, formatResultsAsTxt, triggerDownload, type ExportableRecord } from "@/lib/result-export";
 import {
   deleteDossier,
   getAccountStats,
   getHistory,
+  getLoyaltyState,
   listDossiers,
   updateDisplayName,
 } from "@/lib/account.functions";
@@ -65,6 +71,7 @@ function AccountPage() {
 
   const accountFn = useServerFn(getMyAccount);
   const statsFn = useServerFn(getAccountStats);
+  const loyaltyFn = useServerFn(getLoyaltyState);
   const historyFn = useServerFn(getHistory);
   const dossiersFn = useServerFn(listDossiers);
   const deleteFn = useServerFn(deleteDossier);
@@ -78,6 +85,7 @@ function AccountPage() {
 
   const account = useQuery({ queryKey: privateQueryKey("account", user.id), queryFn: () => accountFn({}) });
   const stats = useQuery({ queryKey: privateQueryKey("account-stats", user.id), queryFn: () => statsFn({}) });
+  const loyalty = useQuery({ queryKey: privateQueryKey("loyalty", user.id), queryFn: () => loyaltyFn({}) });
   const history = useQuery({
     queryKey: privateQueryKey("history", user.id, search, typeFilter, page),
     queryFn: () => historyFn({ data: { search, type: typeFilter, page, pageSize: 25 } }),
@@ -104,6 +112,8 @@ function AccountPage() {
 
   const profile = account.data?.profile;
   const maxDaily = Math.max(1, ...(stats.data?.daily ?? []).map((d) => d.count));
+  const topModule = stats.data?.byType?.[0];
+  const userLevel = getUserLevel(loyalty.data?.allTimeSearches ?? stats.data?.total ?? 0);
 
   function exportHistory() {
     const rows = history.data?.rows ?? [];
@@ -183,9 +193,12 @@ function AccountPage() {
                 </h1>
               )}
               {account.data?.isAdmin && <div className="mt-2"><VerifiedAdminBadge /></div>}
-              <p className="mt-1 font-mono text-xs text-muted-foreground">
-                Formule {profile?.plan ?? "decouverte"} · {profile?.daily_limit ?? 25} recherches / jour
-              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 text-primary-glow">
+                  <Award className="size-3" /> Niv. {userLevel.tier} · {userLevel.name}
+                </span>
+                <span>Formule {profile?.plan ?? "decouverte"} · {profile?.daily_limit ?? 25} recherches / jour</span>
+              </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <div className="panel flex items-center gap-2 px-4 py-2 text-sm">
@@ -221,19 +234,22 @@ function AccountPage() {
 
           {tab === "apercu" && (
             <section className="mt-6 animate-fade-in space-y-6">
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   { label: "Recherches (30 j)", value: stats.data?.total ?? 0, icon: Search },
-                  { label: "Avec résultats", value: stats.data?.hits ?? 0, icon: TrendingUp },
+                  { label: "Crédits dépensés (30 j)", value: stats.data?.creditsSpent ?? 0, icon: Coins },
+                  { label: "Module le plus utilisé", value: topModule ? label(topModule.type) : "—", icon: Sparkles },
                   { label: "Taux de réussite", value: `${stats.data?.successRate ?? 0} %`, icon: BarChart3 },
                 ].map((card) => (
                   <div key={card.label} className="panel lift p-5">
                     <card.icon className="size-4 text-primary-glow" />
-                    <div className="mt-3 font-mono text-3xl font-bold">{card.value}</div>
+                    <div className="mt-3 truncate font-mono text-2xl font-bold">{card.value}</div>
                     <div className="mt-1 text-xs text-muted-foreground">{card.label}</div>
                   </div>
                 ))}
               </div>
+
+              {loyalty.data && <LoyaltyPanel data={loyalty.data} />}
 
               <div className="panel p-5">
                 <h2 className="text-sm font-semibold">Activité des 30 derniers jours</h2>
@@ -416,23 +432,49 @@ function AccountPage() {
                       <span className="font-mono">{d.result_count} enregistrement(s)</span>
                       <span>{new Date(d.created_at).toLocaleDateString("fr-FR")}</span>
                     </div>
-                    <Button
-                      variant="surface"
-                      size="sm"
-                      className="mt-4 w-full"
-                      onClick={() => {
-                        const url = URL.createObjectURL(
-                          new Blob([JSON.stringify(d.payload, null, 2)], { type: "application/json" }),
-                        );
-                        const a = document.createElement("a");
-                        a.href = url;
-                        a.download = `dossier-${d.query}.json`;
-                        a.click();
-                        URL.revokeObjectURL(url);
-                      }}
-                    >
-                      <Download /> Exporter
-                    </Button>
+                    <div className="mt-4 grid grid-cols-3 gap-2">
+                      <Button
+                        variant="surface"
+                        size="sm"
+                        onClick={() => {
+                          const payload = d.payload as { records?: ExportableRecord[] } | null;
+                          const recs = Array.isArray(payload?.records) ? payload.records : [];
+                          const txt = formatResultsAsTxt({
+                            query: d.query,
+                            searchType: label(d.search_type),
+                            records: recs,
+                            createdAt: d.created_at,
+                          });
+                          triggerDownload(txt, `dossier-${d.query}.txt`, "text/plain;charset=utf-8");
+                        }}
+                      >
+                        <Download /> TXT
+                      </Button>
+                      <Button
+                        variant="surface"
+                        size="sm"
+                        onClick={() => {
+                          const payload = d.payload as { records?: ExportableRecord[] } | null;
+                          const recs = Array.isArray(payload?.records) ? payload.records : [];
+                          triggerDownload(formatResultsAsCsv(recs), `dossier-${d.query}.csv`, "text/csv;charset=utf-8");
+                        }}
+                      >
+                        <Download /> CSV
+                      </Button>
+                      <Button
+                        variant="surface"
+                        size="sm"
+                        onClick={() => {
+                          triggerDownload(
+                            JSON.stringify(d.payload, null, 2),
+                            `dossier-${d.query}.json`,
+                            "application/json",
+                          );
+                        }}
+                      >
+                        <Download /> JSON
+                      </Button>
+                    </div>
                   </article>
                 ))}
               </div>

@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Bell, Check, CreditCard, Loader2, RefreshCw, Save, ShieldAlert, X } from "lucide-react";
+import { Activity, Bell, Check, CreditCard, Loader2, RefreshCw, Save, ShieldAlert, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { formatAccountAgeFr } from "@/lib/discord-guard";
 import { formatEur } from "@/lib/payments";
-import { getAdminPaymentData, reviewPaymentOrder, runDiscordGuardNow, saveAdminPaymentSettings } from "@/lib/payments.functions";
+import { checkModulesHealthNow, getAdminPaymentData, reviewPaymentOrder, runDiscordGuardNow, saveAdminPaymentSettings } from "@/lib/payments.functions";
 
 export function PaymentsPanel() {
   const queryClient = useQueryClient();
@@ -16,6 +16,7 @@ export function PaymentsPanel() {
   const saveFn = useServerFn(saveAdminPaymentSettings);
   const reviewFn = useServerFn(reviewPaymentOrder);
   const scanDiscordFn = useServerFn(runDiscordGuardNow);
+  const checkModulesFn = useServerFn(checkModulesHealthNow);
 
   const q = useQuery({ queryKey: ["admin-payments"], queryFn: () => loadFn({}) });
 
@@ -97,11 +98,29 @@ export function PaymentsPanel() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const checkModules = useMutation({
+    mutationFn: () => checkModulesFn({}),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["admin-payments"] });
+      if (res.newlyDown.length > 0) {
+        toast.warning(`Modules en panne détectés : ${res.newlyDown.join(", ")}${res.alerted ? " (alerte Telegram envoyée)" : ""}`);
+      } else if (res.recovered.length > 0) {
+        toast.success(`Modules rétablis : ${res.recovered.join(", ")}${res.alerted ? " (notification Telegram envoyée)" : ""}`);
+      } else if (res.downModules.length > 0) {
+        toast.info(`${res.downModules.length} module(s) toujours hors ligne : ${res.downModules.join(", ")}`);
+      } else {
+        toast.success(`Tous les ${res.totalModules} modules sont opérationnels.`);
+      }
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const orders = (q.data?.orders ?? []).filter((o) => !onlyPending || o.status === "pending");
   const pendingCount = (q.data?.orders ?? []).filter((o) => o.status === "pending").length;
   const discordAlerts = q.data?.discordAlerts ?? [];
   const guardError = q.data?.settings?.discord_guard_last_error ?? "";
   const guardLastCheck = q.data?.settings?.discord_guard_last_check_at;
+  const downModules = q.data?.settings?.last_down_modules ?? [];
 
   return (
     <div className="mt-4 space-y-6">
@@ -167,6 +186,32 @@ export function PaymentsPanel() {
             {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
             Enregistrer les réglages
           </Button>
+        </div>
+      </div>
+
+      <div className="panel overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-5 py-4">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <Activity className="size-4 text-primary" /> Surveillance des modules (alertes Telegram)
+          </div>
+          <Button size="sm" variant="surface" disabled={checkModules.isPending} onClick={() => checkModules.mutate()}>
+            {checkModules.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+            Vérifier les modules maintenant
+          </Button>
+        </div>
+        <div className="px-5 py-4 text-xs text-muted-foreground">
+          {downModules.length === 0 ? (
+            <span className="text-success">Aucun module signalé en panne actuellement. Vérification automatique toutes les 5 minutes.</span>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-destructive font-semibold">En panne :</span>
+              {downModules.map((m) => (
+                <span key={m} className="rounded-full border border-destructive/40 bg-destructive/10 px-2.5 py-0.5 font-mono text-destructive">
+                  {m}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

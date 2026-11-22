@@ -775,6 +775,44 @@ export type Database = {
         }
         Relationships: []
       }
+      user_loyalty: {
+        Row: {
+          best_streak: number
+          current_streak: number
+          favorite_modules: string[]
+          last_checkin_day: string | null
+          total_streak_bonus: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          best_streak?: number
+          current_streak?: number
+          favorite_modules?: string[]
+          last_checkin_day?: string | null
+          total_streak_bonus?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          best_streak?: number
+          current_streak?: number
+          favorite_modules?: string[]
+          last_checkin_day?: string | null
+          total_streak_bonus?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_loyalty_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -819,6 +857,18 @@ export type Database = {
           user_id: string
         }[]
       }
+      claim_daily_streak: {
+        Args: never
+        Returns: {
+          already_claimed: boolean
+          best_streak: number
+          bonus_awarded: number
+          checkin_day: string
+          credits_after: number
+          current_streak: number
+          total_streak_bonus: number
+        }[]
+      }
       claim_referral: {
         Args: { _code: string; _referred_id: string }
         Returns: boolean
@@ -858,6 +908,29 @@ export type Database = {
       }
       plan_daily_credits: { Args: { _plan: string }; Returns: number }
       public_admin_status: { Args: never; Returns: Json }
+      public_announcements_feed: {
+        Args: { _limit?: number }
+        Returns: {
+          active: boolean
+          created_at: string
+          cta_label: string
+          cta_url: string
+          id: string
+          message: string
+          title: string
+          variant: string
+        }[]
+      }
+      public_weekly_leaderboard: {
+        Args: { _limit?: number }
+        Returns: {
+          best_streak: number
+          handle: string
+          rank: number
+          total_searches: number
+          weekly_searches: number
+        }[]
+      }
       refresh_daily_credits: {
         Args: { _user_id: string }
         Returns: {
@@ -875,6 +948,7 @@ export type Database = {
           retry_after_seconds: number
         }[]
       }
+      set_favorite_modules: { Args: { _modules: string[] }; Returns: string[] }
       tg_consume_credit: { Args: { _tid: number }; Returns: number }
     }
     Enums: {

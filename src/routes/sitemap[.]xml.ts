@@ -7,6 +7,8 @@ const PATHS: Array<{ path: string; changefreq: "weekly" | "monthly"; priority: s
   { path: "/", changefreq: "weekly", priority: "1.0" },
   { path: "/tarifs", changefreq: "monthly", priority: "0.8" },
   { path: "/statut", changefreq: "weekly", priority: "0.6" },
+  { path: "/classement", changefreq: "weekly", priority: "0.7" },
+  { path: "/actualites", changefreq: "weekly", priority: "0.7" },
   { path: "/sources", changefreq: "weekly", priority: "0.7" },
   { path: "/auth", changefreq: "monthly", priority: "0.6" },
 ];

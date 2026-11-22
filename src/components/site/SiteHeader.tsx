@@ -104,6 +104,18 @@ export function SiteHeader() {
         Statut
       </Link>
       <Link
+        to="/classement"
+        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+      >
+        Classement
+      </Link>
+      <Link
+        to="/actualites"
+        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+      >
+        Actualités
+      </Link>
+      <Link
         to="/tarifs"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
@@ -217,6 +229,8 @@ export function SiteFooter() {
           <Link to="/sources" className="hover:text-foreground">Sources</Link>
           <Link to="/tarifs" className="hover:text-foreground">Tarifs</Link>
           <Link to="/statut" className="hover:text-foreground">Statut</Link>
+          <Link to="/classement" className="hover:text-foreground">Classement</Link>
+          <Link to="/actualites" className="hover:text-foreground">Actualités</Link>
           <Link to="/faq" className="hover:text-foreground">FAQ</Link>
           <Link to="/conditions" className="hover:text-foreground">Conditions</Link>
           <Link to="/recherche" className="hover:text-foreground">Recherche</Link>

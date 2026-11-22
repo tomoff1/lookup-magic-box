@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as ActualitesRouteImport } from './routes/actualites'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ClassementRouteImport } from './routes/classement'
 import { Route as ConditionsRouteImport } from './routes/conditions'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
@@ -38,9 +40,19 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ActualitesRoute = ActualitesRouteImport.update({
+  id: '/actualites',
+  path: '/actualites',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClassementRoute = ClassementRouteImport.update({
+  id: '/classement',
+  path: '/classement',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConditionsRoute = ConditionsRouteImport.update({
@@ -127,7 +139,9 @@ const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/actualites': typeof ActualitesRoute
   '/auth': typeof AuthRoute
+  '/classement': typeof ClassementRoute
   '/conditions': typeof ConditionsRoute
   '/faq': typeof FaqRoute
   '/maintenance': typeof MaintenanceRoute
@@ -147,7 +161,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/actualites': typeof ActualitesRoute
   '/auth': typeof AuthRoute
+  '/classement': typeof ClassementRoute
   '/conditions': typeof ConditionsRoute
   '/faq': typeof FaqRoute
   '/maintenance': typeof MaintenanceRoute
@@ -169,7 +185,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/actualites': typeof ActualitesRoute
   '/auth': typeof AuthRoute
+  '/classement': typeof ClassementRoute
   '/conditions': typeof ConditionsRoute
   '/faq': typeof FaqRoute
   '/maintenance': typeof MaintenanceRoute
@@ -191,7 +209,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/actualites'
     | '/auth'
+    | '/classement'
     | '/conditions'
     | '/faq'
     | '/maintenance'
@@ -211,7 +231,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/actualites'
     | '/auth'
+    | '/classement'
     | '/conditions'
     | '/faq'
     | '/maintenance'
@@ -232,7 +254,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/actualites'
     | '/auth'
+    | '/classement'
     | '/conditions'
     | '/faq'
     | '/maintenance'
@@ -254,7 +278,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  ActualitesRoute: typeof ActualitesRoute
   AuthRoute: typeof AuthRoute
+  ClassementRoute: typeof ClassementRoute
   ConditionsRoute: typeof ConditionsRoute
   FaqRoute: typeof FaqRoute
   MaintenanceRoute: typeof MaintenanceRoute
@@ -286,11 +312,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/actualites': {
+      id: '/actualites'
+      path: '/actualites'
+      fullPath: '/actualites'
+      preLoaderRoute: typeof ActualitesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/classement': {
+      id: '/classement'
+      path: '/classement'
+      fullPath: '/classement'
+      preLoaderRoute: typeof ClassementRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/conditions': {
@@ -426,7 +466,9 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  ActualitesRoute: ActualitesRoute,
   AuthRoute: AuthRoute,
+  ClassementRoute: ClassementRoute,
   ConditionsRoute: ConditionsRoute,
   FaqRoute: FaqRoute,
   MaintenanceRoute: MaintenanceRoute,
