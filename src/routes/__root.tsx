@@ -17,6 +17,7 @@ import { DiscordFloatingButton, TelegramFloatingButton } from "@/components/site
 import { VisitTracker } from "@/components/site/VisitTracker";
 import { MaintenanceGate } from "@/components/site/MaintenanceGate";
 import { AccountSessionBoundary } from "@/components/site/AccountSessionBoundary";
+import { PaymentTestModeBanner } from "@/components/payments/PaymentTestModeBanner";
 
 function NotFoundComponent() {
   return (
@@ -133,6 +134,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AccountSessionBoundary>
         <MaintenanceGate>
+          <PaymentTestModeBanner />
           <Outlet />
         </MaintenanceGate>
       </AccountSessionBoundary>

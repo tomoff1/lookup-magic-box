@@ -2,6 +2,7 @@ export type PaymentMethod = "litecoin" | "paypal" | "card";
 
 export interface CreditPack {
   id: string;
+  stripePriceId: string;
   name: string;
   credits: number;
   priceEur: number;
@@ -13,40 +14,54 @@ export interface CreditPack {
 export const CREDIT_PACKS: CreditPack[] = [
   {
     id: "pack-10",
+    stripePriceId: "pack_10_eur",
     name: "Pack Mini",
     credits: 10,
     priceEur: 2.0,
-    features: ["10 crédits sans expiration", "Tous les modules actifs", "Validation rapide"],
+    features: ["10 crédits sans expiration", "Crédité instantanément 24h/24 par carte", "Tous les modules actifs"],
   },
   {
     id: "pack-50",
+    stripePriceId: "pack_50_eur",
     name: "Starter",
     credits: 50,
     priceEur: 7.99,
-    features: ["50 crédits sans expiration", "Tous les modules actifs", "Export JSON"],
+    features: ["50 crédits sans expiration", "Crédité instantanément 24h/24 par carte", "Tous les modules actifs", "Export JSON"],
   },
   {
     id: "pack-200",
+    stripePriceId: "pack_200_eur",
     name: "Pro",
     credits: 200,
     priceEur: 19.99,
     highlight: true,
     badge: "Populaire",
-    features: ["200 crédits sans expiration", "Toutes les sources actives", "Export JSON & CSV", "Support prioritaire"],
+    features: ["200 crédits sans expiration", "Crédité instantanément 24h/24 par carte", "Export JSON & CSV", "Support prioritaire"],
   },
   {
     id: "pack-600",
+    stripePriceId: "pack_600_eur",
     name: "Analyste",
     credits: 600,
     priceEur: 49.0,
-    features: ["600 crédits sans expiration", "Recherches intensives", "Export JSON & CSV", "Support prioritaire"],
+    features: ["600 crédits sans expiration", "Crédité instantanément 24h/24 par carte", "Recherches intensives", "Export JSON & CSV"],
   },
   {
     id: "pack-1500",
+    stripePriceId: "pack_1500_eur",
     name: "Agence",
     credits: 1500,
     priceEur: 99.0,
-    features: ["1 500 crédits sans expiration", "Accès prioritaire", "Support dédié Discord & Telegram"],
+    features: ["1 500 crédits sans expiration", "Crédité instantanément 24h/24 par carte", "Accès prioritaire", "Support dédié Discord & Telegram"],
+  },
+  {
+    id: "pack-5000",
+    stripePriceId: "pack_5000_eur",
+    name: "Ultime",
+    credits: 5000,
+    priceEur: 249.0,
+    badge: "Meilleur prix/cr",
+    features: ["5 000 crédits sans expiration", "Crédité instantanément 24h/24 par carte", "Tarif au crédit le plus bas", "Support VIP prioritaire"],
   },
 ];
 

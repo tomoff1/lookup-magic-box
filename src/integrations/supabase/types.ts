@@ -641,6 +641,50 @@ export type Database = {
         }
         Relationships: []
       }
+      stripe_credit_fulfillments: {
+        Row: {
+          amount_eur: number
+          created_at: string
+          credits: number
+          environment: string
+          id: string
+          pack_id: string
+          pack_name: string
+          stripe_session_id: string
+          user_id: string
+        }
+        Insert: {
+          amount_eur: number
+          created_at?: string
+          credits: number
+          environment?: string
+          id?: string
+          pack_id: string
+          pack_name: string
+          stripe_session_id: string
+          user_id: string
+        }
+        Update: {
+          amount_eur?: number
+          created_at?: string
+          credits?: number
+          environment?: string
+          id?: string
+          pack_id?: string
+          pack_name?: string
+          stripe_session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stripe_credit_fulfillments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       telegram_search_logs: {
         Row: {
           created_at: string
@@ -791,6 +835,18 @@ export type Database = {
           daily_left: number
           daily_limit: number
         }[]
+      }
+      fulfill_stripe_credit_order: {
+        Args: {
+          _amount_eur: number
+          _credits: number
+          _environment?: string
+          _pack_id: string
+          _pack_name: string
+          _session_id: string
+          _user_id: string
+        }
+        Returns: boolean
       }
       grant_daily_five_credit_bonus: { Args: never; Returns: number }
       has_role: {
