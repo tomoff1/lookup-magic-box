@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { SEARCH_TYPES, type SearchTypeId } from "@/lib/search-types";
+import { SEARCH_CATEGORIES, SEARCH_TYPES, type SearchCategoryId, type SearchTypeId } from "@/lib/search-types";
 import { getAvailableTypes, getMyAccount, runLookup } from "@/lib/lookup.functions";
 import { saveDossier } from "@/lib/account.functions";
 import { formatFields, groupFields } from "@/lib/field-labels";
@@ -62,6 +62,7 @@ function SearchConsole() {
   const save = useServerFn(saveDossier);
 
   const [type, setType] = useState<SearchTypeId>((params.type as SearchTypeId) ?? "identite");
+  const [category, setCategory] = useState<SearchCategoryId>("all");
   const [query, setQuery] = useState(params.q ?? "");
   const [formatError, setFormatError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
@@ -78,6 +79,8 @@ function SearchConsole() {
   const visibleTypes = availableTypes
     ? SEARCH_TYPES.filter((t) => availableTypes.includes(t.id))
     : [];
+  const displayedTypes =
+    category === "all" ? visibleTypes : visibleTypes.filter((t) => t.category === category);
 
   const mutation = useMutation({
     mutationFn: (vars: { type: SearchTypeId; query: string }) => lookup({ data: vars }),
@@ -208,37 +211,77 @@ function SearchConsole() {
             </div>
           </div>
 
-          {/* type selector */}
-          <div className="mb-4 grid min-h-11 grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            {availableQuery.isPending && (
-              <div className="col-span-2 flex h-11 items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" /> Vérification des modules disponibles…
+          {/* category tabs & module grid */}
+          <div className="mb-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {SEARCH_CATEGORIES.map((cat) => {
+                  const count =
+                    cat.id === "all"
+                      ? visibleTypes.length
+                      : visibleTypes.filter((t) => t.category === cat.id).length;
+                  const isCurrent = category === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setCategory(cat.id)}
+                      className={
+                        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors " +
+                        (isCurrent
+                          ? "border-primary/60 bg-primary text-primary-foreground"
+                          : "border-border/70 bg-surface/60 text-muted-foreground hover:border-primary/40 hover:text-foreground")
+                      }
+                    >
+                      <span>{cat.label}</span>
+                      {!availableQuery.isPending && (
+                        <span className={`font-mono text-[10px] ${isCurrent ? "opacity-80" : "text-muted-foreground"}`}>
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
-            )}
-            {visibleTypes.map((t) => {
-              const Icon = t.icon;
-              const selected = t.id === effectiveType;
-              return (
-                <Button
-                  key={t.id}
-                  type="button"
-                  variant="surface"
-                  onClick={() => {
-                    setType(t.id);
-                    setFormatError(null);
-                  }}
-                  className={
-                    "h-11 min-w-0 justify-start px-3 text-sm " +
-                    (selected
-                      ? "border-primary/60 bg-primary/15 text-foreground glow-ring"
-                      : "text-muted-foreground hover:border-primary/35 hover:text-foreground")
-                  }
-                >
-                  <Icon className="size-4" />
-                  <span className="truncate">{t.label}</span>
-                </Button>
-              );
-            })}
+              {active && (
+                <span className="hidden font-mono text-xs text-muted-foreground sm:inline">
+                  Module actif : <strong className="text-foreground">{active.label}</strong>
+                </span>
+              )}
+            </div>
+
+            <div className="grid min-h-12 grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {availableQuery.isPending && (
+                <div className="col-span-full flex h-12 items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" /> Vérification des modules disponibles…
+                </div>
+              )}
+              {displayedTypes.map((t) => {
+                const Icon = t.icon;
+                const selected = t.id === effectiveType;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setType(t.id);
+                      setFormatError(null);
+                    }}
+                    className={
+                      "group flex h-12 min-w-0 items-center gap-2.5 rounded-xl border px-2.5 text-left text-sm font-medium transition-all " +
+                      (selected
+                        ? "border-primary/70 bg-surface-2 text-foreground glow-ring"
+                        : "border-border/70 bg-card/80 text-muted-foreground hover:border-primary/40 hover:bg-surface hover:text-foreground")
+                    }
+                  >
+                    <span className={`module-logo size-7 ${t.brandClass} group-hover:scale-105`}>
+                      <Icon className="size-4" />
+                    </span>
+                    <span className="truncate">{t.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* search bar */}
@@ -257,7 +300,13 @@ function SearchConsole() {
             className="panel relative flex flex-col gap-3 p-3 hairline-top sm:flex-row sm:items-center"
           >
             <div className="flex flex-1 items-center gap-3 px-2">
-              <Search className="size-5 shrink-0 text-muted-foreground" />
+              {active ? (
+                <span className={`module-logo size-8 ${active.brandClass}`}>
+                  <active.icon className="size-4" />
+                </span>
+              ) : (
+                <Search className="size-5 shrink-0 text-muted-foreground" />
+              )}
               <Input
                 value={query}
                 onChange={(e) => {

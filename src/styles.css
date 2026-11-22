@@ -108,6 +108,27 @@
   --glow-primary: 0 0 0 1px color-mix(in oklab, var(--primary) 35%, var(--border)), 0 12px 32px -16px color-mix(in oklab, var(--success) 25%, transparent);
   --glow-soft: 0 0 0 1px var(--border);
   --shadow-panel: 0 1px 0 0 color-mix(in oklab, var(--foreground) 5%, transparent) inset, 0 8px 24px -18px oklch(0 0 0 / 0.7);
+
+  /* Official brand badge tokens for search modules */
+  --brand-snapchat-bg: oklch(0.91 0.19 102);
+  --brand-snapchat-fg: oklch(0.14 0.01 90);
+  --brand-discord-bg: oklch(0.56 0.21 274);
+  --brand-youtube-bg: oklch(0.56 0.23 27);
+  --brand-twitch-bg: oklch(0.55 0.24 295);
+  --brand-reddit-bg: oklch(0.62 0.22 36);
+  --brand-tiktok-bg: oklch(0.18 0.02 260);
+  --brand-tiktok-fg: oklch(0.84 0.16 195);
+  --brand-steam-bg: oklch(0.42 0.12 246);
+  --brand-roblox-bg: oklch(0.28 0.01 260);
+  --brand-fivem-bg: oklch(0.67 0.20 46);
+  --brand-xbox-bg: oklch(0.54 0.17 145);
+  --brand-minecraft-bg: oklch(0.58 0.18 142);
+  --brand-github-bg: oklch(0.24 0.01 260);
+  --brand-medal-bg: oklch(0.76 0.16 78);
+  --brand-medal-fg: oklch(0.14 0.01 80);
+  --brand-crypto-bg: oklch(0.71 0.18 58);
+  --brand-crypto-fg: oklch(0.14 0.01 60);
+  --brand-on-color: oklch(0.99 0 0);
 }
 
 /* Single dark identity — .dark mirrors :root so shadcn variants stay stable. */
@@ -164,6 +185,90 @@
 
 @utility glow-soft {
   box-shadow: var(--glow-soft);
+}
+
+@utility module-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  flex-shrink: 0;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+@utility brand-snapchat {
+  background-color: var(--brand-snapchat-bg);
+  color: var(--brand-snapchat-fg);
+}
+@utility brand-discord {
+  background-color: var(--brand-discord-bg);
+  color: var(--brand-on-color);
+}
+@utility brand-youtube {
+  background-color: var(--brand-youtube-bg);
+  color: var(--brand-on-color);
+}
+@utility brand-twitch {
+  background-color: var(--brand-twitch-bg);
+  color: var(--brand-on-color);
+}
+@utility brand-reddit {
+  background-color: var(--brand-reddit-bg);
+  color: var(--brand-on-color);
+}
+@utility brand-tiktok {
+  background-color: var(--brand-tiktok-bg);
+  color: var(--brand-tiktok-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--brand-tiktok-fg) 40%, transparent);
+}
+@utility brand-steam {
+  background-color: var(--brand-steam-bg);
+  color: var(--brand-on-color);
+}
+@utility brand-roblox {
+  background-color: var(--brand-roblox-bg);
+  color: var(--brand-on-color);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+@utility brand-fivem {
+  background-color: var(--brand-fivem-bg);
+  color: var(--brand-on-color);
+}
+@utility brand-xbox {
+  background-color: var(--brand-xbox-bg);
+  color: var(--brand-on-color);
+}
+@utility brand-minecraft {
+  background-color: var(--brand-minecraft-bg);
+  color: var(--brand-on-color);
+}
+@utility brand-github {
+  background-color: var(--brand-github-bg);
+  color: var(--brand-on-color);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+@utility brand-medal {
+  background-color: var(--brand-medal-bg);
+  color: var(--brand-medal-fg);
+}
+@utility brand-crypto {
+  background-color: var(--brand-crypto-bg);
+  color: var(--brand-crypto-fg);
+}
+@utility brand-osint {
+  background-color: color-mix(in oklab, var(--success) 18%, var(--surface));
+  color: var(--success);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--success) 35%, transparent);
+}
+@utility brand-identity {
+  background-color: color-mix(in oklab, var(--chart-3) 18%, var(--surface));
+  color: var(--chart-3);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--chart-3) 35%, transparent);
+}
+@utility brand-finance {
+  background-color: color-mix(in oklab, var(--warning) 18%, var(--surface));
+  color: var(--warning);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--warning) 35%, transparent);
 }
 
 @keyframes orb-float {
