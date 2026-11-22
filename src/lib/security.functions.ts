@@ -67,7 +67,7 @@ async function hashClientIp(rawIp: string): Promise<string> {
     .join("");
 }
 
-/** Contrôle anti-faux comptes avant création (e-mail jetable, limite IP 24h, anti-bot). */
+/** Contrôle anti-faux comptes avant création (e-mail jetable, anti-bot). */
 export const checkSignupGuard = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => signupGuardSchema.parse(input))
   .handler(async ({ data }) => {
@@ -82,17 +82,8 @@ export const checkSignupGuard = createServerFn({ method: "POST" })
       "unknown";
     const ipHash = await hashClientIp(rawIp);
 
-    const since = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
-    const { count } = await supabaseAdmin
-      .from("signup_attempts")
-      .select("id", { count: "exact", head: true })
-      .eq("ip_hash", ipHash)
-      .eq("blocked", false)
-      .gte("created_at", since);
-
     const decision = evaluateSignupGuard({
       email: data.email,
-      recentCountForIp: count ?? 0,
       honeypot: data.honeypot,
       elapsedMs: data.elapsedMs,
       challengeA: data.challengeA,
@@ -127,7 +118,7 @@ const pseudoSignupSchema = z.object({
   challengeAnswer: z.number().int().min(0).max(100),
 });
 
-/** Crée un compte par pseudo (confirmé côté serveur après contrôle anti-bot et limite IP). */
+/** Crée un compte par pseudo (confirmé côté serveur après contrôle anti-bot). */
 export const registerPseudoAccount = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => pseudoSignupSchema.parse(input))
   .handler(async ({ data }) => {
@@ -142,18 +133,9 @@ export const registerPseudoAccount = createServerFn({ method: "POST" })
       "unknown";
     const ipHash = await hashClientIp(rawIp);
 
-    const since = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
-    const { count } = await supabaseAdmin
-      .from("signup_attempts")
-      .select("id", { count: "exact", head: true })
-      .eq("ip_hash", ipHash)
-      .eq("blocked", false)
-      .gte("created_at", since);
-
     const authEmail = `${data.username}@${INTERNAL_PSEUDO_DOMAIN}`;
     const decision = evaluateSignupGuard({
       email: authEmail,
-      recentCountForIp: count ?? 0,
       honeypot: data.honeypot,
       elapsedMs: data.elapsedMs,
       challengeA: data.challengeA,

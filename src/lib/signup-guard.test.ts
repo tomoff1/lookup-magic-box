@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { evaluateSignupGuard, MAX_SIGNUPS_PER_IP_24H, MIN_FORM_FILL_MS } from "./signup-guard";
+import { evaluateSignupGuard, MIN_FORM_FILL_MS } from "./signup-guard";
 
 const validInput = {
   email: "alice@gmail.com",
-  recentCountForIp: 0,
   honeypot: "",
   elapsedMs: MIN_FORM_FILL_MS + 500,
   challengeA: 4,
@@ -33,10 +32,11 @@ describe("evaluateSignupGuard", () => {
     if (!res2.allowed) expect(res2.reason).toBe("disposable_email");
   });
 
-  it("blocks when IP has reached the 24h signup limit", () => {
-    const res = evaluateSignupGuard({ ...validInput, recentCountForIp: MAX_SIGNUPS_PER_IP_24H });
-    expect(res.allowed).toBe(false);
-    if (!res.allowed) expect(res.reason).toBe("ip_rate_limit");
+  it("allows repeated signups from the same connection without IP rate limit", () => {
+    expect(evaluateSignupGuard({ ...validInput, recentCountForIp: 10 })).toEqual({
+      allowed: true,
+      domain: "gmail.com",
+    });
   });
 
   it("blocks honeypot, too-fast submissions, and wrong anti-bot answers", () => {

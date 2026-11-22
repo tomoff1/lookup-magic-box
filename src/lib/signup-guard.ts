@@ -1,4 +1,3 @@
-export const MAX_SIGNUPS_PER_IP_24H = 2;
 export const MIN_FORM_FILL_MS = 1500;
 
 export const INTERNAL_PSEUDO_DOMAIN = "lookupdb.local";
@@ -94,7 +93,7 @@ export type SignupGuardResult =
 
 export function evaluateSignupGuard(input: {
   email: string;
-  recentCountForIp: number;
+  recentCountForIp?: number;
   honeypot: string;
   elapsedMs: number;
   challengeA: number;
@@ -146,15 +145,6 @@ export function evaluateSignupGuard(input: {
       domain,
       reason: "disposable_email",
       message: "Les adresses e-mail jetables ou temporaires ne sont pas acceptées.",
-    };
-  }
-
-  if (input.recentCountForIp >= MAX_SIGNUPS_PER_IP_24H) {
-    return {
-      allowed: false,
-      domain,
-      reason: "ip_rate_limit",
-      message: "Trop de comptes créés depuis cette connexion récemment. Réessaie demain.",
     };
   }
 
