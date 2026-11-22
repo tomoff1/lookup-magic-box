@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { LogOut, Menu, Shield } from "lucide-react";
+import { CreditCard, LogOut, Menu, Shield, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
@@ -87,22 +87,27 @@ export function SiteHeader() {
 
   const nav = (
     <>
-      <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+      <span className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-surface/60 px-2.5 py-1 text-xs text-muted-foreground">
         <OnlineDot count={online} />
         <span className="font-mono text-foreground">{online}</span> en ligne
       </span>
-      <Link
-        to="/tarifs"
-        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-      >
-        Tarifs
-      </Link>
-
       <Link
         to="/sources"
         className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         Sources
+      </Link>
+      <Link
+        to="/statut"
+        className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+      >
+        Statut
+      </Link>
+      <Link
+        to="/tarifs"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <CreditCard className="size-3.5 text-success" /> Crédits
       </Link>
       <a
         href={DISCORD_URL}
@@ -159,15 +164,10 @@ export function SiteHeader() {
   return (
     <>
     <AnnouncementBar />
-    <div className="border-b border-border bg-surface px-10 py-2 text-center font-mono text-[11px] text-muted-foreground">
-      <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener" className="hover:text-foreground">
-        <span className="text-success">LookupDB est ouvert</span> · Annonces sur Discord ↗
-      </a>
-    </div>
-    <header className="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Brand />
-        <nav className="hidden items-center gap-6 xl:flex">{nav}</nav>
+        <nav className="hidden items-center gap-5 xl:flex">{nav}</nav>
         <Button
           variant="ghost"
           size="icon"
@@ -175,11 +175,14 @@ export function SiteHeader() {
           aria-label="Menu"
           onClick={() => setOpen((v) => !v)}
         >
-          <Menu />
+          {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </Button>
       </div>
       {open && (
-        <nav className="flex flex-col items-start gap-4 border-t border-border/70 px-5 py-5 xl:hidden bg-background">
+        <nav
+          onClick={() => setOpen(false)}
+          className="flex flex-col items-start gap-4 border-t border-border/70 bg-background/95 px-5 py-5 backdrop-blur-xl xl:hidden"
+        >
           {nav}
         </nav>
       )}

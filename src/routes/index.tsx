@@ -1,9 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Bot,
+  CreditCard,
+  Database,
+  KeyRound,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
 import { useOnlineCount } from "@/hooks/useOnlineCount";
-import { useEffect, useState } from "react";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 import { getSiteOrigin } from "@/lib/site-origin.functions";
 
@@ -42,55 +52,166 @@ export const Route = createFileRoute("/")({
 
 function LandingPage() {
   return (
-    <div className="archive-home min-h-screen font-mono">
+    <div className="min-h-screen">
       <SiteHeader />
-      <main className="mx-auto max-w-5xl px-4">
-        <section className="border-b border-border pb-8 pt-8 text-center sm:pt-10">
-          <h1 className="sr-only">LookupDB</h1>
-          <pre aria-hidden="true" className="archive-wordmark mx-auto w-fit max-w-full select-none text-left text-foreground">{`██╗      ██████╗  ██████╗ ██╗  ██╗██╗   ██╗██████╗ ██████╗ ██████╗ 
-██║     ██╔═══██╗██╔═══██╗██║ ██╔╝██║   ██║██╔══██╗██╔══██╗██╔══██╗
-██║     ██║   ██║██║   ██║█████╔╝ ██║   ██║██████╔╝██║  ██║██████╔╝
-██║     ██║   ██║██║   ██║██╔═██╗ ██║   ██║██╔═══╝ ██║  ██║██╔══██╗
-███████╗╚██████╔╝╚██████╔╝██║  ██╗╚██████╔╝██║     ██████╔╝██████╔╝
-╚══════╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═╝ ╚═════╝ ╚═╝     ╚═════╝ ╚═════╝ `}</pre>
-          <p className="mt-5 text-xs text-muted-foreground">[ communauté officielle · LookupDB ]</p>
-          <nav aria-label="Accès rapides" className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs">
-            <Button asChild variant="link" className="h-auto p-0 text-xs"><Link to="/recherche">[ Recherche ]</Link></Button>
-            <Button asChild variant="link" className="h-auto p-0 text-xs"><Link to="/compte">[ Mon compte ]</Link></Button>
-            <Button asChild variant="link" className="h-auto p-0 text-xs"><a href={DISCORD_URL} target="_blank" rel="noreferrer noopener">[ Discord ↗ ]</a></Button>
-          </nav>
-          <LiveBadge />
-          <h2 className="mt-4 text-lg font-bold text-success sm:text-xl"><TypeLine text="LookupDB est de retour." /></h2>
-          <p className="mx-auto mt-3 max-w-lg text-xs leading-6 text-muted-foreground">Le site est ouvert. Connectez-vous et lancez vos recherches dès maintenant.</p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <Button asChild size="sm"><Link to="/recherche">Lancer une recherche <ArrowRight className="size-3.5" /></Link></Button>
-            <Button asChild size="sm" variant="surface"><a href={DISCORD_URL} target="_blank" rel="noreferrer noopener"><DiscordIcon className="size-3.5" /> Rejoindre le Discord <ArrowUpRight className="size-3" /></a></Button>
+      <main>
+        <section className="relative overflow-hidden border-b border-border/70 py-16 sm:py-24">
+          <div className="pointer-events-none absolute inset-0 grid-backdrop" />
+          <div className="relative mx-auto max-w-6xl px-5 text-center">
+            <LiveBadge />
+            <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl">
+              Moteur OSINT rapide, complet et structuré
+            </h1>
+            <p className="mx-auto mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg">
+              Interrogez plus de 25 modules publics en un clic : Discord, Roblox, Steam, Snapchat, IBAN, VIN, Email, Téléphone et IP. 25 crédits offerts chaque jour + 5 bonus à 20h.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Button asChild variant="hero" size="lg">
+                <Link to="/recherche">
+                  <Search className="size-4" /> Lancer une recherche <ArrowRight className="size-4" />
+                </Link>
+              </Button>
+              <Button asChild variant="surface" size="lg">
+                <Link to="/tarifs">
+                  <CreditCard className="size-4 text-success" /> Acheter des crédits
+                </Link>
+              </Button>
+              <Button asChild variant="ghost" size="lg">
+                <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener">
+                  <DiscordIcon className="size-4" /> Discord <ArrowUpRight className="size-3.5" />
+                </a>
+              </Button>
+            </div>
+
+            <div className="mx-auto mt-12 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { value: "25+", label: "Modules OSINT actifs" },
+                { value: "25 / jour", label: "Crédits gratuits" },
+                { value: "+5 à 20h", label: "Bonus quotidien" },
+                { value: "Web & Bot", label: "Site, Telegram & API" },
+              ].map((kpi) => (
+                <div key={kpi.label} className="panel px-4 py-4 text-left">
+                  <div className="font-mono text-xl font-bold text-foreground sm:text-2xl">{kpi.value}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{kpi.label}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
         <ModuleTicker />
-        <section className="py-5" aria-labelledby="news-title">
-          <div className="mb-3 flex items-center justify-between gap-4">
-            <h2 id="news-title" className="font-mono text-xs font-semibold uppercase">Dernières annonces</h2>
-            <span className="font-mono text-[10px] text-muted-foreground">01 ANNONCE</span>
-          </div>
-          <div className="border-y border-border">
-            <div className="hidden grid-cols-[110px_1fr_160px] gap-5 bg-surface px-4 py-3 font-mono text-[10px] uppercase text-muted-foreground sm:grid">
-              <span>Statut</span><span>Annonce</span><span className="text-right">Canal officiel</span>
+
+        <section className="mx-auto max-w-6xl px-5 py-14" aria-labelledby="modules-title">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-widest text-success">Plateforme complète</p>
+              <h2 id="modules-title" className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+                Tout ce dont vous avez besoin pour vos vérifications
+              </h2>
             </div>
-            <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener" className="group grid items-center gap-3 px-4 py-3 transition-colors hover:bg-surface sm:grid-cols-[110px_1fr_160px] sm:gap-5">
-              <span className="flex items-center gap-2 font-mono text-[11px] text-success"><span className="size-1.5 rounded-full bg-success" /> EN LIGNE</span>
-              <div><h3 className="text-sm font-semibold">LookupDB est ouvert</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Nouveaux modules de recherche : Discord, Roblox, Steam, Twitch, IBAN, VIN et plus.</p></div>
-              <span className="flex items-center gap-2 text-xs text-muted-foreground group-hover:text-foreground sm:justify-end">Discord <ArrowUpRight className="size-3.5" /></span>
-            </a>
+            <Button asChild variant="link" className="px-0 text-xs">
+              <Link to="/statut">
+                Voir le statut des modules en direct <ArrowRight className="size-3.5" />
+              </Link>
+            </Button>
+          </div>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                icon: Database,
+                title: "Multi-sources OSINT",
+                desc: "Discord, Roblox, Steam, Twitch, Snapchat, IBAN, VIN, Email, IP et Recherche ALL.",
+              },
+              {
+                icon: Bot,
+                title: "Bot Telegram intégré",
+                desc: "Lancez vos recherches directement depuis @Lookupdb1obot en français ou en anglais.",
+              },
+              {
+                icon: KeyRound,
+                title: "Accès & Sécurité",
+                desc: "Inscription rapide par pseudo, e-mail ou Google, avec double authentification 2FA.",
+              },
+              {
+                icon: Sparkles,
+                title: "Dossiers & Export",
+                desc: "Sauvegardez vos résultats dans votre espace privé et exportez-les en JSON ou CSV.",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className="panel lift p-6">
+                  <div className="inline-flex size-10 items-center justify-center rounded-lg border border-border bg-surface text-foreground">
+                    <Icon className="size-5" />
+                  </div>
+                  <h3 className="mt-4 text-base font-semibold">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
+                </div>
+              );
+            })}
           </div>
         </section>
 
-        <section className="grid gap-5 border-t border-border py-5 sm:grid-cols-2 sm:gap-10">
-          <div><h2 className="font-mono text-xs font-semibold uppercase">Votre espace</h2><p className="mt-3 text-xs leading-6 text-muted-foreground">Votre compte et vos dossiers restent accessibles.</p>
-            <Button asChild variant="link" className="mt-2 h-auto px-0"><Link to="/compte">Accéder à mon espace <ArrowRight className="size-3.5" /></Link></Button>
+        <section className="border-y border-border/70 bg-surface/35 py-14" aria-labelledby="credits-title">
+          <div className="mx-auto max-w-6xl px-5">
+            <div className="panel flex flex-col items-start justify-between gap-6 p-7 sm:flex-row sm:items-center sm:p-9">
+              <div className="max-w-xl">
+                <div className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-widest text-warning">
+                  <Zap className="size-3.5" /> Crédits sans expiration
+                </div>
+                <h2 id="credits-title" className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+                  Besoin de plus de recherches ? Rechargez en quelques secondes
+                </h2>
+                <p className="mt-2.5 text-sm text-muted-foreground">
+                  Packs dès 2,00 € (10 à 1 500 crédits). Paiement par <strong className="text-foreground">Litecoin (-10 %)</strong>, <strong className="text-foreground">PayPal</strong> ou <strong className="text-foreground">Carte bancaire</strong>.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Button asChild variant="hero" size="lg">
+                  <Link to="/tarifs">
+                    <CreditCard className="size-4" /> Voir les packs <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+                <Button asChild variant="surface" size="lg">
+                  <Link to="/auth" search={{ mode: "signup" }}>
+                    Créer un compte
+                  </Link>
+                </Button>
+              </div>
+            </div>
           </div>
-          <div><h2 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase"><ShieldCheck className="size-3.5" /> Cadre d’usage</h2><p className="mt-3 text-xs leading-6 text-muted-foreground">Usage légal uniquement. Aucune publication de données personnelles ni de contenu de harcèlement.</p></div>
+        </section>
+
+        <section className="mx-auto grid max-w-6xl gap-6 px-5 py-12 sm:grid-cols-2">
+          <div className="panel p-6">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Dernière annonce
+            </h2>
+            <h3 className="mt-3 text-base font-semibold">LookupDB est ouvert — Inscription par pseudo réactivée</h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              Créez votre compte par pseudo, e-mail ou Google et profitez de 25 crédits quotidiens + 5 crédits bonus chaque jour à 20h.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-4 text-xs">
+              <Link to="/compte" className="inline-flex items-center gap-1 font-medium text-foreground hover:underline">
+                Accéder à mon espace <ArrowRight className="size-3.5" />
+              </Link>
+              <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+                Discord officiel <ArrowUpRight className="size-3.5" />
+              </a>
+            </div>
+          </div>
+          <div className="panel p-6">
+            <h2 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <ShieldCheck className="size-3.5 text-success" /> Cadre d’usage
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              Usage strictement légal uniquement. Vos recherches et dossiers restent privés sur votre compte. Aucune publication de données personnelles ni de contenu de harcèlement.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted-foreground">
+              <Link to="/faq" className="hover:text-foreground">Questions fréquentes</Link>
+              <Link to="/conditions" className="hover:text-foreground">Conditions d'utilisation</Link>
+            </div>
+          </div>
         </section>
       </main>
       <SiteFooter />
@@ -101,21 +222,11 @@ function LandingPage() {
 function LiveBadge() {
   const online = useOnlineCount();
   return (
-    <div className="mx-auto mt-6 inline-flex items-center gap-2 border border-success/40 bg-success/10 px-3 py-1 text-[11px] text-success">
+    <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-success/35 bg-success/10 px-3.5 py-1.5 font-mono text-xs text-success">
       <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-success/70" /><span className="relative inline-flex size-2 rounded-full bg-success" /></span>
       {Math.max(online, 1)} personne{Math.max(online, 1) > 1 ? "s" : ""} en ligne maintenant
     </div>
   );
-}
-
-function TypeLine({ text }: { text: string }) {
-  const [n, setN] = useState(text.length);
-  useEffect(() => {
-    setN(0);
-    const id = setInterval(() => setN((v) => (v >= text.length ? (clearInterval(id), v) : v + 1)), 55);
-    return () => clearInterval(id);
-  }, [text]);
-  return <>{text.slice(0, n)}<span className="animate-pulse">▌</span></>;
 }
 
 const MODULES = ["Discord", "Roblox", "Steam", "Twitch", "Snapchat", "IBAN", "VIN", "Email", "Téléphone", "IP", "Pseudo", "Recherche ALL", "Telegram bot"];
@@ -123,8 +234,8 @@ const MODULES = ["Discord", "Roblox", "Steam", "Twitch", "Snapchat", "IBAN", "VI
 function ModuleTicker() {
   const items = [...MODULES, ...MODULES];
   return (
-    <div className="relative overflow-hidden border-b border-border py-3" aria-label="Modules disponibles">
-      <div className="lookup-marquee flex w-max gap-8 whitespace-nowrap text-[11px] uppercase text-muted-foreground">
+    <div className="relative overflow-hidden border-b border-border/70 bg-surface/40 py-3" aria-label="Modules disponibles">
+      <div className="lookup-marquee flex w-max gap-8 whitespace-nowrap font-mono text-[11px] uppercase text-muted-foreground">
         {items.map((m, i) => (<span key={i}><span className="text-success">▸</span> {m}</span>))}
       </div>
     </div>

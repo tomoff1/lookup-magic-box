@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Brand } from "@/components/site/SiteHeader";
-import { checkLoginBlock, checkSignupGuard, registerLoginAttempt } from "@/lib/security.functions";
+import { checkLoginBlock, checkSignupGuard, registerLoginAttempt, registerPseudoAccount } from "@/lib/security.functions";
 import { finalizeNewSignup } from "@/lib/referral.functions";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -56,6 +56,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const checkBlock = useServerFn(checkLoginBlock);
   const checkSignup = useServerFn(checkSignupGuard);
+  const registerPseudo = useServerFn(registerPseudoAccount);
   const registerAttempt = useServerFn(registerLoginAttempt);
   const finalizeSignup = useServerFn(finalizeNewSignup);
 
@@ -88,7 +89,6 @@ function AuthPage() {
 
   useEffect(() => {
     if (isSignup) {
-      setIdentity("email");
       resetChallenge();
     }
   }, [isSignup]);
@@ -122,7 +122,7 @@ function AuthPage() {
     });
   }, [navigate]);
 
-  const usesUsername = !isSignup && identity === "username";
+  const usesUsername = identity === "username";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -143,11 +143,39 @@ function AuthPage() {
         if (!Number.isFinite(parsedAnswer)) {
           throw new Error("Réponds à la vérification anti-bot pour continuer.");
         }
+        const elapsedMs = formOpenedAt > 0 ? Math.max(0, Date.now() - formOpenedAt) : 0;
+        if (usesUsername) {
+          const created = await registerPseudo({
+            data: {
+              username: cleanUsername,
+              displayName: username.trim() || cleanUsername,
+              password,
+              honeypot,
+              elapsedMs,
+              challengeA: challenge.a,
+              challengeB: challenge.b,
+              challengeAnswer: parsedAnswer,
+            },
+          });
+          if (!created.ok) {
+            resetChallenge();
+            throw new Error(created.message);
+          }
+          const { error: loginErr } = await supabase.auth.signInWithPassword({
+            email: authEmail,
+            password,
+          });
+          if (loginErr) throw loginErr;
+          await finalizeSignup({ data: { referralCode } }).catch(() => null);
+          try { sessionStorage.removeItem("lookupdb_ref"); } catch { /* ignore */ }
+          navigate({ to: "/recherche" });
+          return;
+        }
         const guard = await checkSignup({
           data: {
             email: authEmail,
             honeypot,
-            elapsedMs: formOpenedAt > 0 ? Math.max(0, Date.now() - formOpenedAt) : 0,
+            elapsedMs,
             challengeA: challenge.a,
             challengeB: challenge.b,
             challengeAnswer: parsedAnswer,
@@ -330,7 +358,7 @@ function AuthPage() {
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {isSignup
-              ? "25 crédits offerts dès que ton adresse e-mail est confirmée (ou immédiatement avec Google)."
+              ? "25 crédits offerts par jour — inscription par pseudo, e-mail ou Google."
               : "Accédez à votre console de recherche."}
           </p>
 
@@ -385,38 +413,36 @@ function AuthPage() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          {!isSignup && (
-            <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface/50 p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setIdentity("email");
-                  setError(null);
-                }}
-                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  identity === "email"
-                    ? "bg-primary/15 text-primary-glow"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <AtSign className="size-3.5" /> Email
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIdentity("username");
-                  setError(null);
-                }}
-                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  identity === "username"
-                    ? "bg-primary/15 text-primary-glow"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <User className="size-3.5" /> Pseudo
-              </button>
-            </div>
-          )}
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface/50 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setIdentity("username");
+                setError(null);
+              }}
+              className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                identity === "username"
+                  ? "bg-primary/15 text-primary-glow"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <User className="size-3.5" /> Pseudo
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIdentity("email");
+                setError(null);
+              }}
+              className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                identity === "email"
+                  ? "bg-primary/15 text-primary-glow"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <AtSign className="size-3.5" /> Email
+            </button>
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {(usesUsername || isSignup) && (

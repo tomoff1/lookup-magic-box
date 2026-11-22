@@ -1,7 +1,7 @@
 export const MAX_SIGNUPS_PER_IP_24H = 2;
 export const MIN_FORM_FILL_MS = 1500;
 
-const INTERNAL_PSEUDO_DOMAIN = "lookupdb.local";
+export const INTERNAL_PSEUDO_DOMAIN = "lookupdb.local";
 
 /** Domaines d'adresses e-mail jetables / temporaires bloqués à l'inscription. */
 export const DISPOSABLE_EMAIL_DOMAINS = new Set([
@@ -139,16 +139,8 @@ export function evaluateSignupGuard(input: {
     };
   }
 
-  if (domain === INTERNAL_PSEUDO_DOMAIN || domain.endsWith(`.${INTERNAL_PSEUDO_DOMAIN}`)) {
-    return {
-      allowed: false,
-      domain,
-      reason: "pseudo_signup_disabled",
-      message: "L'inscription sans e-mail n'est plus autorisée. Utilise une vraie adresse e-mail ou Google.",
-    };
-  }
-
-  if (isDisposableEmailDomain(domain)) {
+  const isPseudoAccount = domain === INTERNAL_PSEUDO_DOMAIN;
+  if (!isPseudoAccount && isDisposableEmailDomain(domain)) {
     return {
       allowed: false,
       domain,

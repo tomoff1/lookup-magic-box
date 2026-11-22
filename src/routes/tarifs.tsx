@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Sparkles, Zap } from "lucide-react";
+import { Check, CreditCard, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
 import { useAccountSession } from "@/components/site/AccountSessionBoundary";
@@ -83,6 +83,17 @@ function PricingPage() {
             <p className="mt-4 text-muted-foreground">
               Une recherche = un crédit. Paiement par Litecoin (-10%), PayPal ou Carte — les crédits achetés n'expirent jamais.
             </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-3 py-1 font-mono text-warning">
+                <Zap className="size-3.5" /> Litecoin (-10 %)
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 font-mono text-foreground">
+                <CreditCard className="size-3.5 text-success" /> PayPal & Carte
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 font-mono text-muted-foreground">
+                <ShieldCheck className="size-3.5 text-success" /> Crédits sans expiration
+              </span>
+            </div>
           </div>
 
           <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

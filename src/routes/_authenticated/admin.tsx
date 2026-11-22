@@ -6,16 +6,30 @@ import { toast } from "sonner";
 import {
   Activity,
   Ban,
+  BarChart3,
+  Bot,
   Coins,
+  CreditCard,
   Database,
+  Globe,
+  KeyRound,
+  LayoutDashboard,
   Loader2,
+  Megaphone,
+  Plug,
+  RefreshCw,
+  ScrollText,
+  ShieldAlert,
   ShieldCheck,
+  Trophy,
+  UserPlus,
   Users,
   Search,
   Clock,
   User as UserIcon,
   Crown,
   Filter,
+  Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +61,64 @@ import { fr } from "date-fns/locale";
 
 const PLANS = ["decouverte", "starter", "pro", "illimite"] as const;
 
+type AdminTab =
+  | "overview"
+  | "analytics"
+  | "traffic"
+  | "signups"
+  | "users"
+  | "connectors"
+  | "sources"
+  | "logs"
+  | "maintenance"
+  | "announcements"
+  | "security"
+  | "telegram"
+  | "leaderboard"
+  | "apikeys"
+  | "payments";
+
+const NAV_GROUPS: Array<{
+  title: string;
+  items: Array<{ id: AdminTab; label: string; icon: typeof LayoutDashboard }>;
+}> = [
+  {
+    title: "Pilotage",
+    items: [
+      { id: "overview", label: "Supervision", icon: LayoutDashboard },
+      { id: "analytics", label: "Statistiques", icon: BarChart3 },
+      { id: "traffic", label: "Audience du site", icon: Globe },
+      { id: "leaderboard", label: "Classement", icon: Trophy },
+    ],
+  },
+  {
+    title: "Membres & Revenus",
+    items: [
+      { id: "users", label: "Utilisateurs", icon: Users },
+      { id: "signups", label: "Inscriptions", icon: UserPlus },
+      { id: "payments", label: "Paiements & Alertes", icon: CreditCard },
+    ],
+  },
+  {
+    title: "Infrastructure",
+    items: [
+      { id: "connectors", label: "Passerelles API", icon: Plug },
+      { id: "sources", label: "Bases de données", icon: Database },
+      { id: "apikeys", label: "Clés API", icon: KeyRound },
+      { id: "telegram", label: "Bot Telegram", icon: Bot },
+    ],
+  },
+  {
+    title: "Sécurité & Site",
+    items: [
+      { id: "security", label: "Sécurité", icon: ShieldAlert },
+      { id: "logs", label: "Journal d'activité", icon: ScrollText },
+      { id: "announcements", label: "Annonces", icon: Megaphone },
+      { id: "maintenance", label: "Maintenance", icon: Wrench },
+    ],
+  },
+];
+
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
@@ -71,9 +143,7 @@ function AdminPage() {
   const flipSource = useServerFn(toggleSource);
   const roleFn = useServerFn(setUserRole);
   const planFn = useServerFn(updateUserPlan);
-  const [tab, setTab] = useState<
-    "overview" | "analytics" | "traffic" | "signups" | "users" | "connectors" | "sources" | "logs" | "maintenance" | "announcements" | "security" | "telegram" | "leaderboard" | "apikeys" | "payments"
-  >("overview");
+  const [tab, setTab] = useState<AdminTab>("overview");
   const [detailUser, setDetailUser] = useState<string | null>(null);
 
   const [userFilter, setUserFilter] = useState("");
@@ -177,90 +247,110 @@ function AdminPage() {
 
   const data = q.data!;
   const stats = [
-    { icon: Users, label: "Utilisateurs", value: data.stats.totalUsers },
-    { icon: Activity, label: "Requêtes", value: data.stats.totalSearches },
-    { icon: Coins, label: "Consommation", value: `${data.stats.creditsSpent} pts` },
-    { icon: Ban, label: "Suspensions", value: data.stats.banned },
+    { icon: Users, label: "Utilisateurs", value: data.stats.totalUsers.toLocaleString("fr-FR"), tone: "text-foreground" },
+    { icon: Activity, label: "Requêtes totales", value: data.stats.totalSearches.toLocaleString("fr-FR"), tone: "text-success" },
+    { icon: Coins, label: "Crédits utilisés", value: `${data.stats.creditsSpent.toLocaleString("fr-FR")} pts`, tone: "text-warning" },
+    { icon: Ban, label: "Suspensions", value: data.stats.banned.toLocaleString("fr-FR"), tone: "text-destructive" },
   ];
+  const activeMeta = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.id === tab);
 
   return (
     <div className="min-h-screen">
       <SiteHeader />
       <div className="relative">
-        <div className="pointer-events-none absolute inset-0 grid-backdrop opacity-50" />
-        <div className="relative mx-auto max-w-6xl px-5 py-10">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-xs text-primary-glow"><ShieldCheck className="size-3.5" /> ADMINISTRATEUR</div>
-              <h1 className="flex flex-wrap items-center gap-3 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-                Console Admin
-                <span className="rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 font-mono text-xs text-primary-glow">V3</span>
+        <div className="pointer-events-none absolute inset-0 grid-backdrop opacity-40" />
+        <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6">
+          <div className="panel flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <div className="inline-flex items-center gap-2 rounded-full border border-success/35 bg-success/10 px-3 py-1 font-mono text-[11px] font-semibold text-success">
+                <ShieldCheck className="size-3.5" /> CONSOLE ADMIN V4
+              </div>
+              <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                {activeMeta?.label ?? "Console Admin"}
               </h1>
-
+              <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                Pilotage temps réel : membres, paiements, passerelles API, sécurité et bot Telegram.
+              </p>
             </div>
-            <div className="panel flex items-center gap-3 px-4 py-3">
-              <UserIcon className="size-5 text-primary-glow" />
-              <div className="text-sm font-semibold">{data.currentAdmin?.display_name ?? "Admin"}</div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                type="button"
+                variant="surface"
+                size="sm"
+                onClick={() => {
+                  invalidate();
+                  toast.success("Données actualisées");
+                }}
+              >
+                <RefreshCw className="size-3.5" /> Actualiser
+              </Button>
+              <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface/70 px-3.5 py-2">
+                <span className="grid size-7 place-items-center rounded-md bg-primary/10 text-primary-glow">
+                  <Crown className="size-4" />
+                </span>
+                <div className="leading-tight">
+                  <div className="text-xs font-semibold text-foreground">{data.currentAdmin?.display_name ?? "Admin"}</div>
+                  <div className="font-mono text-[10px] text-success">Session vérifiée</div>
+                </div>
+              </div>
             </div>
-            <p className="text-sm text-muted-foreground sm:text-base">
-              Supervision globale : comptes, connecteurs API et journaux de sécurité.
-            </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {stats.map((s) => {
               const Icon = s.icon;
               return (
-                <div key={s.label} className="panel flex flex-col justify-between border-border/50 bg-surface/40 p-5 backdrop-blur-sm transition-colors hover:bg-surface/60">
-                  <Icon className="mb-4 size-5 text-primary-glow" />
-                  <div>
-                    <div className="text-2xl font-bold tracking-tight">{s.value}</div>
-                    <div className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/80">
+                <div key={s.label} className="panel flex items-center justify-between gap-3 p-4 sm:p-5">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       {s.label}
                     </div>
+                    <div className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-foreground">{s.value}</div>
+                  </div>
+                  <div className={`grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-surface ${s.tone}`}>
+                    <Icon className="size-4" />
                   </div>
                 </div>
               );
             })}
           </div>
 
-          <div className="mt-10 flex flex-wrap gap-1.5 pb-2 lg:flex-nowrap lg:overflow-x-auto lg:scrollbar-none">
-            {(
-              [
-                ["overview", "Supervision"],
-                ["analytics", "Statistiques"],
+          <div className="mt-6 grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+            <aside className="panel p-3 lg:sticky lg:top-20">
+              <div className="space-y-4">
+                {NAV_GROUPS.map((group) => (
+                  <div key={group.title}>
+                    <div className="px-2.5 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                      {group.title}
+                    </div>
+                    <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
+                      {group.items.map((item) => {
+                        const Icon = item.icon;
+                        const active = tab === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setTab(item.id)}
+                            className={
+                              "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors " +
+                              (active
+                                ? "bg-primary text-primary-foreground font-semibold"
+                                : "text-muted-foreground hover:bg-surface hover:text-foreground")
+                            }
+                          >
+                            <Icon className="size-3.5 shrink-0" />
+                            <span className="truncate">{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </aside>
 
-                ["traffic", "Audience du site"],
-                ["signups", "Inscriptions"],
-                ["leaderboard", "Classement"],
-                ["security", "Sécurité"],
-                ["telegram", "Bot Telegram"],
-                ["payments", "Paiements & Alertes"],
-                ["apikeys", "Clés API"],
-                ["users", "Utilisateurs"],
-                ["connectors", "Passerelles API"],
-                ["sources", "Bases de données"],
-                ["logs", "Journal d'activité"],
-                ["announcements", "Annonces"],
-                ["maintenance", "Maintenance"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                className={
-                  "whitespace-nowrap rounded-full border px-5 py-2 text-xs font-semibold uppercase tracking-wider transition-all " +
-                  (tab === id
-                    ? "border-primary/50 bg-primary/10 text-primary-glow"
-                    : "border-border/50 bg-surface/50 text-muted-foreground hover:border-border hover:bg-surface hover:text-foreground")
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
+            <div className="min-w-0">
           {tab === "overview" && <OverviewPanel onOpenUser={setDetailUser} />}
           {tab === "analytics" && <AnalyticsPanel />}
 
@@ -401,6 +491,8 @@ function AdminPage() {
               </div>
             </>
           )}
+            </div>
+          </div>
 
           <UserDetailDialog userId={detailUser} onClose={() => setDetailUser(null)} />
         </div>

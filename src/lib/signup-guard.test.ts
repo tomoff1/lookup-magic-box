@@ -16,10 +16,11 @@ describe("evaluateSignupGuard", () => {
     expect(evaluateSignupGuard(validInput)).toEqual({ allowed: true, domain: "gmail.com" });
   });
 
-  it("blocks pseudo-only @lookupdb.local signups", () => {
-    const res = evaluateSignupGuard({ ...validInput, email: "bot123@lookupdb.local" });
-    expect(res.allowed).toBe(false);
-    if (!res.allowed) expect(res.reason).toBe("pseudo_signup_disabled");
+  it("accepts pseudo @lookupdb.local signups when anti-bot and IP checks pass", () => {
+    expect(evaluateSignupGuard({ ...validInput, email: "analyste_01@lookupdb.local" })).toEqual({
+      allowed: true,
+      domain: "lookupdb.local",
+    });
   });
 
   it("blocks disposable email domains and their subdomains", () => {

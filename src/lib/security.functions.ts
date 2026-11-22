@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { evaluateSignupGuard } from "@/lib/signup-guard";
+import { evaluateSignupGuard, INTERNAL_PSEUDO_DOMAIN } from "@/lib/signup-guard";
 
 const identifierSchema = z.object({
   identifier: z.string().trim().min(1).max(200),
@@ -110,4 +110,85 @@ export const checkSignupGuard = createServerFn({ method: "POST" })
     return decision.allowed
       ? { allowed: true as const }
       : { allowed: false as const, message: decision.message };
+  });
+
+const pseudoSignupSchema = z.object({
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9._-]{3,30}$/, "Pseudo invalide : 3 à 30 caractères (lettres, chiffres, . _ -)."),
+  displayName: z.string().trim().max(40).optional(),
+  password: z.string().min(8, "8 caractères minimum pour le mot de passe.").max(72),
+  honeypot: z.string().max(200).optional().default(""),
+  elapsedMs: z.number().int().min(0).max(86_400_000),
+  challengeA: z.number().int().min(1).max(20),
+  challengeB: z.number().int().min(1).max(20),
+  challengeAnswer: z.number().int().min(0).max(100),
+});
+
+/** Crée un compte par pseudo (confirmé côté serveur après contrôle anti-bot et limite IP). */
+export const registerPseudoAccount = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => pseudoSignupSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { getRequestHeader } = await import("@tanstack/react-start/server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const forwarded = getRequestHeader("x-forwarded-for") ?? "";
+    const rawIp =
+      getRequestHeader("cf-connecting-ip") ||
+      forwarded.split(",")[0]?.trim() ||
+      getRequestHeader("x-real-ip") ||
+      "unknown";
+    const ipHash = await hashClientIp(rawIp);
+
+    const since = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+    const { count } = await supabaseAdmin
+      .from("signup_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("ip_hash", ipHash)
+      .eq("blocked", false)
+      .gte("created_at", since);
+
+    const authEmail = `${data.username}@${INTERNAL_PSEUDO_DOMAIN}`;
+    const decision = evaluateSignupGuard({
+      email: authEmail,
+      recentCountForIp: count ?? 0,
+      honeypot: data.honeypot,
+      elapsedMs: data.elapsedMs,
+      challengeA: data.challengeA,
+      challengeB: data.challengeB,
+      challengeAnswer: data.challengeAnswer,
+    });
+
+    await supabaseAdmin.from("signup_attempts").insert({
+      ip_hash: ipHash,
+      email_domain: decision.domain,
+      blocked: !decision.allowed,
+      reason: decision.allowed ? null : decision.reason,
+    });
+
+    if (!decision.allowed) {
+      return { ok: false as const, message: decision.message };
+    }
+
+    const { error } = await supabaseAdmin.auth.admin.createUser({
+      email: authEmail,
+      password: data.password,
+      email_confirm: true,
+      user_metadata: {
+        username: data.username,
+        display_name: data.displayName?.trim() || data.username,
+      },
+    });
+
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (msg.includes("already") || msg.includes("exists") || msg.includes("registered")) {
+        return { ok: false as const, message: "Ce pseudo est déjà utilisé. Choisis-en un autre." };
+      }
+      return { ok: false as const, message: "Impossible de créer le compte pour le moment." };
+    }
+
+    return { ok: true as const };
   });

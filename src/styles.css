@@ -63,23 +63,23 @@
 }
 
 :root {
-  --radius: 0.25rem;
-  --background: oklch(0.105 0 0);
-  --foreground: oklch(0.94 0 0);
-  --surface: oklch(0.15 0 0);
-  --surface-2: oklch(0.20 0 0);
-  --card: oklch(0.14 0 0);
+  --radius: 0.5rem;
+  --background: oklch(0.10 0.005 260);
+  --foreground: oklch(0.95 0 0);
+  --surface: oklch(0.145 0.006 260);
+  --surface-2: oklch(0.195 0.008 260);
+  --card: oklch(0.135 0.006 260);
   --card-foreground: var(--foreground);
   --popover: oklch(0.17 0 0);
   --popover-foreground: var(--foreground);
   --primary: oklch(0.90 0 0);
   --primary-foreground: var(--background);
   --primary-glow: oklch(0.98 0 0);
-  --secondary: oklch(0.22 0 0);
+  --secondary: oklch(0.21 0.006 260);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.20 0 0);
-  --muted-foreground: oklch(0.65 0 0);
-  --accent: oklch(0.25 0 0);
+  --muted: oklch(0.19 0.005 260);
+  --muted-foreground: oklch(0.67 0 0);
+  --accent: oklch(0.23 0.006 260);
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.68 0.19 25);
   --destructive-foreground: oklch(0.99 0 0);
@@ -87,8 +87,8 @@
   --success-foreground: var(--background);
   --warning: oklch(0.81 0.13 85);
   --warning-foreground: var(--background);
-  --border: oklch(0.27 0 0);
-  --input: oklch(0.29 0 0);
+  --border: oklch(0.25 0.006 260);
+  --input: oklch(0.28 0.006 260);
   --ring: var(--primary);
   --chart-1: var(--primary);
   --chart-2: var(--success);
@@ -104,10 +104,10 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
   --gradient-brand: linear-gradient(var(--primary), var(--primary));
-  --gradient-panel: linear-gradient(var(--card), var(--card));
-  --glow-primary: 0 0 0 1px var(--border);
+  --gradient-panel: linear-gradient(180deg, color-mix(in oklab, var(--surface) 75%, var(--card)), var(--card));
+  --glow-primary: 0 0 0 1px color-mix(in oklab, var(--primary) 35%, var(--border)), 0 12px 32px -16px color-mix(in oklab, var(--success) 25%, transparent);
   --glow-soft: 0 0 0 1px var(--border);
-  --shadow-panel: none;
+  --shadow-panel: 0 1px 0 0 color-mix(in oklab, var(--foreground) 5%, transparent) inset, 0 8px 24px -18px oklch(0 0 0 / 0.7);
 }
 
 /* Single dark identity — .dark mirrors :root so shadcn variants stay stable. */
@@ -455,24 +455,18 @@
 @keyframes v4-grid-drift { from { background-position: 0 0, 0 0; } to { background-position: 0 48px, 48px 0; } }
 @keyframes v4-rise { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes v4-glow { 0%,100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 0%, transparent); } 50% { box-shadow: 0 0 24px -6px color-mix(in oklab, var(--success) 45%, transparent); } }
-@keyframes v4-scan { from { transform: translateY(-100%); } to { transform: translateY(100vh); } }
 body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; opacity: .35;
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; opacity: .28;
   background-image: linear-gradient(color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px);
   background-size: 48px 48px; animation: v4-grid-drift 12s linear infinite;
   mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%);
 }
-body::after {
-  content: ""; position: fixed; left: 0; right: 0; top: 0; height: 120px; pointer-events: none; z-index: 60;
-  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--success) 6%, transparent), transparent);
-  animation: v4-scan 7s linear infinite;
-}
-main > section, main > div, .glass-card { animation: v4-rise .6s cubic-bezier(.2,.7,.2,1) both; }
-main > *:nth-child(2) { animation-delay: .08s; } main > *:nth-child(3) { animation-delay: .16s; } main > *:nth-child(4) { animation-delay: .24s; } main > *:nth-child(5) { animation-delay: .32s; }
+main > section, main > div, .glass-card { animation: v4-rise .45s cubic-bezier(.2,.7,.2,1) both; }
+main > *:nth-child(2) { animation-delay: .06s; } main > *:nth-child(3) { animation-delay: .12s; } main > *:nth-child(4) { animation-delay: .18s; } main > *:nth-child(5) { animation-delay: .24s; }
 .glass-card, [data-slot="card"] { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
 .glass-card:hover, [data-slot="card"]:hover { transform: translateY(-2px); border-color: color-mix(in oklab, var(--success) 40%, var(--border)); box-shadow: 0 10px 30px -12px color-mix(in oklab, var(--success) 35%, transparent); }
 [data-slot="button"] { transition: transform .15s ease, box-shadow .2s ease; }
 [data-slot="button"]:hover { transform: translateY(-1px); box-shadow: 0 0 18px -6px color-mix(in oklab, var(--success) 60%, transparent); }
 [data-slot="button"]:active { transform: scale(.97); }
 .archive-wordmark { text-shadow: 0 0 12px color-mix(in oklab, var(--success) 35%, transparent); animation: v4-glow 4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { body::before, body::after, main > section, main > div, .glass-card, .archive-wordmark { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { body::before, main > section, main > div, .glass-card, .archive-wordmark { animation: none !important; } }
