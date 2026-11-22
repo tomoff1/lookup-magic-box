@@ -78,6 +78,13 @@
       "when": 1795226224046,
       "tag": "0010_discord_new_account_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795307634388,
+      "tag": "0011_create_signup_attempts",
+      "breakpoints": true
     }
   ]
 }

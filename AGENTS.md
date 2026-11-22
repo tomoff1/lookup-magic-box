@@ -20,6 +20,7 @@
 - All signed-in server functions use the app-owned active-account middleware layered over generated authentication, so suspensions block existing tokens without modifying generated integrations.
 - Mount session isolation once at the root and scope personal query keys by user ID, so account switches cannot reuse private data or local page state.
 - Write account suspensions through the server-only client after caller-scoped administrator validation; protected profile columns intentionally deny ordinary authenticated writes.
+- Enforce anti-fake-account signup checks (disposable-domain rejection, 24h hashed-IP rate limit in service-only `signup_attempts`, and anti-bot challenge) server-side in `checkSignupGuard`, and restrict legacy pseudo-only accounts to login only.
 
 ## Maintenance mode
 - Keep the maintenance switch in the single-row `public.site_settings` table and gate it once in `__root`, always leaving `/auth` and `/reset-password` open so an administrator can always sign in and lift the maintenance.

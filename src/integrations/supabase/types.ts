@@ -551,6 +551,33 @@ export type Database = {
         }
         Relationships: []
       }
+      signup_attempts: {
+        Row: {
+          blocked: boolean
+          created_at: string
+          email_domain: string
+          id: string
+          ip_hash: string
+          reason: string | null
+        }
+        Insert: {
+          blocked?: boolean
+          created_at?: string
+          email_domain: string
+          id?: string
+          ip_hash: string
+          reason?: string | null
+        }
+        Update: {
+          blocked?: boolean
+          created_at?: string
+          email_domain?: string
+          id?: string
+          ip_hash?: string
+          reason?: string | null
+        }
+        Relationships: []
+      }
       site_settings: {
         Row: {
           id: number

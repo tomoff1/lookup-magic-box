@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Brand } from "@/components/site/SiteHeader";
-import { checkLoginBlock, registerLoginAttempt } from "@/lib/security.functions";
+import { checkLoginBlock, checkSignupGuard, registerLoginAttempt } from "@/lib/security.functions";
 import { finalizeNewSignup } from "@/lib/referral.functions";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -55,6 +55,7 @@ function AuthPage() {
   const { mode, ref } = Route.useSearch();
   const navigate = useNavigate();
   const checkBlock = useServerFn(checkLoginBlock);
+  const checkSignup = useServerFn(checkSignupGuard);
   const registerAttempt = useServerFn(registerLoginAttempt);
   const finalizeSignup = useServerFn(finalizeNewSignup);
 
@@ -64,13 +65,33 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [referralCode, setReferralCode] = useState((ref ?? "").trim().toUpperCase());
+  const [honeypot, setHoneypot] = useState("");
+  const [formOpenedAt, setFormOpenedAt] = useState(0);
+  const [challenge, setChallenge] = useState({ a: 4, b: 3 });
+  const [challengeInput, setChallengeInput] = useState("");
   const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  function resetChallenge() {
+    setChallenge({
+      a: Math.floor(Math.random() * 8) + 2,
+      b: Math.floor(Math.random() * 8) + 1,
+    });
+    setChallengeInput("");
+    setFormOpenedAt(Date.now());
+  }
+
   useEffect(() => setIsSignup(mode === "signup"), [mode]);
+
+  useEffect(() => {
+    if (isSignup) {
+      setIdentity("email");
+      resetChallenge();
+    }
+  }, [isSignup]);
 
   useEffect(() => {
     if (ref?.trim()) {
@@ -101,7 +122,7 @@ function AuthPage() {
     });
   }, [navigate]);
 
-  const usesUsername = identity === "username";
+  const usesUsername = !isSignup && identity === "username";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -118,13 +139,31 @@ function AuthPage() {
     setLoading(true);
     try {
       if (isSignup) {
+        const parsedAnswer = Number.parseInt(challengeInput.trim(), 10);
+        if (!Number.isFinite(parsedAnswer)) {
+          throw new Error("Réponds à la vérification anti-bot pour continuer.");
+        }
+        const guard = await checkSignup({
+          data: {
+            email: authEmail,
+            honeypot,
+            elapsedMs: formOpenedAt > 0 ? Math.max(0, Date.now() - formOpenedAt) : 0,
+            challengeA: challenge.a,
+            challengeB: challenge.b,
+            challengeAnswer: parsedAnswer,
+          },
+        });
+        if (!guard.allowed) {
+          resetChallenge();
+          throw new Error(guard.message);
+        }
         const { error: err } = await supabase.auth.signUp({
           email: authEmail,
           password,
           options: {
             emailRedirectTo: window.location.origin,
             data: {
-              username: usesUsername ? cleanUsername : normalizeUsername(username) || undefined,
+              username: normalizeUsername(username) || undefined,
               display_name: username.trim() || authEmail.split("@")[0],
             },
           },
@@ -135,17 +174,9 @@ function AuthPage() {
           await finalizeSignup({ data: { referralCode } }).catch(() => null);
           try { sessionStorage.removeItem("lookupdb_ref"); } catch { /* ignore */ }
           navigate({ to: "/recherche" });
-        } else if (usesUsername) {
-          const { error: signInErr } = await supabase.auth.signInWithPassword({
-            email: authEmail,
-            password,
-          });
-          if (signInErr) throw signInErr;
-          await finalizeSignup({ data: { referralCode } }).catch(() => null);
-          try { sessionStorage.removeItem("lookupdb_ref"); } catch { /* ignore */ }
-          navigate({ to: "/recherche" });
         } else {
-          setNotice("Compte créé. Vérifiez votre boîte mail pour confirmer l'adresse.");
+          resetChallenge();
+          setNotice("Compte créé ! Ouvre ta boîte mail et clique sur le lien de confirmation pour activer ton compte.");
         }
       } else {
         const gate = await checkBlock({ data: { identifier: authEmail } });
@@ -299,7 +330,7 @@ function AuthPage() {
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {isSignup
-              ? "25 crédits offerts immédiatement après inscription."
+              ? "25 crédits offerts dès que ton adresse e-mail est confirmée (ou immédiatement avec Google)."
               : "Accédez à votre console de recherche."}
           </p>
 
@@ -354,36 +385,38 @@ function AuthPage() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface/50 p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setIdentity("email");
-                setError(null);
-              }}
-              className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                identity === "email"
-                  ? "bg-primary/15 text-primary-glow"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <AtSign className="size-3.5" /> Email
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setIdentity("username");
-                setError(null);
-              }}
-              className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                identity === "username"
-                  ? "bg-primary/15 text-primary-glow"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <User className="size-3.5" /> Pseudo
-            </button>
-          </div>
+          {!isSignup && (
+            <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface/50 p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setIdentity("email");
+                  setError(null);
+                }}
+                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  identity === "email"
+                    ? "bg-primary/15 text-primary-glow"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <AtSign className="size-3.5" /> Email
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIdentity("username");
+                  setError(null);
+                }}
+                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  identity === "username"
+                    ? "bg-primary/15 text-primary-glow"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <User className="size-3.5" /> Pseudo
+              </button>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {(usesUsername || isSignup) && (
@@ -437,6 +470,37 @@ function AuthPage() {
                 placeholder="••••••••"
               />
             </div>
+
+            {isSignup && (
+              <>
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="website">Site web</label>
+                  <input
+                    id="website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="antibot">
+                    Vérification anti-bot : combien font {challenge.a} + {challenge.b} ?
+                  </Label>
+                  <Input
+                    id="antibot"
+                    inputMode="numeric"
+                    required
+                    maxLength={3}
+                    value={challengeInput}
+                    onChange={(e) => setChallengeInput(e.target.value.replace(/\D/g, ""))}
+                    placeholder="Résultat"
+                  />
+                </div>
+              </>
+            )}
 
             {error && (
               <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
