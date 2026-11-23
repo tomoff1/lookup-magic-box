@@ -149,6 +149,7 @@ export const getAdminPaymentData = createServerFn({ method: "GET" })
         alert_on_order: true,
         alert_on_signup: true,
         alert_on_module_down: true,
+        last_down_modules: [] as string[],
         discord_guard_enabled: true,
         discord_guard_min_age_days: 7,
         discord_guard_channel_id: "",

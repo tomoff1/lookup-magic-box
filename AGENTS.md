@@ -15,6 +15,8 @@
 
 ## Access control
 - Daily bonus distributions use a service-only ledger keyed by profile and local date, so retries cannot grant twice and users cannot alter eligibility.
+- Loyalty state (module favorites and daily login streaks) lives in `public.user_loyalty` with read-only user access; mutations go through `SECURITY DEFINER` RPCs (`set_favorite_modules`, `claim_daily_streak`) so users cannot self-edit streak counts or double-claim daily rewards.
+- Public community pages (`/classement`, `/actualites`) read exclusively through `SECURITY DEFINER` RPCs (`public_weekly_leaderboard`, `public_announcements_feed`) that project sanitized handles and announcements without exposing emails, queries, or admin IDs.
 - Public administrator presence is exposed only by the boolean-only `public_admin_status` RPC; website heartbeats require an active administrator and expire after 90 seconds, while Telegram activity expires after five minutes, keeping personal data and page-view counts private.
 - Enforce administrator-only access to `public.data_sources` through the existing role-scoped RLS policy; unrestricted authenticated SELECT policies would expose source configuration to ordinary accounts.
 - All signed-in server functions use the app-owned active-account middleware layered over generated authentication, so suspensions block existing tokens without modifying generated integrations.
