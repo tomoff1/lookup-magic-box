@@ -294,7 +294,7 @@ async function mainMenu(chatId: number, isAdmin: boolean, user?: TgUser) {
     { text: tr(lang, "myAccount"), callback_data: "me" },
     { text: tr(lang, "langButton"), callback_data: "lang" },
   ]);
-  rows.push([{ text: "💬 Discord", url: DISCORD_URL }]);
+  rows.push([{ text: lang === "fr" ? "💬 Rejoindre le Discord officiel" : "💬 Join official Discord", url: DISCORD_URL }]);
   if (isAdmin) rows.push([{ text: "🛠 Menu admin", callback_data: "adm" }]);
   const supabase = await db();
   const since = new Date(Date.now() - 5 * 60000).toISOString();
@@ -310,9 +310,13 @@ async function mainMenu(chatId: number, isAdmin: boolean, user?: TgUser) {
   const credits = user ? `\n${tr(lang, "credits")} : <b>${user.credits}</b>/${user.daily_credits}  ${"▰".repeat(fill)}${"▱".repeat(10 - fill)}` : "";
   const certification = lang === "fr" ? "☑️ Admin certifié LookupDB" : "☑️ Verified LookupDB admin";
   const adminLine = presence.error ? (lang === "fr" ? "Présence indisponible" : "Presence unavailable") : adminStatusText(parseAdminStatus(presence.data), lang);
+  const discordLine =
+    lang === "fr"
+      ? `💬 Discord officiel : <a href="${DISCORD_URL}">discord.gg/lookupdb</a>`
+      : `💬 Official Discord: <a href="${DISCORD_URL}">discord.gg/lookupdb</a>`;
   await say(
     chatId,
-    `<b>🗄 L O O K U P D B</b>\n━━━━━━━━━━━━━━━\n👋 ${tr(lang, "hi")} <b>${name}</b> !${isAdmin ? `\n<b>${certification}</b>` : ""}${credits}\n\n<b>${certification}</b>\n${adminLine}\n\n${tr(lang, "onlineLine")} : <b>${onSite}</b> ${tr(lang, "onSite")} · <b>${onBot ?? 0}</b> ${tr(lang, "onBot")}\n${tr(lang, "botSearches")} : <b>${totalSearch ?? 0}</b>\n${tr(lang, "activeModules")} : <b>${available.length}</b>\n━━━━━━━━━━━━━━━\n${tr(lang, "chooseModule")}`,
+    `<b>🗄 L O O K U P D B</b>\n━━━━━━━━━━━━━━━\n👋 ${tr(lang, "hi")} <b>${name}</b> !${isAdmin ? `\n<b>${certification}</b>` : ""}${credits}\n\n<b>${certification}</b>\n${adminLine}\n${discordLine}\n\n${tr(lang, "onlineLine")} : <b>${onSite}</b> ${tr(lang, "onSite")} · <b>${onBot ?? 0}</b> ${tr(lang, "onBot")}\n${tr(lang, "botSearches")} : <b>${totalSearch ?? 0}</b>\n${tr(lang, "activeModules")} : <b>${available.length}</b>\n━━━━━━━━━━━━━━━\n${tr(lang, "chooseModule")}`,
     rows,
   );
 }

@@ -24,12 +24,12 @@ export const Route = createFileRoute("/tarifs")({
       {
         name: "description",
         content:
-          "Formules LookupDB : Découverte gratuite, Analyste et Agence. Crédits de recherche OSINT, export et accès API.",
+          "Crédits LookupDB : 25 crédits gratuits par jour + 5 à 20h, et packs sans expiration dès 2 € (accès API inclus dès le pack Pro). Paiement Litecoin (-10 %) et PayPal.",
       },
       { property: "og:title", content: "Tarifs LookupDB" },
       {
         property: "og:description",
-        content: "Crédits de recherche OSINT à partir de 0 € — formules Analyste et Agence disponibles.",
+        content: "25 crédits offerts/jour + 5 à 20h, et packs sans expiration dès 2 € (API incluse dès Pro).",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

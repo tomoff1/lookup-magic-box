@@ -24,7 +24,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SiteHeader } from "@/components/site/SiteHeader";
+import { DISCORD_URL, DiscordIcon, SiteHeader } from "@/components/site/SiteHeader";
 import { SEARCH_CATEGORIES, SEARCH_TYPES, type SearchCategoryId, type SearchTypeId } from "@/lib/search-types";
 import { getAvailableTypes, getMyAccount, runLookup } from "@/lib/lookup.functions";
 import { claimDailyStreak, getLoyaltyState, saveDossier, setFavoriteModules } from "@/lib/account.functions";
@@ -254,6 +254,26 @@ function SearchConsole() {
               )}
             </div>
           </div>
+
+          <a
+            href={DISCORD_URL}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-surface/60 px-3.5 py-2.5 transition-colors hover:border-primary/60 hover:bg-surface"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary-glow ring-1 ring-primary/30">
+                <DiscordIcon className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-foreground sm:text-sm">Discord officiel LookupDB</p>
+                <p className="truncate text-[11px] text-muted-foreground">Statut des modules, support et +5 crédits à 20h</p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+              Rejoindre ↗
+            </span>
+          </a>
 
           {/* category tabs & module grid */}
           <div className="mb-5 space-y-3">
