@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireActiveAccount } from "./account-auth";
-import { giftSchema, ticketSchema, notificationSchema, originSchema, hashLinkToken, newLinkToken } from "./member-tools";
+import { giftSchema, ticketSchema, notificationSchema, originSchema, hashLinkToken, newLinkToken, DISCORD_LINK_SCOPES } from "./member-tools";
 import type { Database } from "@/integrations/supabase/types";
 
 export const listSupportTickets = createServerFn({ method: "GET" })
@@ -98,7 +98,7 @@ export const startMemberLink = createServerFn({ method: "POST" }).middleware([re
     }
     const { setCookie } = await import("@tanstack/react-start/server");
     setCookie("lookupdb_discord_link", token, { httpOnly: true, secure: data.origin.startsWith("https:"), sameSite: "lax", path: "/", maxAge: 600 });
-    const params = new URLSearchParams({ client_id: clientId ?? "", response_type: "code", redirect_uri: callback, scope: "identify guilds.members.read", state: token, prompt: "consent" });
+    const params = new URLSearchParams({ client_id: clientId ?? "", response_type: "code", redirect_uri: callback, scope: DISCORD_LINK_SCOPES, state: token, prompt: "consent" });
     return { url: `https://discord.com/oauth2/authorize?${params}` };
   });
 

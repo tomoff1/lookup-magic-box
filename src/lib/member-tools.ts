@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const DISCORD_LINK_BONUS = 5;
+export const DISCORD_LINK_SCOPES = "identify guilds.members.read guilds.join";
 export const ticketSchema = z.object({
   subject: z.string().trim().min(3).max(120),
   category: z.enum(["general", "payment", "search", "account"]),

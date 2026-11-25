@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DISCORD_LINK_BONUS, giftSchema, ticketSchema, isAllowedAppOrigin, hashLinkToken, notificationSchema } from "./member-tools";
+import { DISCORD_LINK_BONUS, DISCORD_LINK_SCOPES, giftSchema, ticketSchema, isAllowedAppOrigin, hashLinkToken, notificationSchema } from "./member-tools";
 describe("member tools rules", () => {
+  it("requests Discord guilds.join while preserving identity and membership verification", () => {
+    const params = new URLSearchParams({ scope: DISCORD_LINK_SCOPES });
+    expect(params.get("scope")?.split(" ")).toEqual(["identify", "guilds.members.read", "guilds.join"]);
+  });
   it("offers exactly the confirmed five Discord credits", () => { expect(DISCORD_LINK_BONUS).toBe(5); });
   it("accepts only bounded positive integer gifts", () => {
     const gift = { requestId: "00000000-0000-4000-8000-000000000001", recipientId: "00000000-0000-4000-8000-000000000002", amount: 5, reason: "Concours Discord" };
