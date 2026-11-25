@@ -169,6 +169,41 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_gifts: {
+        Row: {
+          admin_id: string
+          amount: number
+          created_at: string
+          id: string
+          reason: string
+          recipient_id: string
+        }
+        Insert: {
+          admin_id: string
+          amount: number
+          created_at?: string
+          id: string
+          reason: string
+          recipient_id: string
+        }
+        Update: {
+          admin_id?: string
+          amount?: number
+          created_at?: string
+          id?: string
+          reason?: string
+          recipient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_gifts_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       daily_credit_bonus: {
         Row: {
           last_bonus_day: string
@@ -282,6 +317,141 @@ export type Database = {
           id?: string
           identifier?: string
           success?: boolean
+        }
+        Relationships: []
+      }
+      member_integrations: {
+        Row: {
+          discord_id: string | null
+          discord_name: string | null
+          discord_reward_claimed: boolean
+          notify_credits: boolean
+          notify_modules: boolean
+          telegram_id: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          discord_id?: string | null
+          discord_name?: string | null
+          discord_reward_claimed?: boolean
+          notify_credits?: boolean
+          notify_modules?: boolean
+          telegram_id?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          discord_id?: string | null
+          discord_name?: string | null
+          discord_reward_claimed?: boolean
+          notify_credits?: boolean
+          notify_modules?: boolean
+          telegram_id?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_integrations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_link_requests: {
+        Row: {
+          callback_url: string | null
+          created_at: string
+          expires_at: string
+          kind: string
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          callback_url?: string | null
+          created_at?: string
+          expires_at: string
+          kind: string
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          callback_url?: string | null
+          created_at?: string
+          expires_at?: string
+          kind?: string
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_link_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_notification_queue: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          event_key: string
+          id: string
+          kind: string
+          message: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          event_key: string
+          id?: string
+          kind: string
+          message: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          event_key?: string
+          id?: string
+          kind?: string
+          message?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_notification_queue_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      own_address_checks: {
+        Row: {
+          address_hash: string
+          last_checked_at: string
+        }
+        Insert: {
+          address_hash: string
+          last_checked_at?: string
+        }
+        Update: {
+          address_hash?: string
+          last_checked_at?: string
         }
         Relationships: []
       }
@@ -551,6 +721,29 @@ export type Database = {
         }
         Relationships: []
       }
+      self_check_usage: {
+        Row: {
+          last_checked_at: string
+          user_id: string
+        }
+        Insert: {
+          last_checked_at?: string
+          user_id: string
+        }
+        Update: {
+          last_checked_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "self_check_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       signup_attempts: {
         Row: {
           blocked: boolean
@@ -678,6 +871,79 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "stripe_credit_fulfillments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_messages: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          is_admin: boolean
+          ticket_id: string
+        }
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          is_admin?: boolean
+          ticket_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          is_admin?: boolean
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          status: string
+          subject: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          id?: string
+          status?: string
+          subject: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -869,9 +1135,38 @@ export type Database = {
           total_streak_bonus: number
         }[]
       }
+      claim_member_notifications: {
+        Args: { _limit?: number }
+        Returns: {
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          event_key: string
+          id: string
+          kind: string
+          message: string
+          status: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "member_notification_queue"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_referral: {
         Args: { _code: string; _referred_id: string }
         Returns: boolean
+      }
+      complete_discord_link: {
+        Args: {
+          _discord: string
+          _member: boolean
+          _name: string
+          _user: string
+        }
+        Returns: number
       }
       consume_lookup_credit: {
         Args: {
@@ -886,6 +1181,14 @@ export type Database = {
           daily_limit: number
         }[]
       }
+      consume_telegram_link: {
+        Args: { _hash: string; _telegram: number }
+        Returns: boolean
+      }
+      create_support_ticket: {
+        Args: { _body: string; _category: string; _subject: string }
+        Returns: string
+      }
       fulfill_stripe_credit_order: {
         Args: {
           _amount_eur: number
@@ -895,6 +1198,16 @@ export type Database = {
           _pack_name: string
           _session_id: string
           _user_id: string
+        }
+        Returns: boolean
+      }
+      grant_credit_gift: {
+        Args: {
+          _admin: string
+          _amount: number
+          _id: string
+          _reason: string
+          _recipient: string
         }
         Returns: boolean
       }
@@ -921,6 +1234,7 @@ export type Database = {
           variant: string
         }[]
       }
+      public_platform_stats: { Args: never; Returns: Json }
       public_weekly_leaderboard: {
         Args: { _limit?: number }
         Returns: {
@@ -947,6 +1261,16 @@ export type Database = {
           remaining: number
           retry_after_seconds: number
         }[]
+      }
+      reply_support_ticket: {
+        Args: { _body: string; _close?: boolean; _ticket: string }
+        Returns: undefined
+      }
+      reserve_own_address_check: { Args: { _hash: string }; Returns: boolean }
+      reserve_self_check: { Args: { _user: string }; Returns: boolean }
+      save_notification_preferences: {
+        Args: { _credits: boolean; _disconnect?: boolean; _modules: boolean }
+        Returns: undefined
       }
       set_favorite_modules: { Args: { _modules: string[] }; Returns: string[] }
       tg_consume_credit: { Args: { _tid: number }; Returns: number }

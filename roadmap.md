@@ -1,5 +1,17 @@
 # Roadmap — Pack Nouveautés LookupDB
 
+## Extension du 25 novembre
+- [ ] Relier Discord avec consentement et bonus unique vérifié
+- [ ] Mettre le lien de parrainage en évidence
+- [ ] Installation sur l'écran d'accueil (sans mode hors ligne)
+- [ ] Vérification gratuite de sa propre adresse après preuve de propriété
+- [ ] Statistiques publiques agrégées en direct
+- [ ] Cadeaux de crédits administrateur avec journal anti-doublon
+- [ ] Tickets privés et réponses administrateur
+- [ ] Mode clair/sombre persistant
+- [ ] Notifications Telegram personnelles facultatives et liaison sécurisée
+- [ ] Tests, vérification connectée, métadonnées et enregistrement
+
 ## 1. Base de données & logique métier
 - [x] Migration SQL : table `user_loyalty` (favoris modules, série de connexion quotidienne, dernier jour réclamé, meilleur record), RPC `claim_daily_streak` (bonus crédits idempotent par jour Paris), RPC `public_weekly_leaderboard` (pseudo uniquement, aucune donnée privée), RPC `public_announcements_feed` (fil d'actualité public)
 - [x] Tests unitaires pour niveaux/badges, bonus de série et export TXT/CSV (`src/lib/loyalty.test.ts`)

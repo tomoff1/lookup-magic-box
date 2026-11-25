@@ -25,11 +25,13 @@ import { Route as TarifsRouteImport } from './routes/tarifs'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCompteRouteImport } from './routes/_authenticated/compte'
 import { Route as AuthenticatedRechercheRouteImport } from './routes/_authenticated/recherche'
+import { Route as ApiPublicDiscordLinkRouteImport } from './routes/api/public/discord/link'
 import { Route as ApiPublicDiscordStatusRouteImport } from './routes/api/public/discord/status'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 import { Route as ApiPublicV1SearchRouteImport } from './routes/api/public/v1/search'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -110,6 +112,11 @@ const AuthenticatedRechercheRoute = AuthenticatedRechercheRouteImport.update({
   path: '/recherche',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicDiscordLinkRoute = ApiPublicDiscordLinkRouteImport.update({
+  id: '/api/public/discord/link',
+  path: '/api/public/discord/link',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicDiscordStatusRoute = ApiPublicDiscordStatusRouteImport.update({
   id: '/api/public/discord/status',
   path: '/api/public/discord/status',
@@ -136,6 +143,12 @@ const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
   path: '/lovable/email/auth/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -153,11 +166,13 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/compte': typeof AuthenticatedCompteRoute
   '/recherche': typeof AuthenticatedRechercheRoute
+  '/api/public/discord/link': typeof ApiPublicDiscordLinkRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/v1/search': typeof ApiPublicV1SearchRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -175,11 +190,13 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/compte': typeof AuthenticatedCompteRoute
   '/recherche': typeof AuthenticatedRechercheRoute
+  '/api/public/discord/link': typeof ApiPublicDiscordLinkRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/v1/search': typeof ApiPublicV1SearchRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -199,11 +216,13 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/compte': typeof AuthenticatedCompteRoute
   '/_authenticated/recherche': typeof AuthenticatedRechercheRoute
+  '/api/public/discord/link': typeof ApiPublicDiscordLinkRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/v1/search': typeof ApiPublicV1SearchRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -223,11 +242,13 @@ export interface FileRouteTypes {
     | '/admin'
     | '/compte'
     | '/recherche'
+    | '/api/public/discord/link'
     | '/api/public/discord/status'
     | '/api/public/telegram/webhook'
     | '/api/public/v1/search'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -245,11 +266,13 @@ export interface FileRouteTypes {
     | '/admin'
     | '/compte'
     | '/recherche'
+    | '/api/public/discord/link'
     | '/api/public/discord/status'
     | '/api/public/telegram/webhook'
     | '/api/public/v1/search'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/'
@@ -268,11 +291,13 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/compte'
     | '/_authenticated/recherche'
+    | '/api/public/discord/link'
     | '/api/public/discord/status'
     | '/api/public/telegram/webhook'
     | '/api/public/v1/search'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -289,11 +314,13 @@ export interface RootRouteChildren {
   SourcesRoute: typeof SourcesRoute
   StatutRoute: typeof StatutRoute
   TarifsRoute: typeof TarifsRoute
+  ApiPublicDiscordLinkRoute: typeof ApiPublicDiscordLinkRoute
   ApiPublicDiscordStatusRoute: typeof ApiPublicDiscordStatusRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
   ApiPublicV1SearchRoute: typeof ApiPublicV1SearchRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -410,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRechercheRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/discord/link': {
+      id: '/api/public/discord/link'
+      path: '/api/public/discord/link'
+      fullPath: '/api/public/discord/link'
+      preLoaderRoute: typeof ApiPublicDiscordLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/discord/status': {
       id: '/api/public/discord/status'
       path: '/api/public/discord/status'
@@ -445,6 +479,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -477,11 +518,13 @@ const rootRouteChildren: RootRouteChildren = {
   SourcesRoute: SourcesRoute,
   StatutRoute: StatutRoute,
   TarifsRoute: TarifsRoute,
+  ApiPublicDiscordLinkRoute: ApiPublicDiscordLinkRoute,
   ApiPublicDiscordStatusRoute: ApiPublicDiscordStatusRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
   ApiPublicV1SearchRoute: ApiPublicV1SearchRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
