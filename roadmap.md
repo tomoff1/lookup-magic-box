@@ -1,6 +1,7 @@
 # Roadmap — Pack Nouveautés LookupDB
 
 ## Extension du 25 novembre
+- [x] Ajouter et vérifier l’invitation volontaire au Discord de secours dans Mon compte → Discord & Telegram (compte temporaire, mobile/ordinateur, ouverture Discord)
 - [x] Corriger le retour Discord après autorisation et annulation : réponse compatible avec la suppression du cookie ; retour connecté testé, succès couvert par test isolé
 - [x] Vérifier les parcours voisins : départ Discord/Telegram, vérification d’adhésion, retour Google, accès Mon compte et fonctions de liaison ; aucune autre redirection serveur affectée
 - [x] Relier Discord avec consentement et bonus unique vérifié (récompense testée, écran Discord atteint)
