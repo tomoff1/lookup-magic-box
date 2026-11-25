@@ -21,6 +21,7 @@ import {
   ScrollText,
   ShieldAlert,
   ShieldCheck,
+  Star,
   Trophy,
   UserPlus,
   Users,
@@ -48,6 +49,7 @@ import { UserDetailDialog } from "@/components/admin/UserDetailDialog";
 import { AnnouncementsPanel } from "@/components/admin/AnnouncementsPanel";
 import { SupportDesk } from "@/components/account/SupportDesk";
 import { CreditGiftDialog, CreditGiftHistory } from "@/components/admin/CreditGiftDialog";
+import { ReviewsPanel } from "@/components/admin/ReviewsPanel";
 
 import {
   getAdminOverview,
@@ -80,7 +82,8 @@ type AdminTab =
   | "apikeys"
   | "payments"
   | "tickets"
-  | "gifts";
+  | "gifts"
+  | "reviews";
 
 const NAV_GROUPS: Array<{
   title: string;
@@ -103,6 +106,7 @@ const NAV_GROUPS: Array<{
       { id: "payments", label: "Paiements & Alertes", icon: CreditCard },
       { id: "tickets", label: "Tickets privés", icon: ScrollText },
       { id: "gifts", label: "Cadeaux de crédits", icon: Coins },
+      { id: "reviews", label: "Avis membres", icon: Star },
     ],
   },
   {
@@ -374,6 +378,7 @@ function AdminPage() {
           {tab === "announcements" && <AnnouncementsPanel />}
           {tab === "tickets" && <SupportDesk userId={user.id} admin />}
           {tab === "gifts" && <CreditGiftHistory userId={user.id} />}
+          {tab === "reviews" && <ReviewsPanel />}
 
           {tab === "users" && (
             <>

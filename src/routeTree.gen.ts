@@ -17,6 +17,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClassementRouteImport } from './routes/classement'
 import { Route as ConditionsRouteImport } from './routes/conditions'
 import { Route as FaqRouteImport } from './routes/faq'
+import { Route as GuideRouteImport } from './routes/guide'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -74,6 +75,11 @@ const ConditionsRoute = ConditionsRouteImport.update({
 const FaqRoute = FaqRouteImport.update({
   id: '/faq',
   path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuideRoute = GuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MaintenanceRoute = MaintenanceRouteImport.update({
@@ -183,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/classement': typeof ClassementRoute
   '/conditions': typeof ConditionsRoute
   '/faq': typeof FaqRoute
+  '/guide': typeof GuideRoute
   '/maintenance': typeof MaintenanceRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -211,6 +218,7 @@ export interface FileRoutesByTo {
   '/classement': typeof ClassementRoute
   '/conditions': typeof ConditionsRoute
   '/faq': typeof FaqRoute
+  '/guide': typeof GuideRoute
   '/maintenance': typeof MaintenanceRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -241,6 +249,7 @@ export interface FileRoutesById {
   '/classement': typeof ClassementRoute
   '/conditions': typeof ConditionsRoute
   '/faq': typeof FaqRoute
+  '/guide': typeof GuideRoute
   '/maintenance': typeof MaintenanceRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -271,6 +280,7 @@ export interface FileRouteTypes {
     | '/classement'
     | '/conditions'
     | '/faq'
+    | '/guide'
     | '/maintenance'
     | '/reset-password'
     | '/sitemap.xml'
@@ -299,6 +309,7 @@ export interface FileRouteTypes {
     | '/classement'
     | '/conditions'
     | '/faq'
+    | '/guide'
     | '/maintenance'
     | '/reset-password'
     | '/sitemap.xml'
@@ -328,6 +339,7 @@ export interface FileRouteTypes {
     | '/classement'
     | '/conditions'
     | '/faq'
+    | '/guide'
     | '/maintenance'
     | '/reset-password'
     | '/sitemap.xml'
@@ -358,6 +370,7 @@ export interface RootRouteChildren {
   ClassementRoute: typeof ClassementRoute
   ConditionsRoute: typeof ConditionsRoute
   FaqRoute: typeof FaqRoute
+  GuideRoute: typeof GuideRoute
   MaintenanceRoute: typeof MaintenanceRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -432,6 +445,13 @@ declare module '@tanstack/react-router' {
       path: '/faq'
       fullPath: '/faq'
       preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guide': {
+      id: '/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof GuideRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/maintenance': {
@@ -594,6 +614,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClassementRoute: ClassementRoute,
   ConditionsRoute: ConditionsRoute,
   FaqRoute: FaqRoute,
+  GuideRoute: GuideRoute,
   MaintenanceRoute: MaintenanceRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

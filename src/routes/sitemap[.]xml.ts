@@ -11,6 +11,7 @@ const PATHS: Array<{ path: string; changefreq: "weekly" | "monthly"; priority: s
   { path: "/actualites", changefreq: "weekly", priority: "0.7" },
   { path: "/statistiques", changefreq: "weekly", priority: "0.7" },
   { path: "/verifier", changefreq: "monthly", priority: "0.8" },
+  { path: "/guide", changefreq: "monthly", priority: "0.8" },
   { path: "/application", changefreq: "monthly", priority: "0.5" },
   { path: "/sources", changefreq: "weekly", priority: "0.7" },
   { path: "/auth", changefreq: "monthly", priority: "0.6" },

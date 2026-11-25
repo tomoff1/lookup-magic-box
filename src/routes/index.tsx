@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
+import { MemberReviewsSection } from "@/components/reviews/MemberReviewsSection";
 import { useOnlineCount } from "@/hooks/useOnlineCount";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 import { getSiteOrigin } from "@/lib/site-origin.functions";
@@ -226,6 +227,8 @@ function LandingPage() {
           </div>
         </section>
 
+        <MemberReviewsSection limit={6} />
+
         <section className="mx-auto grid max-w-6xl gap-6 px-5 py-12 sm:grid-cols-2">
           <div className="panel p-6">
             <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -238,6 +241,9 @@ function LandingPage() {
             <div className="mt-4 flex flex-wrap gap-4 text-xs">
               <Link to="/compte" className="inline-flex items-center gap-1 font-medium text-foreground hover:underline">
                 Accéder à mon espace <ArrowRight className="size-3.5" />
+              </Link>
+              <Link to="/guide" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+                Guide en 3 étapes <ArrowRight className="size-3.5" />
               </Link>
               <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
                 Discord officiel <ArrowUpRight className="size-3.5" />

@@ -458,6 +458,44 @@ export type Database = {
           },
         ]
       }
+      member_reviews: {
+        Row: {
+          comment: string
+          created_at: string
+          id: string
+          is_approved: boolean
+          rating: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          comment: string
+          created_at?: string
+          id?: string
+          is_approved?: boolean
+          rating: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          comment?: string
+          created_at?: string
+          id?: string
+          is_approved?: boolean
+          rating?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       own_address_checks: {
         Row: {
           address_hash: string
@@ -1252,6 +1290,7 @@ export type Database = {
           variant: string
         }[]
       }
+      public_member_reviews: { Args: { _limit?: number }; Returns: Json }
       public_platform_stats: { Args: never; Returns: Json }
       public_weekly_leaderboard: {
         Args: { _limit?: number }

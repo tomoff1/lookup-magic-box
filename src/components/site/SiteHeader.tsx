@@ -124,6 +124,7 @@ export function SiteHeader() {
       </Link>
       <Link to="/verifier" className="text-sm font-medium text-muted-foreground hover:text-foreground">Vérifier mon adresse</Link>
       <Link to="/statistiques" className="text-sm font-medium text-muted-foreground hover:text-foreground">En chiffres</Link>
+      <Link to="/guide" className="text-sm font-medium text-muted-foreground hover:text-foreground">Guide</Link>
       <a
         href={DISCORD_URL}
         target="_blank"
@@ -238,6 +239,7 @@ export function SiteFooter() {
           <Link to="/actualites" className="hover:text-foreground">Actualités</Link>
           <Link to="/verifier" className="hover:text-foreground">Vérifier mon adresse</Link>
           <Link to="/statistiques" className="hover:text-foreground">Statistiques</Link>
+          <Link to="/guide" className="hover:text-foreground">Guide</Link>
           <Link to="/application" className="hover:text-foreground">Application</Link>
           <Link to="/faq" className="hover:text-foreground">FAQ</Link>
           <Link to="/conditions" className="hover:text-foreground">Conditions</Link>

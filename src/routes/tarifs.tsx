@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Check, CreditCard, KeyRound, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
+import { MemberReviewsSection } from "@/components/reviews/MemberReviewsSection";
 import { useAccountSession } from "@/components/site/AccountSessionBoundary";
 import { CheckoutModal } from "@/components/payments/CheckoutModal";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
@@ -218,6 +219,8 @@ function PricingPage() {
           )}
         </div>
       </section>
+
+      <MemberReviewsSection limit={6} />
 
       {selectedPack && (
         <CheckoutModal pack={selectedPack} userLabel={userLabel} onClose={() => setSelectedPack(null)} />

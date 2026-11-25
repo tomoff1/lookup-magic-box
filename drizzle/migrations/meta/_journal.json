@@ -120,6 +120,13 @@
       "when": 1795572815725,
       "tag": "0016_discord_reward_identity_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795575969492,
+      "tag": "0017_create_member_reviews",
+      "breakpoints": true
     }
   ]
 }
