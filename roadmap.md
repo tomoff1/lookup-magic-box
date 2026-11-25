@@ -1,5 +1,11 @@
 # Roadmap — Pack Nouveautés LookupDB
 
+## Google Search Console — 25 novembre
+- [x] Relier le compte Google Search Console
+- [x] Ajouter la balise de vérification et contrôler le sitemap de lookupdb.org
+- [ ] Confirmer la balise publique — publication demandée, balise pas encore présente sur lookupdb.org au contrôle
+- [ ] Vérifier la propriété Google, l’ajouter au compte et soumettre le sitemap — attend la balise publique ; réutiliser le token META existant
+
 ## Extension du 25 novembre
 - [x] Ajouter et vérifier l’invitation volontaire au Discord de secours dans Mon compte → Discord & Telegram (compte temporaire, mobile/ordinateur, ouverture Discord)
 - [x] Corriger le retour Discord après autorisation et annulation : réponse compatible avec la suppression du cookie ; retour connecté testé, succès couvert par test isolé
