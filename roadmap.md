@@ -1,5 +1,9 @@
 # Roadmap — Pack Nouveautés LookupDB
 
+## API de statut Lookup2Bz — 25 novembre
+- [x] Relier la page Statut à l’API officielle, sans clé et sans exposer la configuration des sources
+- [x] Vérifier les correspondances et les pannes (11 tests), puis la page publique mobile/ordinateur avec l’API réelle : aucun débordement ni erreur
+
 ## Google Search Console — 25 novembre
 - [x] Relier le compte Google Search Console
 - [x] Ajouter la balise de vérification et contrôler le sitemap de lookupdb.org

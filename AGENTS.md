@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Presentation
+- Public module status uses the provider's fixed status endpoint, matched only to configured active modules; unavailable or missing provider observations stay unknown rather than reusing successful search history.
 - Keep the comeback announcement in the public index route and shared navigation; it is informational, not an access restriction, so existing account and search flows remain available.
 - Express the shared monochrome identity through semantic global tokens so all existing pages inherit the same theme without changing business logic.
 

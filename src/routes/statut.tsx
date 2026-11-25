@@ -15,7 +15,7 @@ const STATE: Record<ModuleState, { text: string; dot: string; badge: string }> =
   ok: { text: "Opérationnel", dot: "bg-primary", badge: "text-primary border-primary/40" },
   degraded: { text: "Perturbé", dot: "bg-accent", badge: "text-accent-foreground border-accent" },
   down: { text: "Indisponible", dot: "bg-destructive", badge: "text-destructive border-destructive/40" },
-  unknown: { text: "Non testé", dot: "bg-muted-foreground", badge: "text-muted-foreground border-border" },
+  unknown: { text: "État inconnu", dot: "bg-muted-foreground", badge: "text-muted-foreground border-border" },
 };
 
 export const Route = createFileRoute("/statut")({
@@ -43,7 +43,7 @@ function ago(iso: string | null) {
 }
 
 function StatusPage() {
-  const { modules } = Route.useLoaderData();
+  const { modules, providerAvailable } = Route.useLoaderData();
   const router = useRouter();
   useEffect(() => {
     const t = setInterval(() => router.invalidate(), 60000);
@@ -58,22 +58,23 @@ function StatusPage() {
       <section className="mx-auto max-w-4xl px-5 py-14">
         <div className="text-xs uppercase tracking-widest text-primary">Statut</div>
         <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Statut des modules</h1>
-        <div className="panel mt-8 flex items-center gap-3 p-5">
+        <div className="panel mt-8 flex flex-wrap items-center gap-3 p-5">
           <span className={`size-3 animate-pulse rounded-full ${allOk ? "bg-primary" : "bg-accent"}`} />
-          <p className="font-semibold">
+          <p className="min-w-0 flex-1 font-semibold">
             {allOk ? "Tous les modules fonctionnent" : `${ok} module${ok > 1 ? "s" : ""} sur ${modules.length} opérationnel${ok > 1 ? "s" : ""}`}
           </p>
           <span className="ml-auto font-mono text-[10px] text-muted-foreground">Actualisé chaque minute</span>
         </div>
+        {!providerAvailable && <p role="status" className="mt-4 text-sm text-muted-foreground">Le service de statut ne répond pas pour le moment. Les états non confirmés restent inconnus.</p>}
         <ul className="mt-6 divide-y divide-border rounded-lg border border-border">
           {modules.map((m) => {
             const s = STATE[m.state];
             return (
               <li key={m.category} className="flex items-center gap-3 px-4 py-3">
-                <span className={`size-2.5 rounded-full ${s.dot}`} />
-                <span className="font-medium">{LABELS[m.category] ?? m.category}</span>
+                <span className={`size-2.5 shrink-0 rounded-full ${s.dot}`} />
+                <span className="min-w-0 flex-1 break-words font-medium">{LABELS[m.category] ?? m.category}</span>
                 <span className="ml-auto hidden font-mono text-[11px] text-muted-foreground sm:inline">{ago(m.lastCheck)}</span>
-                <span className={`rounded-md border px-2 py-0.5 font-mono text-[11px] ${s.badge}`}>{s.text}</span>
+                <span className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11px] ${s.badge}`}>{s.text}</span>
               </li>
             );
           })}
