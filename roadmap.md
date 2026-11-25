@@ -1,6 +1,8 @@
 # Roadmap — Pack Nouveautés LookupDB
 
 ## Extension du 25 novembre
+- [x] Corriger le retour Discord après autorisation et annulation : réponse compatible avec la suppression du cookie ; retour connecté testé, succès couvert par test isolé
+- [x] Vérifier les parcours voisins : départ Discord/Telegram, vérification d’adhésion, retour Google, accès Mon compte et fonctions de liaison ; aucune autre redirection serveur affectée
 - [x] Relier Discord avec consentement et bonus unique vérifié (récompense testée, écran Discord atteint)
 - [x] Mettre le lien de parrainage en évidence
 - [x] Installation sur l'écran d'accueil (sans mode hors ligne)

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api/public/discord/link")({
     const { data: link, error } = await supabaseAdmin.from("member_link_requests").delete().eq("token_hash", await hashLinkToken(state)).eq("kind", "discord").gt("expires_at", new Date().toISOString()).select("user_id,callback_url").maybeSingle();
     if (error || !link?.callback_url || !isAllowedAppOrigin(new URL(link.callback_url).origin)) return new Response("Autorisation expirée", { status: 400 });
     const origin = new URL(link.callback_url).origin;
-    if (!code || url.searchParams.has("error")) return Response.redirect(`${origin}/compte`, 303);
+    if (!code || url.searchParams.has("error")) return new Response(null, { status: 303, headers: { Location: `${origin}/compte`, "Cache-Control": "no-store" } });
     const clientId = process.env["DISCORD_CLIENT_ID"], secret = process.env["DISCORD_CLIENT_SECRET"];
     if (!clientId || !secret) return new Response("Discord non configuré", { status: 503 });
     try {
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/api/public/discord/link")({
       // Tokens are never persisted; discard authorization after this single verification.
       await fetch("https://discord.com/api/v10/oauth2/token/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: clientId, client_secret: secret, token: token.access_token, token_type_hint: "access_token" }) }).catch(() => undefined);
       if (linkedError) throw new Error("Ce compte Discord est déjà lié ou le compte du site est indisponible");
-      return Response.redirect(`${origin}/compte`, 303);
+      return new Response(null, { status: 303, headers: { Location: `${origin}/compte`, "Cache-Control": "no-store" } });
     } catch (error) {
       return new Response(error instanceof Error ? error.message : "Liaison impossible", { status: 400, headers: { "Cache-Control": "no-store" } });
     }

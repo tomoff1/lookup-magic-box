@@ -31,6 +31,7 @@
 - Support conversations are owner-scoped and administrator-readable; all mutations use active-account RPCs so private tickets cannot be accessed through another account.
 - Credit gifts and Discord awards use service-only idempotency ledgers, including a permanent Discord identity ledger, to prevent retry and account-switch rewards.
 - External account linking uses expiring hashed tokens; Discord additionally binds OAuth state to an HTTP-only cookie and never persists provider tokens.
+- OAuth callbacks that change cookies return a new mutable Response with a Location header, not Response.redirect, because TanStack merges cookie headers during finalization.
 - Anonymous own-address checks require an encrypted, short-lived email ownership proof and return only a presence summary so public checks cannot expose personal records.
 - Home-screen installation is manifest-only with local icons and no caching worker because offline behavior was not requested.
 - Personal Telegram notifications are opt-in, claimed atomically and checked against current preferences and active accounts before sending; the shared hourly monitor handles module recovery once.
