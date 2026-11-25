@@ -1,0 +1,44 @@
+-- Run with privileged test connection. No fixture changes are retained.
+BEGIN;
+DO $$
+DECLARE a uuid; b uuid; balance integer; tid uuid; gift uuid:=gen_random_uuid(); reward integer;
+BEGIN
+ SELECT id INTO a FROM public.profiles WHERE NOT banned LIMIT 1;
+ SELECT id INTO b FROM public.profiles WHERE NOT banned AND id<>a LIMIT 1;
+ IF a IS NULL OR b IS NULL THEN RAISE EXCEPTION 'Two active profiles are required'; END IF;
+ DELETE FROM public.member_integrations WHERE user_id IN(a,b);
+ DELETE FROM public.discord_link_rewards WHERE user_id IN(a,b) OR discord_id IN('999999999999999991','999999999999999992');
+ UPDATE public.profiles SET credits=25 WHERE id=a;
+ reward:=public.complete_discord_link(a,'999999999999999991','Test',false);
+ IF reward<>0 THEN RAISE EXCEPTION 'Unverified membership must not award'; END IF;
+ reward:=public.complete_discord_link(a,'999999999999999991','Test',true);
+ SELECT credits INTO balance FROM public.profiles WHERE id=a;
+ IF reward<>5 OR balance<>30 THEN RAISE EXCEPTION 'Discord must award exactly 5'; END IF;
+ reward:=public.complete_discord_link(a,'999999999999999991','Test',true);
+ IF reward<>0 THEN RAISE EXCEPTION 'Discord retry must not award twice'; END IF;
+ PERFORM public.complete_discord_link(a,'999999999999999992','Test',true);
+ reward:=public.complete_discord_link(b,'999999999999999991','Test',true);
+ IF reward<>0 THEN RAISE EXCEPTION 'Recycled Discord identity must not award'; END IF;
+ IF has_function_privilege('authenticated','public.complete_discord_link(uuid,text,text,boolean)','EXECUTE') THEN RAISE EXCEPTION 'Members must not self-award'; END IF;
+ INSERT INTO public.user_roles(user_id,role) VALUES(a,'admin') ON CONFLICT DO NOTHING;
+ IF NOT public.grant_credit_gift(gift,b,a,7,'Test gift') THEN RAISE EXCEPTION 'First gift must succeed'; END IF;
+ SELECT credits INTO balance FROM public.profiles WHERE id=b;
+ IF public.grant_credit_gift(gift,b,a,7,'Test gift') THEN RAISE EXCEPTION 'Duplicate gift must not succeed'; END IF;
+ IF balance<>(SELECT credits FROM public.profiles WHERE id=b) THEN RAISE EXCEPTION 'Duplicate gift changed balance'; END IF;
+ IF has_function_privilege('authenticated','public.grant_credit_gift(uuid,uuid,uuid,integer,text)','EXECUTE') THEN RAISE EXCEPTION 'Members must not grant gifts'; END IF;
+ DELETE FROM public.own_address_checks WHERE address_hash=repeat('f',64);
+ IF NOT public.reserve_own_address_check(repeat('f',64)) OR public.reserve_own_address_check(repeat('f',64)) THEN RAISE EXCEPTION 'Own-address check must reserve once per 24h'; END IF;
+ UPDATE public.own_address_checks SET last_checked_at=now()-interval '25 hours' WHERE address_hash=repeat('f',64);
+ IF NOT public.reserve_own_address_check(repeat('f',64)) THEN RAISE EXCEPTION 'Own-address check must reset after 24h'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',b::text,true);
+ tid:=public.create_support_ticket('Private test','general','Private message');
+ IF (SELECT user_id FROM public.support_tickets WHERE id=tid)<>b THEN RAISE EXCEPTION 'Ticket must belong to caller'; END IF;
+ PERFORM public.reply_support_ticket(tid,'My follow-up',false);
+ IF (SELECT count(*) FROM public.support_messages WHERE ticket_id=tid)<>2 THEN RAISE EXCEPTION 'Reply must be stored'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',a::text,true);
+ PERFORM public.reply_support_ticket(tid,'Admin response',false);
+ IF NOT EXISTS(SELECT 1 FROM public.support_messages WHERE ticket_id=tid AND is_admin AND body='Admin response') THEN RAISE EXCEPTION 'Admin reply must carry verified role'; END IF;
+ PERFORM public.reply_support_ticket(tid,'',true);
+ IF (SELECT status FROM public.support_tickets WHERE id=tid)<>'closed' THEN RAISE EXCEPTION 'Admin must close tickets'; END IF;
+END $$;
+ROLLBACK;

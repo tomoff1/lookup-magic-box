@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { template as ownAddressProof } from './own-address-proof'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -18,6 +19,7 @@ export interface TemplateEntry {
  *   // then add to TEMPLATES: 'welcome': welcomeTemplate
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
+  'own-address-proof': ownAddressProof,
   // Add templates here as they are created, e.g.:
   // 'welcome': welcomeTemplate,
 }

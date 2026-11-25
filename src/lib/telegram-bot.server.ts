@@ -589,6 +589,11 @@ async function handleCommandOrText(msg: TgMessage, isAdmin: boolean, adminId: nu
   }
   if (user.banned && !isAdmin) return void (await say(chatId, tr(lang, "banned")));
 
+  if (cmd === "/start" && arg.startsWith("link_")) {
+    const { consumeTelegramPairing } = await import("./member-notifications.server");
+    const linked = await consumeTelegramPairing(arg.slice(5), msg.from.id);
+    return void (await say(chatId, linked ? "✅ Ton Telegram est relié à ton compte LookupDB. Active tes notifications depuis Mon compte → Discord & Telegram." : "❌ Ce lien est expiré, déjà utilisé ou ce compte est déjà lié. Demande un nouveau lien depuis le site.", [[{ text: "🌐 Mon compte LookupDB", url: "https://lookupdb.org/compte" }]]));
+  }
   if (cmd === "/start" || cmd === "/menu") return mainMenu(chatId, isAdmin, user);
   if (cmd === "/langue") return languageMenu(chatId);
   if (cmd === "/aide" || cmd === "/help") {

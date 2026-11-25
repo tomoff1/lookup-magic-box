@@ -252,50 +252,9 @@ export const checkModulesHealthNow = createServerFn({ method: "POST" })
   .middleware([requireActiveAccount])
   .handler(async ({ context }) => {
     await assertAdmin(context.supabase, context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { classifyStatus, combineStates } = await import("@/lib/module-status");
-    const { sendAdminTelegramAlert, escapeHtml } = await import("@/lib/telegram-alerts.server");
-
-    const [{ data: connectors }, { data: ps }] = await Promise.all([
-      supabaseAdmin.from("api_connectors").select("category,last_status").eq("active", true),
-      supabaseAdmin.from("payment_settings").select("last_down_modules").eq("id", 1).maybeSingle(),
-    ]);
-
-    const byCat = new Map<string, ReturnType<typeof classifyStatus>[]>();
-    for (const c of connectors ?? []) {
-      byCat.set(c.category, [...(byCat.get(c.category) ?? []), classifyStatus(c.last_status)]);
-    }
-
-    const currentDown = [...byCat.entries()]
-      .filter(([, states]) => combineStates(states) === "down")
-      .map(([cat]) => cat)
-      .sort();
-    const prevDown = new Set(ps?.last_down_modules ?? []);
-    const newlyDown = currentDown.filter((c) => !prevDown.has(c));
-    const recovered = [...prevDown].filter((c) => !currentDown.includes(c));
-
-    let alerted = false;
-    if (newlyDown.length > 0) {
-      alerted = await sendAdminTelegramAlert(
-        "module_down",
-        `🚨 <b>Module en panne détecté</b>\n\n❌ Hors ligne : <b>${escapeHtml(newlyDown.join(", "))}</b>\n📊 Voir https://lookupdb.org/statut`,
-      );
-    } else if (recovered.length > 0) {
-      alerted = await sendAdminTelegramAlert(
-        "module_down",
-        `✅ <b>Module rétabli</b>\n\n🟢 De retour en ligne : <b>${escapeHtml(recovered.join(", "))}</b>\n📊 Voir https://lookupdb.org/statut`,
-      );
-    }
-
-    if (JSON.stringify(currentDown) !== JSON.stringify(ps?.last_down_modules ?? [])) {
-      await supabaseAdmin.from("payment_settings").update({ last_down_modules: currentDown }).eq("id", 1);
-    }
-
-    return {
-      totalModules: byCat.size,
-      downModules: currentDown,
-      newlyDown,
-      recovered,
-      alerted,
-    };
+    const { monitorModuleHealth } = await import("./module-health.server");
+    const { dispatchMemberNotifications } = await import("./member-notifications.server");
+    const result = await monitorModuleHealth();
+    await dispatchMemberNotifications();
+    return result;
   });

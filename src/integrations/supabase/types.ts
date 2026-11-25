@@ -257,6 +257,24 @@ export type Database = {
         }
         Relationships: []
       }
+      discord_link_rewards: {
+        Row: {
+          claimed_at: string
+          discord_id: string
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string
+          discord_id: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          discord_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       discord_new_account_alerts: {
         Row: {
           account_age_hours: number

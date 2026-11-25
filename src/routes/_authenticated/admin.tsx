@@ -46,6 +46,8 @@ import { PaymentsPanel } from "@/components/admin/PaymentsPanel";
 import { SecurityPanel, TelegramPanel, LeaderboardPanel } from "@/components/admin/InsightsPanels";
 import { UserDetailDialog } from "@/components/admin/UserDetailDialog";
 import { AnnouncementsPanel } from "@/components/admin/AnnouncementsPanel";
+import { SupportDesk } from "@/components/account/SupportDesk";
+import { CreditGiftDialog, CreditGiftHistory } from "@/components/admin/CreditGiftDialog";
 
 import {
   getAdminOverview,
@@ -76,7 +78,9 @@ type AdminTab =
   | "telegram"
   | "leaderboard"
   | "apikeys"
-  | "payments";
+  | "payments"
+  | "tickets"
+  | "gifts";
 
 const NAV_GROUPS: Array<{
   title: string;
@@ -97,6 +101,8 @@ const NAV_GROUPS: Array<{
       { id: "users", label: "Utilisateurs", icon: Users },
       { id: "signups", label: "Inscriptions", icon: UserPlus },
       { id: "payments", label: "Paiements & Alertes", icon: CreditCard },
+      { id: "tickets", label: "Tickets privés", icon: ScrollText },
+      { id: "gifts", label: "Cadeaux de crédits", icon: Coins },
     ],
   },
   {
@@ -135,6 +141,8 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 function AdminPage() {
+  const { user } = Route.useRouteContext();
+  const [giftUser, setGiftUser] = useState<{ id: string; name: string } | null>(null);
   const queryClient = useQueryClient();
   const overview = useServerFn(getAdminOverview);
   const rolesFn = useServerFn(listUserRoles);
@@ -245,7 +253,8 @@ function AdminPage() {
     );
   }
 
-  const data = q.data!;
+  const data = q.data;
+  if (!data) return null;
   const stats = [
     { icon: Users, label: "Utilisateurs", value: data.stats.totalUsers.toLocaleString("fr-FR"), tone: "text-foreground" },
     { icon: Activity, label: "Requêtes totales", value: data.stats.totalSearches.toLocaleString("fr-FR"), tone: "text-success" },
@@ -363,6 +372,8 @@ function AdminPage() {
           {tab === "leaderboard" && <LeaderboardPanel />}
           {tab === "maintenance" && <MaintenancePanel />}
           {tab === "announcements" && <AnnouncementsPanel />}
+          {tab === "tickets" && <SupportDesk userId={user.id} admin />}
+          {tab === "gifts" && <CreditGiftHistory userId={user.id} />}
 
           {tab === "users" && (
             <>
@@ -396,6 +407,7 @@ function AdminPage() {
                     onPlan={(plan) => planMutation.mutate({ userId: u.id, plan })}
                     onLimit={(dailyLimit) => planMutation.mutate({ userId: u.id, dailyLimit })}
                     onOpen={() => setDetailUser(u.id)}
+                    onGift={() => setGiftUser({ id: u.id, name: u.display_name || "Membre LookupDB" })}
 
                   />
                 ))}
@@ -495,6 +507,7 @@ function AdminPage() {
           </div>
 
           <UserDetailDialog userId={detailUser} onClose={() => setDetailUser(null)} />
+          {giftUser && <CreditGiftDialog key={giftUser.id} recipientId={giftUser.id} name={giftUser.name} onClose={() => setGiftUser(null)} />}
         </div>
 
       </div>
@@ -511,6 +524,7 @@ function UserRow({
   onPlan,
   onLimit,
   onOpen,
+  onGift,
 
 }: {
   user: {
@@ -529,6 +543,7 @@ function UserRow({
   onPlan: (plan: string) => void;
   onLimit: (dailyLimit: number) => void;
   onOpen: () => void;
+  onGift: () => void;
 
 }) {
   const [value, setValue] = useState(String(user.credits));
@@ -561,6 +576,7 @@ function UserRow({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <Button variant="surface" size="sm" disabled={user.banned} onClick={onGift}><Coins className="size-4" />Offrir</Button>
         <select
           value={user.plan}
           onChange={(e) => onPlan(e.target.value)}

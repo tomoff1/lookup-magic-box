@@ -1,16 +1,19 @@
 # Roadmap — Pack Nouveautés LookupDB
 
 ## Extension du 25 novembre
-- [ ] Relier Discord avec consentement et bonus unique vérifié
-- [ ] Mettre le lien de parrainage en évidence
-- [ ] Installation sur l'écran d'accueil (sans mode hors ligne)
-- [ ] Vérification gratuite de sa propre adresse après preuve de propriété
-- [ ] Statistiques publiques agrégées en direct
-- [ ] Cadeaux de crédits administrateur avec journal anti-doublon
-- [ ] Tickets privés et réponses administrateur
-- [ ] Mode clair/sombre persistant
-- [ ] Notifications Telegram personnelles facultatives et liaison sécurisée
-- [ ] Tests, vérification connectée, métadonnées et enregistrement
+- [x] Relier Discord avec consentement et bonus unique vérifié (récompense testée, écran Discord atteint)
+- [x] Mettre le lien de parrainage en évidence
+- [x] Installation sur l'écran d'accueil (sans mode hors ligne)
+- [x] Vérification gratuite de sa propre adresse après preuve de propriété
+- [x] Statistiques publiques agrégées en direct
+- [x] Cadeaux de crédits administrateur avec journal anti-doublon
+- [x] Tickets privés et réponses administrateur
+- [x] Mode clair/sombre persistant
+- [x] Notifications Telegram personnelles facultatives et liaison sécurisée
+- [x] Tests métier, vérification connectée tickets/cadeaux, contrôles mobile et métadonnées
+- [ ] Vérification réelle du consentement Discord et réception Telegram — nécessite les comptes externes du membre
+- [ ] Vérification réception du mail personnel — nécessite une adresse réelle et son lien reçu
+- [ ] Publication pour activation sur les domaines et le bot — action du propriétaire
 
 ## 1. Base de données & logique métier
 - [x] Migration SQL : table `user_loyalty` (favoris modules, série de connexion quotidienne, dernier jour réclamé, meilleur record), RPC `claim_daily_streak` (bonus crédits idempotent par jour Paris), RPC `public_weekly_leaderboard` (pseudo uniquement, aucune donnée privée), RPC `public_announcements_feed` (fil d'actualité public)

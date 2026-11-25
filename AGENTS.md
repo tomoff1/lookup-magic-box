@@ -26,3 +26,12 @@
 
 ## Maintenance mode
 - Keep the maintenance switch in the single-row `public.site_settings` table and gate it once in `__root`, always leaving `/auth` and `/reset-password` open so an administrator can always sign in and lift the maintenance.
+
+## Member tools
+- Support conversations are owner-scoped and administrator-readable; all mutations use active-account RPCs so private tickets cannot be accessed through another account.
+- Credit gifts and Discord awards use service-only idempotency ledgers, including a permanent Discord identity ledger, to prevent retry and account-switch rewards.
+- External account linking uses expiring hashed tokens; Discord additionally binds OAuth state to an HTTP-only cookie and never persists provider tokens.
+- Anonymous own-address checks require an encrypted, short-lived email ownership proof and return only a presence summary so public checks cannot expose personal records.
+- Home-screen installation is manifest-only with local icons and no caching worker because offline behavior was not requested.
+- Personal Telegram notifications are opt-in, claimed atomically and checked against current preferences and active accounts before sending; the shared hourly monitor handles module recovery once.
+- Theme preference is browser-local and applied after hydration through semantic global token overrides so dark remains the default.

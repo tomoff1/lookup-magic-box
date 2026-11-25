@@ -9,6 +9,7 @@ import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 import { AnnouncementBar } from "@/components/site/AnnouncementBar";
 import { useAccountSession } from "./AccountSessionBoundary";
 import { AdminStatus, VerifiedAdminBadge } from "./AdminStatus";
+import { ThemeToggle } from "./ThemeToggle";
 
 export const DISCORD_URL = "https://discord.gg/lookupdb";
 
@@ -121,6 +122,8 @@ export function SiteHeader() {
       >
         <CreditCard className="size-3.5 text-success" /> Crédits
       </Link>
+      <Link to="/verifier" className="text-sm font-medium text-muted-foreground hover:text-foreground">Vérifier mon adresse</Link>
+      <Link to="/statistiques" className="text-sm font-medium text-muted-foreground hover:text-foreground">En chiffres</Link>
       <a
         href={DISCORD_URL}
         target="_blank"
@@ -177,9 +180,10 @@ export function SiteHeader() {
     <>
     <AnnouncementBar />
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+      <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-5 py-3">
         <Brand />
-        <nav className="hidden items-center gap-5 xl:flex">{nav}</nav>
+        <nav className="hidden max-w-[72%] flex-wrap items-center justify-end gap-x-4 gap-y-3 xl:flex">{nav}</nav>
+        <div className="flex items-center gap-1"><ThemeToggle />
         <Button
           variant="ghost"
           size="icon"
@@ -189,6 +193,7 @@ export function SiteHeader() {
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </Button>
+        </div>
       </div>
       {open && (
         <nav
@@ -231,6 +236,9 @@ export function SiteFooter() {
           <Link to="/statut" className="hover:text-foreground">Statut</Link>
           <Link to="/classement" className="hover:text-foreground">Classement</Link>
           <Link to="/actualites" className="hover:text-foreground">Actualités</Link>
+          <Link to="/verifier" className="hover:text-foreground">Vérifier mon adresse</Link>
+          <Link to="/statistiques" className="hover:text-foreground">Statistiques</Link>
+          <Link to="/application" className="hover:text-foreground">Application</Link>
           <Link to="/faq" className="hover:text-foreground">FAQ</Link>
           <Link to="/conditions" className="hover:text-foreground">Conditions</Link>
           <Link to="/recherche" className="hover:text-foreground">Recherche</Link>

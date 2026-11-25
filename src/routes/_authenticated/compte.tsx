@@ -24,6 +24,9 @@ import { SiteHeader, SiteFooter } from "@/components/site/SiteHeader";
 import { VerifiedAdminBadge } from "@/components/site/AdminStatus";
 import { SecurityReferralPanel } from "@/components/account/SecurityReferralPanel";
 import { LoyaltyPanel } from "@/components/account/LoyaltyPanel";
+import { MemberConnectionsPanel } from "@/components/account/MemberConnectionsPanel";
+import { ReferralQuickLink } from "@/components/account/ReferralQuickLink";
+import { SupportDesk } from "@/components/account/SupportDesk";
 import { SEARCH_TYPES } from "@/lib/search-types";
 import { getMyAccount } from "@/lib/lookup.functions";
 import { privateQueryKey } from "@/lib/account-access";
@@ -62,7 +65,7 @@ function label(type: string) {
   return TYPE_LABEL.get(type) ?? type;
 }
 
-type Tab = "apercu" | "historique" | "dossiers" | "securite";
+type Tab = "apercu" | "historique" | "dossiers" | "securite" | "liaisons" | "support";
 
 function AccountPage() {
   const { user } = Route.useRouteContext();
@@ -146,6 +149,8 @@ function AccountPage() {
     { id: "historique", label: "Historique", icon: History },
     { id: "dossiers", label: "Dossiers", icon: FolderOpen },
     { id: "securite", label: "Parrainage & 2FA", icon: ShieldCheck },
+    { id: "liaisons", label: "Discord & Telegram", icon: Sparkles },
+    { id: "support", label: "Support", icon: FolderOpen },
   ];
 
   return (
@@ -214,11 +219,14 @@ function AccountPage() {
             </div>
           </div>
 
-          <div className="mt-8 grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-surface/50 p-1.5 sm:grid-cols-4">
+          <div className="mt-6"><ReferralQuickLink userId={user.id} /></div>
+          <div className="mt-6 grid grid-cols-2 gap-1.5 rounded-lg border border-border bg-surface/50 p-1.5 sm:grid-cols-3">
             {tabs.map((t) => (
-              <button
+              <Button
                 key={t.id}
                 type="button"
+                variant="ghost"
+                aria-pressed={tab === t.id}
                 onClick={() => setTab(t.id)}
                 className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   tab === t.id
@@ -228,7 +236,7 @@ function AccountPage() {
               >
                 <t.icon className="size-4" />
                 <span className="truncate">{t.label}</span>
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -482,6 +490,8 @@ function AccountPage() {
           )}
 
           {tab === "securite" && <SecurityReferralPanel userId={user.id} />}
+          {tab === "liaisons" && <MemberConnectionsPanel userId={user.id} />}
+          {tab === "support" && <SupportDesk userId={user.id} />}
         </div>
       </div>
       <SiteFooter />

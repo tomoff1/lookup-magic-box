@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as ActualitesRouteImport } from './routes/actualites'
+import { Route as ApplicationRouteImport } from './routes/application'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClassementRouteImport } from './routes/classement'
 import { Route as ConditionsRouteImport } from './routes/conditions'
@@ -20,11 +21,14 @@ import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SourcesRouteImport } from './routes/sources'
+import { Route as StatistiquesRouteImport } from './routes/statistiques'
 import { Route as StatutRouteImport } from './routes/statut'
 import { Route as TarifsRouteImport } from './routes/tarifs'
+import { Route as VerifierRouteImport } from './routes/verifier'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCompteRouteImport } from './routes/_authenticated/compte'
 import { Route as AuthenticatedRechercheRouteImport } from './routes/_authenticated/recherche'
+import { Route as ApiPublicMemberNotificationsRouteImport } from './routes/api/public/member-notifications'
 import { Route as ApiPublicDiscordLinkRouteImport } from './routes/api/public/discord/link'
 import { Route as ApiPublicDiscordStatusRouteImport } from './routes/api/public/discord/status'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
@@ -45,6 +49,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const ActualitesRoute = ActualitesRouteImport.update({
   id: '/actualites',
   path: '/actualites',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApplicationRoute = ApplicationRouteImport.update({
+  id: '/application',
+  path: '/application',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -87,6 +96,11 @@ const SourcesRoute = SourcesRouteImport.update({
   path: '/sources',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StatistiquesRoute = StatistiquesRouteImport.update({
+  id: '/statistiques',
+  path: '/statistiques',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StatutRoute = StatutRouteImport.update({
   id: '/statut',
   path: '/statut',
@@ -95,6 +109,11 @@ const StatutRoute = StatutRouteImport.update({
 const TarifsRoute = TarifsRouteImport.update({
   id: '/tarifs',
   path: '/tarifs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifierRoute = VerifierRouteImport.update({
+  id: '/verifier',
+  path: '/verifier',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -112,6 +131,12 @@ const AuthenticatedRechercheRoute = AuthenticatedRechercheRouteImport.update({
   path: '/recherche',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicMemberNotificationsRoute =
+  ApiPublicMemberNotificationsRouteImport.update({
+    id: '/api/public/member-notifications',
+    path: '/api/public/member-notifications',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicDiscordLinkRoute = ApiPublicDiscordLinkRouteImport.update({
   id: '/api/public/discord/link',
   path: '/api/public/discord/link',
@@ -153,6 +178,7 @@ const LovableEmailTransactionalPreviewRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/actualites': typeof ActualitesRoute
+  '/application': typeof ApplicationRoute
   '/auth': typeof AuthRoute
   '/classement': typeof ClassementRoute
   '/conditions': typeof ConditionsRoute
@@ -161,11 +187,14 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sources': typeof SourcesRoute
+  '/statistiques': typeof StatistiquesRoute
   '/statut': typeof StatutRoute
   '/tarifs': typeof TarifsRoute
+  '/verifier': typeof VerifierRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/compte': typeof AuthenticatedCompteRoute
   '/recherche': typeof AuthenticatedRechercheRoute
+  '/api/public/member-notifications': typeof ApiPublicMemberNotificationsRoute
   '/api/public/discord/link': typeof ApiPublicDiscordLinkRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -177,6 +206,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/actualites': typeof ActualitesRoute
+  '/application': typeof ApplicationRoute
   '/auth': typeof AuthRoute
   '/classement': typeof ClassementRoute
   '/conditions': typeof ConditionsRoute
@@ -185,11 +215,14 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sources': typeof SourcesRoute
+  '/statistiques': typeof StatistiquesRoute
   '/statut': typeof StatutRoute
   '/tarifs': typeof TarifsRoute
+  '/verifier': typeof VerifierRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/compte': typeof AuthenticatedCompteRoute
   '/recherche': typeof AuthenticatedRechercheRoute
+  '/api/public/member-notifications': typeof ApiPublicMemberNotificationsRoute
   '/api/public/discord/link': typeof ApiPublicDiscordLinkRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -203,6 +236,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/actualites': typeof ActualitesRoute
+  '/application': typeof ApplicationRoute
   '/auth': typeof AuthRoute
   '/classement': typeof ClassementRoute
   '/conditions': typeof ConditionsRoute
@@ -211,11 +245,14 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sources': typeof SourcesRoute
+  '/statistiques': typeof StatistiquesRoute
   '/statut': typeof StatutRoute
   '/tarifs': typeof TarifsRoute
+  '/verifier': typeof VerifierRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/compte': typeof AuthenticatedCompteRoute
   '/_authenticated/recherche': typeof AuthenticatedRechercheRoute
+  '/api/public/member-notifications': typeof ApiPublicMemberNotificationsRoute
   '/api/public/discord/link': typeof ApiPublicDiscordLinkRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -229,6 +266,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/actualites'
+    | '/application'
     | '/auth'
     | '/classement'
     | '/conditions'
@@ -237,11 +275,14 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sitemap.xml'
     | '/sources'
+    | '/statistiques'
     | '/statut'
     | '/tarifs'
+    | '/verifier'
     | '/admin'
     | '/compte'
     | '/recherche'
+    | '/api/public/member-notifications'
     | '/api/public/discord/link'
     | '/api/public/discord/status'
     | '/api/public/telegram/webhook'
@@ -253,6 +294,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/actualites'
+    | '/application'
     | '/auth'
     | '/classement'
     | '/conditions'
@@ -261,11 +303,14 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sitemap.xml'
     | '/sources'
+    | '/statistiques'
     | '/statut'
     | '/tarifs'
+    | '/verifier'
     | '/admin'
     | '/compte'
     | '/recherche'
+    | '/api/public/member-notifications'
     | '/api/public/discord/link'
     | '/api/public/discord/status'
     | '/api/public/telegram/webhook'
@@ -278,6 +323,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/actualites'
+    | '/application'
     | '/auth'
     | '/classement'
     | '/conditions'
@@ -286,11 +332,14 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sitemap.xml'
     | '/sources'
+    | '/statistiques'
     | '/statut'
     | '/tarifs'
+    | '/verifier'
     | '/_authenticated/admin'
     | '/_authenticated/compte'
     | '/_authenticated/recherche'
+    | '/api/public/member-notifications'
     | '/api/public/discord/link'
     | '/api/public/discord/status'
     | '/api/public/telegram/webhook'
@@ -304,6 +353,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ActualitesRoute: typeof ActualitesRoute
+  ApplicationRoute: typeof ApplicationRoute
   AuthRoute: typeof AuthRoute
   ClassementRoute: typeof ClassementRoute
   ConditionsRoute: typeof ConditionsRoute
@@ -312,8 +362,11 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SourcesRoute: typeof SourcesRoute
+  StatistiquesRoute: typeof StatistiquesRoute
   StatutRoute: typeof StatutRoute
   TarifsRoute: typeof TarifsRoute
+  VerifierRoute: typeof VerifierRoute
+  ApiPublicMemberNotificationsRoute: typeof ApiPublicMemberNotificationsRoute
   ApiPublicDiscordLinkRoute: typeof ApiPublicDiscordLinkRoute
   ApiPublicDiscordStatusRoute: typeof ApiPublicDiscordStatusRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
@@ -344,6 +397,13 @@ declare module '@tanstack/react-router' {
       path: '/actualites'
       fullPath: '/actualites'
       preLoaderRoute: typeof ActualitesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/application': {
+      id: '/application'
+      path: '/application'
+      fullPath: '/application'
+      preLoaderRoute: typeof ApplicationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -402,6 +462,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/statistiques': {
+      id: '/statistiques'
+      path: '/statistiques'
+      fullPath: '/statistiques'
+      preLoaderRoute: typeof StatistiquesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/statut': {
       id: '/statut'
       path: '/statut'
@@ -414,6 +481,13 @@ declare module '@tanstack/react-router' {
       path: '/tarifs'
       fullPath: '/tarifs'
       preLoaderRoute: typeof TarifsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verifier': {
+      id: '/verifier'
+      path: '/verifier'
+      fullPath: '/verifier'
+      preLoaderRoute: typeof VerifierRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -436,6 +510,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/recherche'
       preLoaderRoute: typeof AuthenticatedRechercheRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/member-notifications': {
+      id: '/api/public/member-notifications'
+      path: '/api/public/member-notifications'
+      fullPath: '/api/public/member-notifications'
+      preLoaderRoute: typeof ApiPublicMemberNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/discord/link': {
       id: '/api/public/discord/link'
@@ -508,6 +589,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ActualitesRoute: ActualitesRoute,
+  ApplicationRoute: ApplicationRoute,
   AuthRoute: AuthRoute,
   ClassementRoute: ClassementRoute,
   ConditionsRoute: ConditionsRoute,
@@ -516,8 +598,11 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SourcesRoute: SourcesRoute,
+  StatistiquesRoute: StatistiquesRoute,
   StatutRoute: StatutRoute,
   TarifsRoute: TarifsRoute,
+  VerifierRoute: VerifierRoute,
+  ApiPublicMemberNotificationsRoute: ApiPublicMemberNotificationsRoute,
   ApiPublicDiscordLinkRoute: ApiPublicDiscordLinkRoute,
   ApiPublicDiscordStatusRoute: ApiPublicDiscordStatusRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
