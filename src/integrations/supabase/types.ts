@@ -133,12 +133,14 @@ export type Database = {
           created_at: string
           credits: number
           daily_credits: number
+          expires_at: string | null
           id: string
           key_hash: string
           key_prefix: string
           last_reset: string
           last_used_at: string | null
           name: string
+          note: string | null
           total_calls: number
         }
         Insert: {
@@ -146,12 +148,14 @@ export type Database = {
           created_at?: string
           credits?: number
           daily_credits?: number
+          expires_at?: string | null
           id?: string
           key_hash: string
           key_prefix: string
           last_reset?: string
           last_used_at?: string | null
           name: string
+          note?: string | null
           total_calls?: number
         }
         Update: {
@@ -159,12 +163,14 @@ export type Database = {
           created_at?: string
           credits?: number
           daily_credits?: number
+          expires_at?: string | null
           id?: string
           key_hash?: string
           key_prefix?: string
           last_reset?: string
           last_used_at?: string | null
           name?: string
+          note?: string | null
           total_calls?: number
         }
         Relationships: []

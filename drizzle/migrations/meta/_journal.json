@@ -127,6 +127,13 @@
       "when": 1795575969492,
       "tag": "0017_create_member_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795723285988,
+      "tag": "0018_api_keys_expiration_and_notes",
+      "breakpoints": true
     }
   ]
 }

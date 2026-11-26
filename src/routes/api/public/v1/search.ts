@@ -24,6 +24,7 @@ async function handle(request: Request, params: Record<string, unknown>) {
 
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const { data: left } = await db.rpc("api_key_consume" as never, { _hash: await hashApiKey(key) } as never);
+  if (left === -2) return json({ error: "Clé API expirée." }, 403);
   if (typeof left !== "number" || left < 0) return json({ error: "Clé désactivée, inconnue ou crédits du jour épuisés." }, 403);
 
   const { data: connectors } = await db.from("api_connectors").select("*").eq("active", true).eq("category", type);
