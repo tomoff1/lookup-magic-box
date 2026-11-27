@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import {
   Award,
   BarChart3,
@@ -71,6 +72,13 @@ function AccountPage() {
   const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>("apercu");
+  useEffect(() => {
+    const joined = window.location.hash;
+    if (joined !== "#discord-joined-main" && joined !== "#discord-joined-backup") return;
+    setTab("liaisons");
+    toast.success(`Adhésion acceptée : ${joined.endsWith("backup") ? "LookupDB Backup" : "LookupDB"}. Termine les éventuelles étapes demandées par Discord.`);
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, []);
 
   const accountFn = useServerFn(getMyAccount);
   const statsFn = useServerFn(getAccountStats);

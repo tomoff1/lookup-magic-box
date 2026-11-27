@@ -2,6 +2,18 @@ import { z } from "zod";
 
 export const DISCORD_LINK_BONUS = 5;
 export const DISCORD_LINK_SCOPES = "identify guilds.members.read guilds.join";
+export const discordJoinTargetSchema = z.enum(["none", "main", "backup"]);
+export type DiscordJoinTarget = z.infer<typeof discordJoinTargetSchema>;
+export const DISCORD_GUILDS = { main: "1565161283056042174", backup: "1566209420277321809" } as const;
+export function discordStateHashInput(state: string, target: DiscordJoinTarget) {
+  return target === "none" ? state : `${state}:${target}`;
+}
+export function discordJoinIntent(state: string, cookie: string | undefined): DiscordJoinTarget {
+  if (!cookie) return "none";
+  const [boundState, target] = cookie.split(":");
+  if (boundState !== state) throw new Error("Consentement Discord expiré");
+  return discordJoinTargetSchema.parse(target);
+}
 export const ticketSchema = z.object({
   subject: z.string().trim().min(3).max(120),
   category: z.enum(["general", "payment", "search", "account"]),

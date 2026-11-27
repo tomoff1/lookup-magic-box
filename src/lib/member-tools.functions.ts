@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireActiveAccount } from "./account-auth";
-import { giftSchema, ticketSchema, notificationSchema, originSchema, hashLinkToken, newLinkToken, DISCORD_LINK_SCOPES } from "./member-tools";
+import { giftSchema, ticketSchema, notificationSchema, originSchema, hashLinkToken, newLinkToken, DISCORD_LINK_SCOPES, discordJoinTargetSchema, discordStateHashInput, DISCORD_GUILDS } from "./member-tools";
 import type { Database } from "@/integrations/supabase/types";
 
 export const listSupportTickets = createServerFn({ method: "GET" })
@@ -81,14 +81,25 @@ export const saveMemberNotifications = createServerFn({ method: "POST" }).middle
   });
 
 export const startMemberLink = createServerFn({ method: "POST" }).middleware([requireActiveAccount])
-  .inputValidator((input: unknown) => z.object({ kind: z.enum(["telegram", "discord"]), origin: originSchema }).parse(input))
+  .inputValidator((input: unknown) => z.object({ kind: z.enum(["telegram", "discord"]), origin: originSchema, joinTarget: discordJoinTargetSchema.default("none") }).refine(d => d.kind === "discord" || d.joinTarget === "none").parse(input))
   .handler(async ({ data, context }) => {
     const clientId = process.env["DISCORD_CLIENT_ID"];
     if (data.kind === "discord" && (!clientId || !process.env["DISCORD_CLIENT_SECRET"])) throw new Error("La liaison Discord attend sa configuration par l’administrateur.");
+    if (data.joinTarget !== "none") {
+      const lk = process.env["LOVABLE_API_KEY"], dk = process.env["DISCORD_API_KEY"];
+      if (!lk || !dk) throw new Error("Bot Discord non configuré");
+      const headers = { Authorization: `Bearer ${lk}`, "X-Connection-Api-Key": dk };
+      const botResponse = await fetch("https://connector-gateway.lovable.dev/discord/users/@me", { headers });
+      if (!botResponse.ok) throw new Error(`Bot Discord indisponible (${botResponse.status})`);
+      const bot = await botResponse.json() as { id?: string };
+      if (bot.id !== clientId) throw new Error("L’application Discord de liaison doit être celle du bot connecté. Contacte l’administrateur.");
+      const guild = await fetch(`https://connector-gateway.lovable.dev/discord/guilds/${DISCORD_GUILDS[data.joinTarget]}`, { headers });
+      if (!guild.ok) throw new Error(`Le bot doit être invité dans le serveur ${data.joinTarget === "backup" ? "de secours" : "officiel"} avant l’adhésion (${guild.status}).`);
+    }
     const token = newLinkToken();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const callback = `${data.origin}/api/public/discord/link`;
-    const { error } = await supabaseAdmin.from("member_link_requests").insert({ token_hash: await hashLinkToken(token), user_id: context.userId, kind: data.kind, expires_at: new Date(Date.now() + 600000).toISOString(), callback_url: data.kind === "discord" ? callback : null });
+    const { error } = await supabaseAdmin.from("member_link_requests").insert({ token_hash: await hashLinkToken(discordStateHashInput(token, data.joinTarget)), user_id: context.userId, kind: data.kind, expires_at: new Date(Date.now() + 600000).toISOString(), callback_url: data.kind === "discord" ? callback : null });
     if (error) throw new Error("Impossible de préparer la liaison");
     if (data.kind === "telegram") {
       const { telegramRequest } = await import("./member-notifications.server");
@@ -96,7 +107,9 @@ export const startMemberLink = createServerFn({ method: "POST" }).middleware([re
       if (!me.result?.username) throw new Error("Bot Telegram indisponible");
       return { url: `https://t.me/${me.result.username}?start=link_${token}` };
     }
-    const { setCookie } = await import("@tanstack/react-start/server");
+    const { setCookie, deleteCookie } = await import("@tanstack/react-start/server");
+    deleteCookie("lookupdb_discord_join", { path: "/" });
+    if (data.joinTarget !== "none") setCookie("lookupdb_discord_join", `${token}:${data.joinTarget}`, { httpOnly: true, secure: data.origin.startsWith("https:"), sameSite: "lax", path: "/", maxAge: 600 });
     setCookie("lookupdb_discord_link", token, { httpOnly: true, secure: data.origin.startsWith("https:"), sameSite: "lax", path: "/", maxAge: 600 });
     const params = new URLSearchParams({ client_id: clientId ?? "", response_type: "code", redirect_uri: callback, scope: DISCORD_LINK_SCOPES, state: token, prompt: "consent" });
     return { url: `https://discord.com/oauth2/authorize?${params}` };

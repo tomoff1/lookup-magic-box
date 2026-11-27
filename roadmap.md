@@ -1,5 +1,11 @@
 # Roadmap — Pack Nouveautés LookupDB
 
+## Discord — 27 novembre
+- [x] Ajouter l’adhésion volontaire au serveur principal et au secours, liée à une autorisation unique
+- [x] Vérifier les refus, la révocation des autorisations et les parcours connectés (16 tests et écrans mobile/ordinateur)
+- [ ] Ajout réel au secours — le bot relié n’est pas celui de l’application OAuth et n’a pas accès au secours ; nécessite le bon bot invité, puis l’autorisation Discord du membre
+- [x] Connexion Discord seule : non disponible avec Lovable Cloud ; conserver les connexions existantes
+
 ## API de statut Lookup2Bz — 25 novembre
 - [x] Relier la page Statut à l’API officielle, sans clé et sans exposer la configuration des sources
 - [x] Vérifier les correspondances et les pannes (11 tests), puis la page publique mobile/ordinateur avec l’API réelle : aucun débordement ni erreur
