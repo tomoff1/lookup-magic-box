@@ -1,5 +1,11 @@
 # Roadmap — Pack Nouveautés LookupDB
 
+## Paiement inspiré de la vidéo — 28 novembre
+- [x] Reprendre le parcours de paiement en étapes avec récapitulatif, sans modifier les packs ni les prix
+- [x] Vérifier sur compte connecté les choix Litecoin/PayPal, les montants, la copie, le retour et l’affichage mobile/ordinateur (3 tests, aucune erreur)
+- [ ] Vérifier l’envoi et la validation d’une commande réellement payée — nécessite un paiement réel ; aucune fausse commande envoyée
+- [ ] Paiement crypto automatique OxaPay — le propriétaire n’a pas encore de compte marchand ; conserver Litecoin et PayPal en attendant
+
 ## Discord — 27 novembre
 - [x] Ajouter l’adhésion volontaire au serveur principal et au secours, liée à une autorisation unique
 - [x] Vérifier les refus, la révocation des autorisations et les parcours connectés (16 tests et écrans mobile/ordinateur)
