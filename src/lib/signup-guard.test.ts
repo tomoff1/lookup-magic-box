@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { evaluateSignupGuard, MAX_SIGNUPS_PER_IP_24H, MIN_FORM_FILL_MS } from "./signup-guard";
+import {
+  evaluateSignupGuard,
+  MAX_BLOCKED_ATTEMPTS_PER_IP_1H,
+  MAX_SIGNUPS_PER_IP_1H,
+  MIN_FORM_FILL_MS,
+} from "./signup-guard";
 
 const validInput = {
   email: "alice@gmail.com",
@@ -12,16 +17,23 @@ const validInput = {
 
 describe("evaluateSignupGuard", () => {
   it("accepts a real email within IP limit and valid anti-bot checks", () => {
-    expect(evaluateSignupGuard({ ...validInput, recentCountForIp: MAX_SIGNUPS_PER_IP_24H - 1 })).toEqual({
+    expect(evaluateSignupGuard({ ...validInput, recentCountForIp: MAX_SIGNUPS_PER_IP_1H - 1 })).toEqual({
       allowed: true,
       domain: "gmail.com",
     });
   });
 
-  it("blocks pseudo @lookupdb.local signups to stop automated fake accounts", () => {
-    const res = evaluateSignupGuard({ ...validInput, email: "analyste_01@lookupdb.local" });
-    expect(res.allowed).toBe(false);
-    if (!res.allowed) expect(res.reason).toBe("pseudo_signup_disabled");
+  it("accepts pseudo @lookupdb.local signups within the 1h IP limit", () => {
+    expect(
+      evaluateSignupGuard({
+        ...validInput,
+        email: "analyste_01@lookupdb.local",
+        recentCountForIp: MAX_SIGNUPS_PER_IP_1H - 1,
+      }),
+    ).toEqual({
+      allowed: true,
+      domain: "lookupdb.local",
+    });
   });
 
   it("blocks disposable email domains and their subdomains", () => {
@@ -38,10 +50,14 @@ describe("evaluateSignupGuard", () => {
     if (!res3.allowed) expect(res3.reason).toBe("disposable_email");
   });
 
-  it("blocks repeated signups from the same IP over the 24h limit", () => {
-    const res = evaluateSignupGuard({ ...validInput, recentCountForIp: MAX_SIGNUPS_PER_IP_24H });
+  it("blocks repeated signups or repeated blocked attempts from the same IP for 1 hour", () => {
+    const res = evaluateSignupGuard({ ...validInput, recentCountForIp: MAX_SIGNUPS_PER_IP_1H });
     expect(res.allowed).toBe(false);
     if (!res.allowed) expect(res.reason).toBe("ip_rate_limit");
+
+    const abuse = evaluateSignupGuard({ ...validInput, recentBlockedForIp: MAX_BLOCKED_ATTEMPTS_PER_IP_1H });
+    expect(abuse.allowed).toBe(false);
+    if (!abuse.allowed) expect(abuse.reason).toBe("ip_abuse_block");
   });
 
   it("blocks honeypot, too-fast submissions, and wrong anti-bot answers", () => {

@@ -1,5 +1,7 @@
 export const MIN_FORM_FILL_MS = 1500;
-export const MAX_SIGNUPS_PER_IP_24H = 2;
+export const MAX_SIGNUPS_PER_IP_1H = 2;
+export const MAX_BLOCKED_ATTEMPTS_PER_IP_1H = 6;
+export const IP_BLOCK_WINDOW_MS = 60 * 60_000;
 
 export const INTERNAL_PSEUDO_DOMAIN = "lookupdb.local";
 
@@ -108,6 +110,7 @@ export type SignupGuardResult =
 export function evaluateSignupGuard(input: {
   email: string;
   recentCountForIp?: number;
+  recentBlockedForIp?: number;
   honeypot: string;
   elapsedMs: number;
   challengeA: number;
@@ -115,6 +118,24 @@ export function evaluateSignupGuard(input: {
   challengeAnswer: number;
 }): SignupGuardResult {
   const domain = extractEmailDomain(input.email);
+
+  if ((input.recentCountForIp ?? 0) >= MAX_SIGNUPS_PER_IP_1H) {
+    return {
+      allowed: false,
+      domain: domain || "invalid",
+      reason: "ip_rate_limit",
+      message: "Trop d'inscriptions depuis cette connexion. IP bloquée pendant 1 heure.",
+    };
+  }
+
+  if ((input.recentBlockedForIp ?? 0) >= MAX_BLOCKED_ATTEMPTS_PER_IP_1H) {
+    return {
+      allowed: false,
+      domain: domain || "invalid",
+      reason: "ip_abuse_block",
+      message: "Trop de tentatives bloquées depuis cette connexion. IP bloquée pendant 1 heure.",
+    };
+  }
 
   if (input.honeypot.trim().length > 0) {
     return {
@@ -153,30 +174,12 @@ export function evaluateSignupGuard(input: {
   }
 
   const isPseudoAccount = domain === INTERNAL_PSEUDO_DOMAIN;
-  if (isPseudoAccount) {
-    return {
-      allowed: false,
-      domain,
-      reason: "pseudo_signup_disabled",
-      message: "L'inscription par pseudo seul est désactivée. Utilise une vraie adresse e-mail ou Google.",
-    };
-  }
-
-  if (isDisposableEmailDomain(domain)) {
+  if (!isPseudoAccount && isDisposableEmailDomain(domain)) {
     return {
       allowed: false,
       domain,
       reason: "disposable_email",
       message: "Les adresses e-mail jetables ou temporaires ne sont pas acceptées.",
-    };
-  }
-
-  if ((input.recentCountForIp ?? 0) >= MAX_SIGNUPS_PER_IP_24H) {
-    return {
-      allowed: false,
-      domain,
-      reason: "ip_rate_limit",
-      message: "Limite de créations de compte atteinte depuis cette connexion. Réessaie dans 24 heures.",
     };
   }
 

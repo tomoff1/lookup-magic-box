@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Brand } from "@/components/site/SiteHeader";
-import { checkLoginBlock, checkSignupGuard, createSignupChallenge, registerLoginAttempt } from "@/lib/security.functions";
+import { checkLoginBlock, checkSignupGuard, createSignupChallenge, registerLoginAttempt, registerPseudoAccount } from "@/lib/security.functions";
 import { finalizeNewSignup } from "@/lib/referral.functions";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -57,6 +57,7 @@ function AuthPage() {
   const checkBlock = useServerFn(checkLoginBlock);
   const checkSignup = useServerFn(checkSignupGuard);
   const fetchChallenge = useServerFn(createSignupChallenge);
+  const registerPseudo = useServerFn(registerPseudoAccount);
   const registerAttempt = useServerFn(registerLoginAttempt);
   const finalizeSignup = useServerFn(finalizeNewSignup);
 
@@ -89,7 +90,6 @@ function AuthPage() {
 
   useEffect(() => {
     if (isSignup) {
-      setIdentity("email");
       void resetChallenge();
     }
   }, [isSignup]);
@@ -123,7 +123,7 @@ function AuthPage() {
     });
   }, [navigate]);
 
-  const usesUsername = !isSignup && identity === "username";
+  const usesUsername = identity === "username";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -143,6 +143,31 @@ function AuthPage() {
         const parsedAnswer = Number.parseInt(challengeInput.trim(), 10);
         if (!Number.isFinite(parsedAnswer) || !challenge?.token) {
           throw new Error("Réponds à la vérification anti-bot pour continuer.");
+        }
+        if (usesUsername) {
+          const created = await registerPseudo({
+            data: {
+              username: cleanUsername,
+              displayName: username.trim() || cleanUsername,
+              password,
+              honeypot,
+              challengeToken: challenge.token,
+              challengeAnswer: parsedAnswer,
+            },
+          });
+          if (!created.ok) {
+            void resetChallenge();
+            throw new Error(created.message);
+          }
+          const { error: loginErr } = await supabase.auth.signInWithPassword({
+            email: authEmail,
+            password,
+          });
+          if (loginErr) throw loginErr;
+          await finalizeSignup({ data: { referralCode } }).catch(() => null);
+          try { sessionStorage.removeItem("lookupdb_ref"); } catch { /* ignore */ }
+          navigate({ to: "/recherche" });
+          return;
         }
         const guard = await checkSignup({
           data: {
@@ -329,13 +354,16 @@ function AuthPage() {
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {isSignup
-              ? "25 crédits offerts par jour — inscription par e-mail vérifié ou Google."
+              ? "25 crédits offerts par jour — inscription par pseudo, e-mail ou Google."
               : "Accédez à votre console de recherche."}
           </p>
 
           {isSignup && referralCode && (
             <div className="mt-4 rounded-lg border border-success/40 bg-success/10 px-3.5 py-2 text-xs text-success">
-              Code parrainage actif : <strong className="font-mono">{referralCode}</strong> (+10 crédits bonus à l'inscription)
+              Code parrainage actif : <strong className="font-mono">{referralCode}</strong>{" "}
+              {usesUsername
+                ? "(bonus +10 crédits réservé aux inscriptions par e-mail vérifié ou Google)"
+                : "(+10 crédits bonus à l'inscription)"}
             </div>
           )}
 
@@ -384,8 +412,7 @@ function AuthPage() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          {!isSignup && (
-            <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface/50 p-1">
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface/50 p-1">
             <button
               type="button"
               onClick={() => {
@@ -415,7 +442,6 @@ function AuthPage() {
               <AtSign className="size-3.5" /> Email
             </button>
           </div>
-          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {(usesUsername || isSignup) && (
