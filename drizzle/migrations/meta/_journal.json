@@ -134,6 +134,13 @@
       "when": 1795723285988,
       "tag": "0018_api_keys_expiration_and_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795910612584,
+      "tag": "0019_harden_claim_referral_anti_abuse",
+      "breakpoints": true
     }
   ]
 }
