@@ -1,4 +1,5 @@
 export const MIN_FORM_FILL_MS = 1500;
+export const MAX_SIGNUPS_PER_IP_24H = 2;
 
 export const INTERNAL_PSEUDO_DOMAIN = "lookupdb.local";
 
@@ -10,29 +11,38 @@ export const DISPOSABLE_EMAIL_DOMAINS = new Set([
   "20minutemail.com",
   "anonaddy.com",
   "anonaddy.me",
+  "bankours.com",
   "burnermail.io",
   "crazymailing.com",
   "discard.email",
+  "disposablemail.com",
   "dispostable.com",
   "dropmail.me",
+  "emailfake.com",
   "emailondeck.com",
+  "emailtemp.org",
   "ephemail.net",
   "fakeinbox.com",
   "fakemail.net",
   "filzmail.com",
+  "generator.email",
   "getairmail.com",
   "getnada.com",
   "grr.la",
   "guerrillamail.biz",
   "guerrillamail.com",
   "guerrillamail.de",
+  "guerrillamail.info",
   "guerrillamail.net",
   "guerrillamail.org",
   "guerrillamailblock.com",
   "harakirimail.com",
   "inboxbear.com",
+  "inboxkitten.com",
   "incognitomail.org",
   "jetable.org",
+  "mail-temp.com",
+  "mail.tm",
   "mailcatch.com",
   "maildrop.cc",
   "mailinator.com",
@@ -42,6 +52,8 @@ export const DISPOSABLE_EMAIL_DOMAINS = new Set([
   "mailsac.com",
   "mailtemp.info",
   "mintemail.com",
+  "moakt.com",
+  "moakt.ws",
   "mohmal.com",
   "mytemp.email",
   "nada.email",
@@ -52,6 +64,7 @@ export const DISPOSABLE_EMAIL_DOMAINS = new Set([
   "spamgourmet.com",
   "temp-mail.io",
   "temp-mail.org",
+  "temp-mail.ru",
   "tempail.com",
   "tempinbox.com",
   "tempmail.com",
@@ -59,6 +72,7 @@ export const DISPOSABLE_EMAIL_DOMAINS = new Set([
   "tempmail.plus",
   "tempmailo.com",
   "throwawaymail.com",
+  "tmailor.com",
   "tmpmail.net",
   "tmpmail.org",
   "trashmail.com",
@@ -139,12 +153,30 @@ export function evaluateSignupGuard(input: {
   }
 
   const isPseudoAccount = domain === INTERNAL_PSEUDO_DOMAIN;
-  if (!isPseudoAccount && isDisposableEmailDomain(domain)) {
+  if (isPseudoAccount) {
+    return {
+      allowed: false,
+      domain,
+      reason: "pseudo_signup_disabled",
+      message: "L'inscription par pseudo seul est désactivée. Utilise une vraie adresse e-mail ou Google.",
+    };
+  }
+
+  if (isDisposableEmailDomain(domain)) {
     return {
       allowed: false,
       domain,
       reason: "disposable_email",
       message: "Les adresses e-mail jetables ou temporaires ne sont pas acceptées.",
+    };
+  }
+
+  if ((input.recentCountForIp ?? 0) >= MAX_SIGNUPS_PER_IP_24H) {
+    return {
+      allowed: false,
+      domain,
+      reason: "ip_rate_limit",
+      message: "Limite de créations de compte atteinte depuis cette connexion. Réessaie dans 24 heures.",
     };
   }
 

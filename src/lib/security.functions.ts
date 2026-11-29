@@ -1,6 +1,54 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { evaluateSignupGuard, INTERNAL_PSEUDO_DOMAIN } from "@/lib/signup-guard";
+import { evaluateSignupGuard, INTERNAL_PSEUDO_DOMAIN, MIN_FORM_FILL_MS } from "@/lib/signup-guard";
+
+const CHALLENGE_TTL_MS = 15 * 60_000;
+
+async function hmacHex(secret: string, payload: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function challengeSecret(): string {
+  return (
+    process.env["MEMBER_VERIFICATION_SECRET"] ||
+    process.env["SUPABASE_SERVICE_ROLE_KEY"] ||
+    "lookupdb-signup-challenge-fallback"
+  );
+}
+
+function timingSafeEqualStr(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+/** Génère un défi anti-bot signé côté serveur (impossible à falsifier par un script). */
+export const createSignupChallenge = createServerFn({ method: "GET" }).handler(async () => {
+  const bytes = new Uint8Array(10);
+  crypto.getRandomValues(bytes);
+  const a = ((bytes[0] ?? 2) % 8) + 2;
+  const b = ((bytes[1] ?? 1) % 8) + 1;
+  const issuedAt = Date.now();
+  const nonce = Array.from(bytes.slice(2))
+    .map((x) => x.toString(16).padStart(2, "0"))
+    .join("");
+  const body = `${a}.${b}.${issuedAt}.${nonce}`;
+  const sig = await hmacHex(challengeSecret(), body);
+  return { a, b, token: `${body}.${sig}` };
+});
 
 const identifierSchema = z.object({
   identifier: z.string().trim().min(1).max(200),
@@ -53,9 +101,7 @@ export const registerLoginAttempt = createServerFn({ method: "POST" })
 const signupGuardSchema = z.object({
   email: z.string().trim().max(255),
   honeypot: z.string().max(200).optional().default(""),
-  elapsedMs: z.number().int().min(0).max(86_400_000),
-  challengeA: z.number().int().min(1).max(20),
-  challengeB: z.number().int().min(1).max(20),
+  challengeToken: z.string().min(20).max(200),
   challengeAnswer: z.number().int().min(0).max(100),
 });
 
@@ -67,7 +113,7 @@ async function hashClientIp(rawIp: string): Promise<string> {
     .join("");
 }
 
-/** Contrôle anti-faux comptes avant création (e-mail jetable, anti-bot). */
+/** Contrôle anti-faux comptes avant création (défi signé, limite IP 24h, e-mail jetable). */
 export const checkSignupGuard = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => signupGuardSchema.parse(input))
   .handler(async ({ data }) => {
@@ -82,12 +128,55 @@ export const checkSignupGuard = createServerFn({ method: "POST" })
       "unknown";
     const ipHash = await hashClientIp(rawIp);
 
+    const parts = data.challengeToken.split(".");
+    const a = Number(parts[0]);
+    const b = Number(parts[1]);
+    const issuedAt = Number(parts[2]);
+    const nonce = parts[3] ?? "";
+    const sig = parts[4] ?? "";
+
+    let tokenValid = false;
+    if (
+      parts.length === 5 &&
+      Number.isInteger(a) &&
+      Number.isInteger(b) &&
+      Number.isFinite(issuedAt) &&
+      nonce.length >= 8 &&
+      sig.length === 64
+    ) {
+      const expected = await hmacHex(challengeSecret(), `${a}.${b}.${issuedAt}.${nonce}`);
+      const age = Date.now() - issuedAt;
+      tokenValid = timingSafeEqualStr(sig, expected) && age >= 0 && age <= CHALLENGE_TTL_MS;
+    }
+
+    if (!tokenValid) {
+      await supabaseAdmin.from("signup_attempts").insert({
+        ip_hash: ipHash,
+        email_domain: "invalid_challenge",
+        blocked: true,
+        reason: "invalid_challenge_token",
+      });
+      return {
+        allowed: false as const,
+        message: "Défi anti-bot expiré ou invalide. Recharge le calcul et réessaie.",
+      };
+    }
+
+    const since24h = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+    const { count: recentCountForIp } = await supabaseAdmin
+      .from("signup_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("ip_hash", ipHash)
+      .eq("blocked", false)
+      .gte("created_at", since24h);
+
     const decision = evaluateSignupGuard({
       email: data.email,
+      recentCountForIp: recentCountForIp ?? 0,
       honeypot: data.honeypot,
-      elapsedMs: data.elapsedMs,
-      challengeA: data.challengeA,
-      challengeB: data.challengeB,
+      elapsedMs: Math.max(0, Date.now() - issuedAt),
+      challengeA: a,
+      challengeB: b,
       challengeAnswer: data.challengeAnswer,
     });
 
@@ -103,25 +192,9 @@ export const checkSignupGuard = createServerFn({ method: "POST" })
       : { allowed: false as const, message: decision.message };
   });
 
-const pseudoSignupSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(/^[a-z0-9._-]{3,30}$/, "Pseudo invalide : 3 à 30 caractères (lettres, chiffres, . _ -)."),
-  displayName: z.string().trim().max(40).optional(),
-  password: z.string().min(8, "8 caractères minimum pour le mot de passe.").max(72),
-  honeypot: z.string().max(200).optional().default(""),
-  elapsedMs: z.number().int().min(0).max(86_400_000),
-  challengeA: z.number().int().min(1).max(20),
-  challengeB: z.number().int().min(1).max(20),
-  challengeAnswer: z.number().int().min(0).max(100),
-});
-
-/** Crée un compte par pseudo (confirmé côté serveur après contrôle anti-bot). */
+/** L'inscription par pseudo seul est désactivée pour bloquer les faux comptes automatisés. */
 export const registerPseudoAccount = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => pseudoSignupSchema.parse(input))
-  .handler(async ({ data }) => {
+  .handler(async () => {
     const { getRequestHeader } = await import("@tanstack/react-start/server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -133,44 +206,18 @@ export const registerPseudoAccount = createServerFn({ method: "POST" })
       "unknown";
     const ipHash = await hashClientIp(rawIp);
 
-    const authEmail = `${data.username}@${INTERNAL_PSEUDO_DOMAIN}`;
-    const decision = evaluateSignupGuard({
-      email: authEmail,
-      honeypot: data.honeypot,
-      elapsedMs: data.elapsedMs,
-      challengeA: data.challengeA,
-      challengeB: data.challengeB,
-      challengeAnswer: data.challengeAnswer,
-    });
-
     await supabaseAdmin.from("signup_attempts").insert({
       ip_hash: ipHash,
-      email_domain: decision.domain,
-      blocked: !decision.allowed,
-      reason: decision.allowed ? null : decision.reason,
+      email_domain: INTERNAL_PSEUDO_DOMAIN,
+      blocked: true,
+      reason: "pseudo_signup_disabled",
     });
 
-    if (!decision.allowed) {
-      return { ok: false as const, message: decision.message };
-    }
-
-    const { error } = await supabaseAdmin.auth.admin.createUser({
-      email: authEmail,
-      password: data.password,
-      email_confirm: true,
-      user_metadata: {
-        username: data.username,
-        display_name: data.displayName?.trim() || data.username,
-      },
-    });
-
-    if (error) {
-      const msg = error.message.toLowerCase();
-      if (msg.includes("already") || msg.includes("exists") || msg.includes("registered")) {
-        return { ok: false as const, message: "Ce pseudo est déjà utilisé. Choisis-en un autre." };
-      }
-      return { ok: false as const, message: "Impossible de créer le compte pour le moment." };
-    }
-
-    return { ok: true as const };
+    return {
+      ok: false as const,
+      message:
+        "L'inscription par pseudo seul est désactivée. Crée un compte avec une vraie adresse e-mail ou Google.",
+    };
   });
+
+export { MIN_FORM_FILL_MS };

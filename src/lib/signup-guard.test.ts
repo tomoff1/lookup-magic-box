@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateSignupGuard, MIN_FORM_FILL_MS } from "./signup-guard";
+import { evaluateSignupGuard, MAX_SIGNUPS_PER_IP_24H, MIN_FORM_FILL_MS } from "./signup-guard";
 
 const validInput = {
   email: "alice@gmail.com",
@@ -12,14 +12,16 @@ const validInput = {
 
 describe("evaluateSignupGuard", () => {
   it("accepts a real email within IP limit and valid anti-bot checks", () => {
-    expect(evaluateSignupGuard(validInput)).toEqual({ allowed: true, domain: "gmail.com" });
+    expect(evaluateSignupGuard({ ...validInput, recentCountForIp: MAX_SIGNUPS_PER_IP_24H - 1 })).toEqual({
+      allowed: true,
+      domain: "gmail.com",
+    });
   });
 
-  it("accepts pseudo @lookupdb.local signups when anti-bot and IP checks pass", () => {
-    expect(evaluateSignupGuard({ ...validInput, email: "analyste_01@lookupdb.local" })).toEqual({
-      allowed: true,
-      domain: "lookupdb.local",
-    });
+  it("blocks pseudo @lookupdb.local signups to stop automated fake accounts", () => {
+    const res = evaluateSignupGuard({ ...validInput, email: "analyste_01@lookupdb.local" });
+    expect(res.allowed).toBe(false);
+    if (!res.allowed) expect(res.reason).toBe("pseudo_signup_disabled");
   });
 
   it("blocks disposable email domains and their subdomains", () => {
@@ -30,13 +32,16 @@ describe("evaluateSignupGuard", () => {
     const res2 = evaluateSignupGuard({ ...validInput, email: "fake@sub.temp-mail.org" });
     expect(res2.allowed).toBe(false);
     if (!res2.allowed) expect(res2.reason).toBe("disposable_email");
+
+    const res3 = evaluateSignupGuard({ ...validInput, email: "riyilo2046@bankours.com" });
+    expect(res3.allowed).toBe(false);
+    if (!res3.allowed) expect(res3.reason).toBe("disposable_email");
   });
 
-  it("allows repeated signups from the same connection without IP rate limit", () => {
-    expect(evaluateSignupGuard({ ...validInput, recentCountForIp: 10 })).toEqual({
-      allowed: true,
-      domain: "gmail.com",
-    });
+  it("blocks repeated signups from the same IP over the 24h limit", () => {
+    const res = evaluateSignupGuard({ ...validInput, recentCountForIp: MAX_SIGNUPS_PER_IP_24H });
+    expect(res.allowed).toBe(false);
+    if (!res.allowed) expect(res.reason).toBe("ip_rate_limit");
   });
 
   it("blocks honeypot, too-fast submissions, and wrong anti-bot answers", () => {

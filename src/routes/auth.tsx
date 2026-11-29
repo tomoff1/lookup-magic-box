@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Brand } from "@/components/site/SiteHeader";
-import { checkLoginBlock, checkSignupGuard, registerLoginAttempt, registerPseudoAccount } from "@/lib/security.functions";
+import { checkLoginBlock, checkSignupGuard, createSignupChallenge, registerLoginAttempt } from "@/lib/security.functions";
 import { finalizeNewSignup } from "@/lib/referral.functions";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -56,7 +56,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const checkBlock = useServerFn(checkLoginBlock);
   const checkSignup = useServerFn(checkSignupGuard);
-  const registerPseudo = useServerFn(registerPseudoAccount);
+  const fetchChallenge = useServerFn(createSignupChallenge);
   const registerAttempt = useServerFn(registerLoginAttempt);
   const finalizeSignup = useServerFn(finalizeNewSignup);
 
@@ -67,8 +67,7 @@ function AuthPage() {
   const [username, setUsername] = useState("");
   const [referralCode, setReferralCode] = useState((ref ?? "").trim().toUpperCase());
   const [honeypot, setHoneypot] = useState("");
-  const [formOpenedAt, setFormOpenedAt] = useState(0);
-  const [challenge, setChallenge] = useState({ a: 4, b: 3 });
+  const [challenge, setChallenge] = useState<{ a: number; b: number; token: string } | null>(null);
   const [challengeInput, setChallengeInput] = useState("");
   const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState("");
@@ -76,20 +75,22 @@ function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  function resetChallenge() {
-    setChallenge({
-      a: Math.floor(Math.random() * 8) + 2,
-      b: Math.floor(Math.random() * 8) + 1,
-    });
+  async function resetChallenge() {
     setChallengeInput("");
-    setFormOpenedAt(Date.now());
+    try {
+      const next = await fetchChallenge();
+      setChallenge(next);
+    } catch {
+      setChallenge(null);
+    }
   }
 
   useEffect(() => setIsSignup(mode === "signup"), [mode]);
 
   useEffect(() => {
     if (isSignup) {
-      resetChallenge();
+      setIdentity("email");
+      void resetChallenge();
     }
   }, [isSignup]);
 
@@ -122,7 +123,7 @@ function AuthPage() {
     });
   }, [navigate]);
 
-  const usesUsername = identity === "username";
+  const usesUsername = !isSignup && identity === "username";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -140,49 +141,19 @@ function AuthPage() {
     try {
       if (isSignup) {
         const parsedAnswer = Number.parseInt(challengeInput.trim(), 10);
-        if (!Number.isFinite(parsedAnswer)) {
+        if (!Number.isFinite(parsedAnswer) || !challenge?.token) {
           throw new Error("Réponds à la vérification anti-bot pour continuer.");
-        }
-        const elapsedMs = formOpenedAt > 0 ? Math.max(0, Date.now() - formOpenedAt) : 0;
-        if (usesUsername) {
-          const created = await registerPseudo({
-            data: {
-              username: cleanUsername,
-              displayName: username.trim() || cleanUsername,
-              password,
-              honeypot,
-              elapsedMs,
-              challengeA: challenge.a,
-              challengeB: challenge.b,
-              challengeAnswer: parsedAnswer,
-            },
-          });
-          if (!created.ok) {
-            resetChallenge();
-            throw new Error(created.message);
-          }
-          const { error: loginErr } = await supabase.auth.signInWithPassword({
-            email: authEmail,
-            password,
-          });
-          if (loginErr) throw loginErr;
-          await finalizeSignup({ data: { referralCode } }).catch(() => null);
-          try { sessionStorage.removeItem("lookupdb_ref"); } catch { /* ignore */ }
-          navigate({ to: "/recherche" });
-          return;
         }
         const guard = await checkSignup({
           data: {
             email: authEmail,
             honeypot,
-            elapsedMs,
-            challengeA: challenge.a,
-            challengeB: challenge.b,
+            challengeToken: challenge.token,
             challengeAnswer: parsedAnswer,
           },
         });
         if (!guard.allowed) {
-          resetChallenge();
+          void resetChallenge();
           throw new Error(guard.message);
         }
         const { error: err } = await supabase.auth.signUp({
@@ -203,7 +174,7 @@ function AuthPage() {
           try { sessionStorage.removeItem("lookupdb_ref"); } catch { /* ignore */ }
           navigate({ to: "/recherche" });
         } else {
-          resetChallenge();
+          void resetChallenge();
           setNotice("Compte créé ! Ouvre ta boîte mail et clique sur le lien de confirmation pour activer ton compte.");
         }
       } else {
@@ -358,7 +329,7 @@ function AuthPage() {
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {isSignup
-              ? "25 crédits offerts par jour — inscription par pseudo, e-mail ou Google."
+              ? "25 crédits offerts par jour — inscription par e-mail vérifié ou Google."
               : "Accédez à votre console de recherche."}
           </p>
 
@@ -413,7 +384,8 @@ function AuthPage() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface/50 p-1">
+          {!isSignup && (
+            <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface/50 p-1">
             <button
               type="button"
               onClick={() => {
@@ -443,6 +415,7 @@ function AuthPage() {
               <AtSign className="size-3.5" /> Email
             </button>
           </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {(usesUsername || isSignup) && (
@@ -513,13 +486,15 @@ function AuthPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="antibot">
-                    Vérification anti-bot : combien font {challenge.a} + {challenge.b} ?
+                    Vérification anti-bot :{" "}
+                    {challenge ? `combien font ${challenge.a} + ${challenge.b} ?` : "chargement…"}
                   </Label>
                   <Input
                     id="antibot"
                     inputMode="numeric"
                     required
                     maxLength={3}
+                    disabled={!challenge}
                     value={challengeInput}
                     onChange={(e) => setChallengeInput(e.target.value.replace(/\D/g, ""))}
                     placeholder="Résultat"
