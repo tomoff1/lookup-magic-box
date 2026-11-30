@@ -17,6 +17,9 @@ const EMPTY: MaintenanceState = {
   loading: true,
 };
 
+const DB_PAUSED_MESSAGE =
+  "Le site web est temporairement en pause. En attendant sa réouverture, le bot Telegram @Lookupdb1obot reste ouvert pour tes recherches.";
+
 /** Lit l'état de maintenance du site (page « en cours de mise à jour »). */
 export function useMaintenance(): MaintenanceState {
   const [state, setState] = useState<MaintenanceState>(EMPTY);
@@ -25,30 +28,41 @@ export function useMaintenance(): MaintenanceState {
     let alive = true;
 
     async function load() {
-      const [{ data }, { data: sessionData }] = await Promise.all([
-        supabase
-          .from("site_settings")
-          .select("maintenance_active, maintenance_message, maintenance_started_at")
-          .eq("id", 1)
-          .maybeSingle(),
-        supabase.auth.getSession(),
-      ]);
+      try {
+        const [{ data, error }, { data: sessionData }] = await Promise.all([
+          supabase
+            .from("site_settings")
+            .select("maintenance_active, maintenance_message, maintenance_started_at")
+            .eq("id", 1)
+            .maybeSingle(),
+          supabase.auth.getSession(),
+        ]);
 
-      const user = sessionData?.session?.user;
-      let isAdmin = false;
-      if (user) {
-        const { data: ok } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
-        isAdmin = !!ok;
+        if (error) {
+          if (!alive) return;
+          setState({ active: true, message: DB_PAUSED_MESSAGE, startedAt: null, isAdmin: false, loading: false });
+          return;
+        }
+
+        const user = sessionData?.session?.user;
+        let isAdmin = false;
+        if (user) {
+          const { data: ok } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
+          isAdmin = !!ok;
+        }
+
+        if (!alive) return;
+        setState({
+          active: !!data?.maintenance_active,
+          message: data?.maintenance_message ?? "",
+          startedAt: data?.maintenance_started_at ?? null,
+          isAdmin,
+          loading: false,
+        });
+      } catch {
+        if (!alive) return;
+        setState({ active: true, message: DB_PAUSED_MESSAGE, startedAt: null, isAdmin: false, loading: false });
       }
-
-      if (!alive) return;
-      setState({
-        active: !!data?.maintenance_active,
-        message: data?.maintenance_message ?? "",
-        startedAt: data?.maintenance_started_at ?? null,
-        isAdmin,
-        loading: false,
-      });
     }
 
     load();
