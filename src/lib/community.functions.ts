@@ -55,7 +55,8 @@ export const getPublicNewsFeed = createServerFn({ method: "GET" }).handler(async
     const supabase = createPublicClient();
     const { data, error } = await supabase.rpc("public_announcements_feed", { _limit: 30 });
     if (error) return { items: [] as PublicNewsItem[] };
-    return { items: (data ?? []) as PublicNewsItem[] };
+    const activeItems = ((data ?? []) as PublicNewsItem[]).filter((item) => item.active === true);
+    return { items: activeItems };
   } catch {
     return { items: [] as PublicNewsItem[] };
   }

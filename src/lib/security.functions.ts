@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import type { Database } from "@/integrations/supabase/types";
 import {
   evaluateSignupGuard,
   INTERNAL_PSEUDO_DOMAIN,
@@ -61,9 +63,35 @@ const identifierSchema = z.object({
   identifier: z.string().trim().min(1).max(200),
 });
 
-/** Vérifie si l'identifiant est temporairement bloqué (sans rien enregistrer). */
-export const checkLoginBlock = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => identifierSchema.parse(input))
+function createServerAuthClient() {
+  const url = process.env["SUPABASE_URL"] ?? process.env["VITE_SUPABASE_URL"] ?? "";
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ?? "";
+  return createClient<Database>(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const h = new Headers(init?.headers);
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) {
+          h.delete("Authorization");
+        }
+        h.set("apikey", key);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
+  });
+}
+
+const signInSchema = identifierSchema.extend({
+  password: z.string().min(1).max(200),
+});
+
+/**
+ * Vérifie le mot de passe côté serveur avec protection anti-force-brute :
+ * l'état de blocage n'est jamais exposé séparément et l'effacement des échecs
+ * ne survient qu'après une authentification réussie vérifiée côté serveur.
+ */
+export const signInWithLockout = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => signInSchema.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const key = data.identifier.toLowerCase();
@@ -78,30 +106,52 @@ export const checkLoginBlock = createServerFn({ method: "POST" })
       .order("created_at", { ascending: true });
 
     const fails = rows?.length ?? 0;
-    if (fails < 8 || !rows?.[0]) return { blocked: false, retryAfterSeconds: 0 };
+    if (fails >= 8 && rows?.[0]) {
+      const oldest = new Date(rows[0].created_at).getTime();
+      const retry = Math.max(1, Math.ceil((oldest + 15 * 60_000 - Date.now()) / 1000));
+      return {
+        ok: false as const,
+        message: `Trop de tentatives échouées. Réessaie dans ${Math.ceil(retry / 60)} minute(s).`,
+      };
+    }
 
-    const oldest = new Date(rows[0].created_at).getTime();
-    const retry = Math.max(1, Math.ceil((oldest + 15 * 60_000 - Date.now()) / 1000));
-    return { blocked: true, retryAfterSeconds: retry };
-  });
-
-/** Enregistre le résultat d'une tentative de connexion et renvoie l'état anti-force-brute. */
-export const registerLoginAttempt = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
-    identifierSchema.extend({ success: z.boolean() }).parse(input),
-  )
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rows, error } = await supabaseAdmin.rpc("register_login_attempt", {
-      _identifier: data.identifier,
-      _success: data.success,
+    const authClient = createServerAuthClient();
+    const { data: authData, error: authErr } = await authClient.auth.signInWithPassword({
+      email: key,
+      password: data.password,
     });
-    if (error) return { blocked: false, remaining: 8, retryAfterSeconds: 0 };
-    const row = rows?.[0];
+
+    if (authErr || !authData.session) {
+      const { data: attemptRows } = await supabaseAdmin.rpc("register_login_attempt", {
+        _identifier: key,
+        _success: false,
+      });
+      const row = attemptRows?.[0];
+      if (row?.blocked) {
+        return {
+          ok: false as const,
+          message: `Trop de tentatives échouées. Compte protégé pendant ${Math.ceil((row.retry_after_seconds || 900) / 60)} minute(s).`,
+        };
+      }
+      const remaining = row?.remaining ?? 8;
+      return {
+        ok: false as const,
+        message:
+          remaining <= 3
+            ? `Identifiants invalides. ${remaining} tentative(s) restante(s) avant blocage temporaire.`
+            : "Identifiants invalides.",
+      };
+    }
+
+    await supabaseAdmin.rpc("register_login_attempt", {
+      _identifier: key,
+      _success: true,
+    });
+
     return {
-      blocked: !!row?.blocked,
-      remaining: row?.remaining ?? 8,
-      retryAfterSeconds: row?.retry_after_seconds ?? 0,
+      ok: true as const,
+      access_token: authData.session.access_token,
+      refresh_token: authData.session.refresh_token,
     };
   });
 
@@ -129,36 +179,9 @@ async function verifySignupAttempt(input: {
   const { getRequestHeader } = await import("@tanstack/react-start/server");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const forwarded = getRequestHeader("x-forwarded-for") ?? "";
-  const rawIp =
-    getRequestHeader("cf-connecting-ip") ||
-    forwarded.split(",")[0]?.trim() ||
-    getRequestHeader("x-real-ip") ||
-    "unknown";
+  // Utiliser uniquement l'en-tête fiable injecté par Cloudflare (jamais x-forwarded-for falsifiable).
+  const rawIp = getRequestHeader("cf-connecting-ip")?.trim() || "unknown";
   const ipHash = await hashClientIp(rawIp);
-
-  const since1h = new Date(Date.now() - IP_BLOCK_WINDOW_MS).toISOString();
-  const [{ count: recentOk }, { count: recentBlocked }] = await Promise.all([
-    supabaseAdmin
-      .from("signup_attempts")
-      .select("id", { count: "exact", head: true })
-      .eq("ip_hash", ipHash)
-      .eq("blocked", false)
-      .gte("created_at", since1h),
-    supabaseAdmin
-      .from("signup_attempts")
-      .select("id", { count: "exact", head: true })
-      .eq("ip_hash", ipHash)
-      .eq("blocked", true)
-      .gte("created_at", since1h),
-  ]);
-
-  if ((recentOk ?? 0) >= MAX_SIGNUPS_PER_IP_1H || (recentBlocked ?? 0) >= MAX_BLOCKED_ATTEMPTS_PER_IP_1H) {
-    return {
-      allowed: false,
-      message: "Trop de tentatives depuis cette connexion. Ton IP est temporairement bloquée pendant 1 heure.",
-    };
-  }
 
   const parts = input.challengeToken.split(".");
   const a = Number(parts[0]);
@@ -191,6 +214,29 @@ async function verifySignupAttempt(input: {
     return {
       allowed: false,
       message: "Défi anti-bot expiré ou invalide. Recharge le calcul et réessaie.",
+    };
+  }
+
+  const since1h = new Date(Date.now() - IP_BLOCK_WINDOW_MS).toISOString();
+  const [{ count: recentOk }, { count: recentBlocked }] = await Promise.all([
+    supabaseAdmin
+      .from("signup_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("ip_hash", ipHash)
+      .eq("blocked", false)
+      .gte("created_at", since1h),
+    supabaseAdmin
+      .from("signup_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("ip_hash", ipHash)
+      .eq("blocked", true)
+      .gte("created_at", since1h),
+  ]);
+
+  if ((recentOk ?? 0) >= MAX_SIGNUPS_PER_IP_1H || (recentBlocked ?? 0) >= MAX_BLOCKED_ATTEMPTS_PER_IP_1H) {
+    return {
+      allowed: false,
+      message: "Trop de tentatives depuis cette connexion. Ton IP est temporairement bloquée pendant 1 heure.",
     };
   }
 

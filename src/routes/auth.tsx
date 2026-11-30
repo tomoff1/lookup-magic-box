@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Brand } from "@/components/site/SiteHeader";
-import { checkLoginBlock, checkSignupGuard, createSignupChallenge, registerLoginAttempt, registerPseudoAccount } from "@/lib/security.functions";
+import { checkSignupGuard, createSignupChallenge, registerPseudoAccount, signInWithLockout } from "@/lib/security.functions";
 import { finalizeNewSignup } from "@/lib/referral.functions";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -54,11 +54,10 @@ type Identity = "email" | "username";
 function AuthPage() {
   const { mode, ref } = Route.useSearch();
   const navigate = useNavigate();
-  const checkBlock = useServerFn(checkLoginBlock);
+  const signInProtected = useServerFn(signInWithLockout);
   const checkSignup = useServerFn(checkSignupGuard);
   const fetchChallenge = useServerFn(createSignupChallenge);
   const registerPseudo = useServerFn(registerPseudoAccount);
-  const registerAttempt = useServerFn(registerLoginAttempt);
   const finalizeSignup = useServerFn(finalizeNewSignup);
 
   const [isSignup, setIsSignup] = useState(mode === "signup");
@@ -203,31 +202,17 @@ function AuthPage() {
           setNotice("Compte créé ! Ouvre ta boîte mail et clique sur le lien de confirmation pour activer ton compte.");
         }
       } else {
-        const gate = await checkBlock({ data: { identifier: authEmail } });
-        if (gate.blocked) {
-          throw new Error(
-            `Trop de tentatives échouées. Réessaie dans ${Math.ceil(gate.retryAfterSeconds / 60)} minute(s).`,
-          );
-        }
-        const { error: err } = await supabase.auth.signInWithPassword({
-          email: authEmail,
-          password,
+        const result = await signInProtected({
+          data: { identifier: authEmail, password },
         });
-        const state = await registerAttempt({
-          data: { identifier: authEmail, success: !err },
-        }).catch(() => null);
-        if (err) {
-          if (state?.blocked) {
-            throw new Error(
-              `Trop de tentatives échouées. Compte protégé pendant ${Math.ceil((state.retryAfterSeconds || 900) / 60)} minute(s).`,
-            );
-          }
-          throw new Error(
-            state && state.remaining <= 3
-              ? `Identifiants invalides. ${state.remaining} tentative(s) restante(s) avant blocage temporaire.`
-              : "Identifiants invalides.",
-          );
+        if (!result.ok) {
+          throw new Error(result.message);
         }
+        const { error: sessErr } = await supabase.auth.setSession({
+          access_token: result.access_token,
+          refresh_token: result.refresh_token,
+        });
+        if (sessErr) throw sessErr;
         const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
         if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
           const { data: factors } = await supabase.auth.mfa.listFactors();

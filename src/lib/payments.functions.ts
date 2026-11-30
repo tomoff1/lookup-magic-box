@@ -225,7 +225,16 @@ export const reviewPaymentOrder = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order } = await supabaseAdmin
+      .from("payment_orders")
+      .select("user_id, status")
+      .eq("id", data.orderId)
+      .maybeSingle();
+    if (!order) throw new Error("Commande introuvable.");
     if (data.action === "approve") {
+      if (order.user_id === context.userId) {
+        throw new Error("Un administrateur ne peut pas valider sa propre commande.");
+      }
       const { error } = await supabaseAdmin.rpc("approve_payment_order", {
         _order_id: data.orderId,
         _admin_id: context.userId,
