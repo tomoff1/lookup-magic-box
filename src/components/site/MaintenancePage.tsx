@@ -4,8 +4,6 @@ import { ArrowRight, ArrowUpRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
 
-const TELEGRAM_BOT_URL = "https://t.me/Lookupdb1obot";
-
 type Props = {
   message?: string;
   startedAt?: string | null;
@@ -175,19 +173,10 @@ export function MaintenancePage({ message, startedAt }: Props) {
 
         <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 text-xs">
           <Button asChild size="sm" className="font-mono text-xs">
-            <a href={TELEGRAM_BOT_URL} target="_blank" rel="noreferrer noopener">
-              Ouvrir le bot Telegram (@Lookupdb1obot) <ArrowUpRight className="size-3.5" />
+            <a href={DISCORD_URL} target="_blank" rel="noreferrer noopener">
+              <DiscordIcon className="size-3.5" /> Rejoindre le Discord <ArrowUpRight className="size-3.5" />
             </a>
           </Button>
-          <a
-            href={DISCORD_URL}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="inline-flex items-center gap-2 font-semibold text-foreground hover:opacity-80"
-          >
-            <DiscordIcon className="size-3.5" /> Rejoindre le Discord
-            <ArrowUpRight className="size-3" />
-          </a>
           <Button asChild variant="link" className="h-auto p-0 text-xs">
             <Link to="/compte">
               Mon compte <ArrowRight className="size-3.5" />

@@ -18,7 +18,7 @@ const EMPTY: MaintenanceState = {
 };
 
 const DB_PAUSED_MESSAGE =
-  "Le site web est temporairement en pause. Les comptes et les recherches reviennent dès sa réouverture ; en attendant, suis les nouvelles sur le bot Telegram @Lookupdb1obot et sur Discord.";
+  "Le site web est temporairement en pause. Les comptes et les recherches reviennent dès sa réouverture ; en attendant, suis les nouvelles sur notre Discord.";
 
 /** Lit l'état de maintenance du site (page « en cours de mise à jour »). */
 export function useMaintenance(): MaintenanceState {
