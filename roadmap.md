@@ -1,5 +1,13 @@
 # Roadmap — Pack Nouveautés LookupDB
 
+## Mode Telegram pendant la pause — 30 novembre
+- [x] Bot utilisable sans base : menus, recherches réservées à l’administrateur, clés API signées avec durée (/genapi, /verifapi)
+- [x] API publique : clés signées acceptées, expiration et limite horaire (tests)
+- [x] Page de pause du site avec bouton vers le bot
+- [ ] Clé fournisseur Lookup2BZ en secret serveur — attend la clé du propriétaire ; sans elle, recherches et API de secours ne renvoient rien
+- [ ] Essai réel dans Telegram après publication — nécessite le compte Telegram administrateur
+- [ ] 11 correctifs de sécurité côté base — attendent la réactivation de Lovable Cloud
+
 ## Paiement inspiré de la vidéo — 28 novembre
 - [x] Reprendre le parcours de paiement en étapes avec récapitulatif, sans modifier les packs ni les prix
 - [x] Vérifier sur compte connecté les choix Litecoin/PayPal, les montants, la copie, le retour et l’affichage mobile/ordinateur (3 tests, aucune erreur)

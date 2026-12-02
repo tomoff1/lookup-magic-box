@@ -14,7 +14,7 @@ import {
   signTempApiKey,
   verifyTempApiKey,
 } from "./temp-api-keys";
-import { FALLBACK_CATEGORIES, getFallbackConnectors, hasFallbackLookupKey } from "./fallback-connectors";
+import { FALLBACK_CATEGORIES, canSearchWithoutDatabase, getFallbackConnectors, hasFallbackLookupKey } from "./fallback-connectors";
 import type { ConnectorConfig } from "./connector-runtime";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/telegram";
@@ -592,6 +592,15 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
     }
   } catch {
     usingFallback = true;
+  }
+  if (usingFallback && !canSearchWithoutDatabase(isAdmin)) {
+    return void (await say(
+      chatId,
+      lang === "fr"
+        ? "⏸ Les recherches sont en pause pendant la remise en route du site. Elles reviennent bientôt — suis les nouvelles sur Discord."
+        : "⏸ Searches are paused while the site is being restored. They will be back soon — follow the news on Discord.",
+      [[{ text: "💬 Discord", url: DISCORD_URL }]],
+    ));
   }
   if (!connectors.length && usingFallback) {
     connectors = getFallbackConnectors(typeId);

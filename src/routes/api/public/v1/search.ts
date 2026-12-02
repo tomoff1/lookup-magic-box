@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { hashApiKey, isWellFormedKey } from "@/lib/api-keys";
 import { getTempApiKeySecret, isTempApiKey, verifyTempApiKey } from "@/lib/temp-api-keys";
-import { getFallbackConnectors } from "@/lib/fallback-connectors";
+import { getFallbackConnectors, takeRateSlot } from "@/lib/fallback-connectors";
 import type { ConnectorConfig } from "@/lib/connector-runtime";
 import { getSearchType } from "@/lib/search-types";
 import { validateQuery } from "@/lib/query-validation";
@@ -12,6 +12,7 @@ const TYPE_MAPPING: Record<string, string> = {
   ulp: "ulp", plaque: "plate", adresse: "address", advanced: "advanced", intelx: "intelx", domain: "domain",
   fivem: "fivem", snapchat: "snapchat", tiktok: "tiktok",
 };
+const tempKeyHits = new Map<string, number[]>();
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
 
@@ -38,6 +39,7 @@ async function handle(request: Request, params: Record<string, unknown>) {
         verified.reason === "expired" ? 403 : 401,
       );
     }
+    if (!takeRateSlot(tempKeyHits, key, Date.now())) return json({ error: "Limite horaire de cette clé atteinte." }, 429);
     expiresAt = verified.expiresAt ? new Date(verified.expiresAt * 1000).toISOString() : null;
     try {
       const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");

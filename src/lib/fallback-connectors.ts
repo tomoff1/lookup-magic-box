@@ -51,3 +51,31 @@ export function getFallbackConnectors(category: string): ConnectorConfig[] {
     },
   ];
 }
+/**
+ * Sans base de données, ni les suspensions ni les crédits ne peuvent être vérifiés :
+ * seules les recherches de l'administrateur restent autorisées sur le bot.
+ */
+export function canSearchWithoutDatabase(isAdmin: boolean): boolean {
+  return isAdmin;
+}
+
+export const TEMP_KEY_HOURLY_LIMIT = 60;
+
+/** Limite glissante en mémoire (par instance) pour les clés signées, faute de compteur en base. */
+export function takeRateSlot(
+  store: Map<string, number[]>,
+  id: string,
+  now: number,
+  limit = TEMP_KEY_HOURLY_LIMIT,
+  windowMs = 3_600_000,
+): boolean {
+  const recent = (store.get(id) ?? []).filter((t) => now - t < windowMs);
+  if (recent.length >= limit) {
+    store.set(id, recent);
+    return false;
+  }
+  recent.push(now);
+  store.set(id, recent);
+  if (store.size > 2000) store.delete(store.keys().next().value as string);
+  return true;
+}
