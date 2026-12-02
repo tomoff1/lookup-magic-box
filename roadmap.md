@@ -4,7 +4,8 @@
 - [x] Bot utilisable sans base : menus, recherches réservées à l’administrateur, clés API signées avec durée (/genapi, /verifapi)
 - [x] API publique : clés signées acceptées, expiration et limite horaire (tests)
 - [x] Page de pause du site avec bouton vers le bot
-- [ ] Clé fournisseur Lookup2BZ en secret serveur — attend la clé du propriétaire ; sans elle, recherches et API de secours ne renvoient rien
+- [x] Clé fournisseur Lookup2BZ enregistrée en secret serveur
+- [x] Page de pause : bouton Discord à la place de Telegram
 - [ ] Essai réel dans Telegram après publication — nécessite le compte Telegram administrateur
 - [ ] 11 correctifs de sécurité côté base — attendent la réactivation de Lovable Cloud
 
