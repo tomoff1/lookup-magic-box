@@ -51,6 +51,7 @@ import { AnnouncementsPanel } from "@/components/admin/AnnouncementsPanel";
 import { SupportDesk } from "@/components/account/SupportDesk";
 import { CreditGiftDialog, CreditGiftHistory } from "@/components/admin/CreditGiftDialog";
 import { ReviewsPanel } from "@/components/admin/ReviewsPanel";
+import { DiscordV2AdminPanel } from "@/components/admin/DiscordV2AdminPanel";
 
 import {
   getAdminOverview,
@@ -74,6 +75,7 @@ type AdminTab =
   | "signups"
   | "users"
   | "connectors"
+  | "discord-v2"
   | "sources"
   | "logs"
   | "maintenance"
@@ -116,6 +118,7 @@ const NAV_GROUPS: Array<{
     title: "Infrastructure",
     items: [
       { id: "connectors", label: "Passerelles API", icon: Plug },
+      { id: "discord-v2", label: "Discord V2", icon: ShieldCheck },
       { id: "sources", label: "Bases de données", icon: Database },
       { id: "apikeys", label: "Clés API", icon: KeyRound },
       { id: "telegram", label: "Bot Telegram", icon: Bot },
@@ -428,6 +431,7 @@ function AdminPage() {
           )}
 
           {tab === "connectors" && <ConnectorsPanel />}
+          {tab === "discord-v2" && <DiscordV2AdminPanel key={user.id} userId={user.id} />}
 
 
 

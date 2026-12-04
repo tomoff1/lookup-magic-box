@@ -33,6 +33,7 @@ import { formatFields, groupFields } from "@/lib/field-labels";
 import { validateQuery } from "@/lib/query-validation";
 import { privateQueryKey } from "@/lib/account-access";
 import { formatResultsAsCsv, formatResultsAsTxt, triggerDownload } from "@/lib/result-export";
+import { DiscordV2Panel } from "@/components/search/DiscordV2Panel";
 
 export const Route = createFileRoute("/_authenticated/recherche")({
   validateSearch: z.object({
@@ -244,7 +245,7 @@ function SearchConsole() {
               <div className="section-label">Console v2</div>
               <h1 className="mt-1 text-3xl font-bold tracking-tight">Recherche</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                {accountQuery.data?.profile?.display_name ?? "Analyste"} · 1 crédit par requête
+                {accountQuery.data?.profile?.display_name ?? "Analyste"} · Modules standards : 1 crédit par requête
               </p>
             </div>
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -306,6 +307,8 @@ function SearchConsole() {
               Rejoindre ↗
             </span>
           </a>
+
+          <DiscordV2Panel key={user.id} userId={user.id} />
 
           {/* search bar */}
           <form
