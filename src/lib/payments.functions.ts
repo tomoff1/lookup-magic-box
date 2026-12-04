@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveAccount } from "./account-auth";
-import { computeFinalPrice, formatEur, formatReferenceCode, getCreditPack } from "./payments";
+import { computeFinalPrice, formatEur, formatReferenceCode, getCreditPack, isOrderConsistentWithCatalog } from "./payments";
 
 async function fetchLtcEurRate(): Promise<number> {
   try {
@@ -70,7 +70,9 @@ export const createPaymentOrder = createServerFn({ method: "POST" })
       supabaseAdmin.from("profiles").select("username, display_name").eq("id", context.userId).maybeSingle(),
     ]);
 
-    const discount = settings?.ltc_discount_pct ?? 10;
+    // Un administrateur règle la remise : ses propres commandes sont donc au tarif plein.
+    const { data: buyerIsAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    const discount = buyerIsAdmin ? 0 : (settings?.ltc_discount_pct ?? 10);
     const amountEur = computeFinalPrice(pack.priceEur, data.method, discount);
     const refCode = formatReferenceCode(profile?.username || profile?.display_name);
 
@@ -227,13 +229,16 @@ export const reviewPaymentOrder = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: order } = await supabaseAdmin
       .from("payment_orders")
-      .select("user_id, status")
+      .select("user_id, status, pack_name, credits, amount_eur, method")
       .eq("id", data.orderId)
       .maybeSingle();
     if (!order) throw new Error("Commande introuvable.");
     if (data.action === "approve") {
       if (order.user_id === context.userId) {
         throw new Error("Un administrateur ne peut pas valider sa propre commande.");
+      }
+      if (!isOrderConsistentWithCatalog(order)) {
+        throw new Error("Commande incohérente avec le catalogue : crédits ou montant modifiés. Refuse-la.");
       }
       const { error } = await supabaseAdmin.rpc("approve_payment_order", {
         _order_id: data.orderId,

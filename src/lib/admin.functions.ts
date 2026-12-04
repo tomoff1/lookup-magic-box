@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveAccount as requireSupabaseAuth } from "@/lib/account-auth";
-import { assertBanTarget } from "./account-access";
+import { assertBanTarget, assertNotSelfGrant } from "./account-access";
 
 export const getAdminOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -76,6 +76,7 @@ export const setUserCredits = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
     if (!isAdmin) throw new Error("Accès refusé.");
+    assertNotSelfGrant(userId, data.userId);
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.rpc("admin_update_profile", {
@@ -322,6 +323,7 @@ export const updateUserPlan = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     if (!data.plan && typeof data.dailyLimit !== "number") return { ok: true };
+    assertNotSelfGrant(context.userId, data.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.rpc("admin_update_profile", {
       _user_id: data.userId,
@@ -347,7 +349,8 @@ export const bulkCreditAction = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    let query = supabaseAdmin.from("profiles").select("id, credits");
+    // L'administrateur qui lance l'action est exclu : il ne peut pas se créditer lui-même.
+    let query = supabaseAdmin.from("profiles").select("id, credits").neq("id", context.userId);
     if (data.target === "active") query = query.eq("banned", false);
     const { data: rows, error } = await query;
     if (error) throw new Error(error.message);

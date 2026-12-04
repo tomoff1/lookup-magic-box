@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { loginAttemptIdentifier } from "./account-access";
 import { z } from "zod";
 import { requireActiveAccount as requireSupabaseAuth } from "@/lib/account-auth";
 
@@ -75,7 +76,10 @@ export const getAdminPulse = createServerFn({ method: "GET" })
 
     const failedByIdentifier = new Map<string, number>();
     for (const a of attempts) {
-      if (!a.success) failedByIdentifier.set(a.identifier, (failedByIdentifier.get(a.identifier) ?? 0) + 1);
+      if (!a.success) {
+        const ident = loginAttemptIdentifier(a.identifier);
+        failedByIdentifier.set(ident, (failedByIdentifier.get(ident) ?? 0) + 1);
+      }
     }
     const bruteForce = [...failedByIdentifier.entries()]
       .filter(([, n]) => n >= 3)

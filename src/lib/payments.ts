@@ -96,3 +96,20 @@ export function formatReferenceCode(label: string | null | undefined): string {
   const clean = (label ?? "membre").trim().replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 24) || "membre";
   return `lookupdb:${clean}`;
 }
+
+/**
+ * Une commande n'est validable que si ses crédits et son montant correspondent
+ * à un pack du catalogue (remise Litecoin maximale : 50 %).
+ */
+export function isOrderConsistentWithCatalog(order: {
+  pack_name: string;
+  credits: number;
+  amount_eur: number;
+  method: string;
+}): boolean {
+  const pack = CREDIT_PACKS.find((p) => p.name === order.pack_name && p.credits === order.credits);
+  if (!pack) return false;
+  if (order.method !== "litecoin" && order.method !== "paypal") return false;
+  const minimum = computeFinalPrice(pack.priceEur, order.method, 50);
+  return Number(order.amount_eur) >= minimum - 0.001;
+}

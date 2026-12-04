@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { loginAttemptIdentifier } from "./account-access";
 import { requireActiveAccount as requireSupabaseAuth } from "@/lib/account-auth";
 
 /** Sécurité, bot Telegram et classement des chercheurs (admin uniquement). */
@@ -24,9 +25,10 @@ export const getAdminInsights = createServerFn({ method: "GET" })
     const failed = att.filter((a) => !a.success);
     const byId = new Map<string, { identifier: string; fails: number; last: string }>();
     for (const a of failed) {
-      const e = byId.get(a.identifier) ?? { identifier: a.identifier, fails: 0, last: a.created_at };
+      const ident = loginAttemptIdentifier(a.identifier);
+      const e = byId.get(ident) ?? { identifier: ident, fails: 0, last: a.created_at };
       e.fails++;
-      byId.set(a.identifier, e);
+      byId.set(ident, e);
     }
     const suspects = [...byId.values()].sort((a, b) => b.fails - a.fails).slice(0, 15)
       .map((s) => ({ ...s, identifier: s.identifier.replace(/^(.{2}).*(@.*)$/, "$1***$2") }));

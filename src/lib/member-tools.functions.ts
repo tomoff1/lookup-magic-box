@@ -53,6 +53,7 @@ export const grantMemberGift = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: allowed, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (roleError || !allowed) throw new Error("Accès refusé");
+    if (data.recipientId === context.userId) throw new Error("Un administrateur ne peut pas s'offrir de crédits à lui-même.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: granted, error } = await supabaseAdmin.rpc("grant_credit_gift", { _id: data.requestId, _recipient: data.recipientId, _admin: context.userId, _amount: data.amount, _reason: data.reason });
     if (error) throw new Error(error.message);

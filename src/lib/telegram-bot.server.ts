@@ -785,6 +785,7 @@ async function handleCommandOrText(msg: TgMessage, isAdmin: boolean, adminId: nu
       case "/limite": {
         const n = Number(b);
         if (!Number.isFinite(id) || !Number.isInteger(n) || n < 0 || n > 100000) return void (await say(chatId, `Usage : ${cmd} ID NOMBRE`));
+        if (id === adminId) return void (await say(chatId, "Tu ne peux pas modifier tes propres crédits ou ton propre quota."));
         const supabase = await db();
         const patch = cmd === "/credits" ? { credits: n } : { daily_credits: n };
         const { data } = await supabase.from("telegram_users").update(patch).eq("telegram_id", id).select("telegram_id");

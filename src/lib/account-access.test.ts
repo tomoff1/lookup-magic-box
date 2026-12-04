@@ -18,3 +18,21 @@ describe("confidentialité et suspensions", () => {
     assert.doesNotThrow(() => assertBanTarget("admin", "other", true));
   });
 });
+import { assertNotSelfGrant, loginAttemptIdentifier, loginAttemptKey } from "./account-access";
+import { isOrderConsistentWithCatalog } from "./payments";
+
+describe("séparation des pouvoirs et blocage de connexion", () => {
+  test("un administrateur ne peut pas se créditer lui-même", () => {
+    assert.throws(() => assertNotSelfGrant("admin", "admin"));
+    assert.doesNotThrow(() => assertNotSelfGrant("admin", "membre"));
+  });
+  test("les échecs d'une autre origine ne bloquent pas le compte visé", () => {
+    assert.notEqual(loginAttemptKey("a@b.fr", "aaaa1111"), loginAttemptKey("a@b.fr", "bbbb2222"));
+    assert.equal(loginAttemptIdentifier(loginAttemptKey("A@B.fr", "aaaa1111")), "a@b.fr");
+  });
+  test("une commande aux crédits gonflés ou au prix cassé n'est pas validable", () => {
+    assert.equal(isOrderConsistentWithCatalog({ pack_name: "Pack Mini", credits: 10, amount_eur: 1.8, method: "litecoin" }), true);
+    assert.equal(isOrderConsistentWithCatalog({ pack_name: "Pack Mini", credits: 5000, amount_eur: 2, method: "paypal" }), false);
+    assert.equal(isOrderConsistentWithCatalog({ pack_name: "Ultime", credits: 5000, amount_eur: 2, method: "paypal" }), false);
+  });
+});

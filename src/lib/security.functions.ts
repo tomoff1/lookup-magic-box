@@ -10,6 +10,7 @@ import {
   MAX_SIGNUPS_PER_IP_1H,
   MIN_FORM_FILL_MS,
 } from "@/lib/signup-guard";
+import { loginAttemptKey } from "@/lib/account-access";
 
 const CHALLENGE_TTL_MS = 15 * 60_000;
 
@@ -94,53 +95,36 @@ export const signInWithLockout = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => signInSchema.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const key = data.identifier.toLowerCase();
+    const { getRequestHeader } = await import("@tanstack/react-start/server");
+    const email = data.identifier.toLowerCase();
+    const rawIp = getRequestHeader("cf-connecting-ip")?.trim() || "unknown";
+    // Le compteur d'échecs est propre à l'origine de la requête : un tiers ne peut
+    // ni verrouiller le compte d'un autre, ni connaître son état de blocage.
+    const key = loginAttemptKey(email, await hashClientIp(rawIp));
     const since = new Date(Date.now() - 15 * 60_000).toISOString();
+    // Réponse identique en cas de blocage ou de mauvais mot de passe.
+    const refused = {
+      ok: false as const,
+      message: "Identifiants invalides, ou trop de tentatives : vérifie-les ou réessaie dans quelques minutes.",
+    };
 
-    const { data: rows } = await supabaseAdmin
+    const { count: fails } = await supabaseAdmin
       .from("login_attempts")
-      .select("created_at")
+      .select("id", { count: "exact", head: true })
       .eq("identifier", key)
       .eq("success", false)
-      .gte("created_at", since)
-      .order("created_at", { ascending: true });
-
-    const fails = rows?.length ?? 0;
-    if (fails >= 8 && rows?.[0]) {
-      const oldest = new Date(rows[0].created_at).getTime();
-      const retry = Math.max(1, Math.ceil((oldest + 15 * 60_000 - Date.now()) / 1000));
-      return {
-        ok: false as const,
-        message: `Trop de tentatives échouées. Réessaie dans ${Math.ceil(retry / 60)} minute(s).`,
-      };
-    }
+      .gte("created_at", since);
+    if ((fails ?? 0) >= 8) return refused;
 
     const authClient = createServerAuthClient();
     const { data: authData, error: authErr } = await authClient.auth.signInWithPassword({
-      email: key,
+      email,
       password: data.password,
     });
 
     if (authErr || !authData.session) {
-      const { data: attemptRows } = await supabaseAdmin.rpc("register_login_attempt", {
-        _identifier: key,
-        _success: false,
-      });
-      const row = attemptRows?.[0];
-      if (row?.blocked) {
-        return {
-          ok: false as const,
-          message: `Trop de tentatives échouées. Compte protégé pendant ${Math.ceil((row.retry_after_seconds || 900) / 60)} minute(s).`,
-        };
-      }
-      const remaining = row?.remaining ?? 8;
-      return {
-        ok: false as const,
-        message:
-          remaining <= 3
-            ? `Identifiants invalides. ${remaining} tentative(s) restante(s) avant blocage temporaire.`
-            : "Identifiants invalides.",
-      };
+      await supabaseAdmin.rpc("register_login_attempt", { _identifier: key, _success: false });
+      return refused;
     }
 
     await supabaseAdmin.rpc("register_login_attempt", {

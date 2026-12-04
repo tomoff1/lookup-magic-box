@@ -25,6 +25,10 @@
 - Write account suspensions through the server-only client after caller-scoped administrator validation; protected profile columns intentionally deny ordinary authenticated writes.
 - Enforce anti-fake-account signup checks (disposable-domain rejection, 24h hashed-IP rate limit in service-only `signup_attempts`, and anti-bot challenge) server-side in `checkSignupGuard`, and restrict legacy pseudo-only accounts to login only.
 
+- Administrator actions that grant credits, quotas, gifts or discounts reject the acting administrator as target, on the site and in the Telegram bot, so no single administrator can reward themselves.
+- Sign-in failures are counted per account and request origin and always answer with one generic message, so outsiders can neither lock an account nor learn its lockout state.
+- Payment approval re-checks the order against the code catalog, because order rows are member-written and must not decide credited amounts.
+
 ## Maintenance mode
 - Keep the maintenance switch in the single-row `public.site_settings` table and gate it once in `__root`, always leaving `/auth` and `/reset-password` open so an administrator can always sign in and lift the maintenance.
 
