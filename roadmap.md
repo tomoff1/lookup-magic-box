@@ -7,7 +7,9 @@
 - [x] Accueil : état réel des modules à la place des chiffres fixes
 - [ ] Suspendre le compte aux 51 faux parrainages — décision du propriétaire, depuis Administration → Centre d'actions
 - [x] 9 correctifs de sécurité côté base appliqués et contrôlés (droits des comptes suspendus, premier administrateur, parrainage, annonces)
-- [ ] Clé BrixHub exposée — à régénérer chez BrixHub par le propriétaire, puis à ressaisir dans Administration → Passerelles API
+- [x] Clé BrixHub exposée retirée du fichier du projet et des 2 passerelles désactivées qui la contenaient
+- [ ] Régénérer la clé chez BrixHub — action du propriétaire : l'ancienne reste dans l'historique du projet
+- [ ] Clés SeeKnow et ancienne clé Lookup2BZ encore visibles dans le même fichier — hors du point demandé, attend l'accord du propriétaire
 
 ## Mode Telegram pendant la pause — 30 novembre
 - [x] Bot utilisable sans base : menus, recherches réservées à l’administrateur, clés API signées avec durée (/genapi, /verifapi)
