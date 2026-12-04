@@ -69,7 +69,7 @@ export function DiscordFloatingButton() {
       target="_blank"
       rel="noreferrer noopener"
       aria-label="Rejoindre le Discord LookupDB"
-      className="group fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-card/90 px-4 py-3 text-sm font-semibold text-primary-glow shadow-[0_0_40px_-10px_hsl(var(--primary)/0.7)] backdrop-blur-xl transition-all hover:border-primary hover:bg-primary/15"
+      className="group fixed bottom-4 right-3 z-40 sm:bottom-5 sm:right-5 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-card/90 p-2.5 text-sm sm:px-4 sm:py-3 font-semibold text-primary-glow shadow-[0_0_40px_-10px_hsl(var(--primary)/0.7)] backdrop-blur-xl transition-all hover:border-primary hover:bg-primary/15"
     >
       <span className="relative flex">
         <DiscordIcon className="size-5" />
@@ -170,7 +170,7 @@ export function TelegramFloatingButton() {
       target="_blank"
       rel="noreferrer noopener"
       aria-label="Rejoindre le Telegram LookupDB"
-      className="fixed bottom-20 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-card/90 px-4 py-3 text-sm font-semibold text-primary-glow shadow-[0_0_40px_-10px_hsl(var(--primary)/0.7)] backdrop-blur-xl transition-all hover:border-primary hover:bg-primary/15"
+      className="fixed bottom-16 right-3 z-40 sm:bottom-20 sm:right-5 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-card/90 p-2.5 text-sm sm:px-4 sm:py-3 font-semibold text-primary-glow shadow-[0_0_40px_-10px_hsl(var(--primary)/0.7)] backdrop-blur-xl transition-all hover:border-primary hover:bg-primary/15"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5" fill="currentColor"><path d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1.1-1 .2-1.5L20.5 2.7c.9-.3 1.7.2 1.4 1.6z"/></svg>
       <span className="hidden sm:inline">Telegram</span>

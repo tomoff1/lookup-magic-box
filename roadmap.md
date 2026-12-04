@@ -1,5 +1,9 @@
 # Roadmap — Pack Nouveautés LookupDB
 
+## Refonte du menu et de la console de recherche — 4 décembre
+- [x] Menu téléphone en tuiles rangées par rubriques, menu ordinateur allégé avec « Plus »
+- [x] Recherche : barre en haut, modules rangés par famille, filtre de modules, boutons flottants réduits sur téléphone (contrôlé avec un compte de test, téléphone et ordinateur)
+
 ## Grosse mise à jour avant republication — 4 décembre
 - [x] Référencement : corriger les 2 points en échec (règles robots et plan du site)
 - [x] Référencement : adresse de référence et aperçu de partage sur toutes les pages publiques, données de prix sur Tarifs (contrôlé sur 8 pages)

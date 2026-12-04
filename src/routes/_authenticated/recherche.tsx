@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import {
   AlertTriangle,
@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Star,
+  X,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -73,6 +74,8 @@ function SearchConsole() {
   const [query, setQuery] = useState(params.q ?? "");
   const [formatError, setFormatError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
+  const [moduleFilter, setModuleFilter] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (params.type) setType(params.type as SearchTypeId);
@@ -90,8 +93,28 @@ function SearchConsole() {
   const favoriteIds = loyaltyQuery.data?.favoriteModules ?? [];
   const favoriteSet = new Set(favoriteIds);
   const pinnedTypes = visibleTypes.filter((t) => favoriteSet.has(t.id));
-  const displayedTypes =
-    category === "all" ? visibleTypes : visibleTypes.filter((t) => t.category === category);
+  const moduleNeedle = moduleFilter.trim().toLowerCase();
+  const displayedTypes = visibleTypes.filter(
+    (t) =>
+      (category === "all" || t.category === category) &&
+      (!moduleNeedle || t.label.toLowerCase().includes(moduleNeedle)),
+  );
+  const namedCategories = SEARCH_CATEGORIES.filter((c) => c.id !== "all");
+  const moduleGroups =
+    category === "all" && !moduleNeedle
+      ? [
+          {
+            id: "general",
+            label: "Général",
+            items: displayedTypes.filter((t) => !namedCategories.some((c) => c.id === t.category)),
+          },
+          ...namedCategories.map((c) => ({
+            id: c.id as string,
+            label: c.label,
+            items: displayedTypes.filter((t) => t.category === c.id),
+          })),
+        ].filter((g) => g.items.length > 0)
+      : [{ id: "flat", label: "", items: displayedTypes }];
 
   const favMutation = useMutation({
     mutationFn: (modules: string[]) => saveFavsFn({ data: { modules } }),
@@ -112,6 +135,15 @@ function SearchConsole() {
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Bonus indisponible."),
   });
+
+  function selectModule(id: SearchTypeId) {
+    setType(id);
+    setFormatError(null);
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
 
   function toggleFavorite(id: string) {
     const next = favoriteSet.has(id)
@@ -206,7 +238,7 @@ function SearchConsole() {
       <div className="relative">
         <div className="pointer-events-none absolute inset-0 grid-backdrop" />
 
-        <div className="relative mx-auto max-w-6xl px-5 py-10">
+        <div className="relative mx-auto max-w-6xl px-4 pb-28 pt-8 sm:px-5 sm:pb-10 sm:pt-10">
           <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <div className="section-label">Console v2</div>
@@ -275,131 +307,6 @@ function SearchConsole() {
             </span>
           </a>
 
-          {/* category tabs & module grid */}
-          <div className="mb-5 space-y-3">
-            {pinnedTypes.length > 0 && (
-              <div className="rounded-xl border border-primary/25 bg-surface/40 p-3">
-                <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary-glow">
-                  <Star className="size-3.5 fill-current" /> Modules favoris ({pinnedTypes.length})
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {pinnedTypes.map((t) => {
-                    const Icon = t.icon;
-                    const selected = t.id === effectiveType;
-                    return (
-                      <button
-                        key={`fav-${t.id}`}
-                        type="button"
-                        onClick={() => {
-                          setType(t.id);
-                          setFormatError(null);
-                        }}
-                        className={
-                          "inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all " +
-                          (selected
-                            ? "border-primary/70 bg-surface-2 text-foreground glow-ring"
-                            : "border-border/70 bg-card/80 text-muted-foreground hover:border-primary/40 hover:text-foreground")
-                        }
-                      >
-                        <span className={`module-logo size-5 ${t.brandClass}`}>
-                          <Icon className="size-3" />
-                        </span>
-                        <span>{t.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {SEARCH_CATEGORIES.map((cat) => {
-                  const count =
-                    cat.id === "all"
-                      ? visibleTypes.length
-                      : visibleTypes.filter((t) => t.category === cat.id).length;
-                  const isCurrent = category === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setCategory(cat.id)}
-                      className={
-                        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors " +
-                        (isCurrent
-                          ? "border-primary/60 bg-primary text-primary-foreground"
-                          : "border-border/70 bg-surface/60 text-muted-foreground hover:border-primary/40 hover:text-foreground")
-                      }
-                    >
-                      <span>{cat.label}</span>
-                      {!availableQuery.isPending && (
-                        <span className={`font-mono text-[10px] ${isCurrent ? "opacity-80" : "text-muted-foreground"}`}>
-                          {count}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-              {active && (
-                <span className="hidden font-mono text-xs text-muted-foreground sm:inline">
-                  Module actif : <strong className="text-foreground">{active.label}</strong>
-                </span>
-              )}
-            </div>
-
-            <div className="grid min-h-12 grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {availableQuery.isPending && (
-                <div className="col-span-full flex h-12 items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" /> Vérification des modules disponibles…
-                </div>
-              )}
-              {displayedTypes.map((t) => {
-                const Icon = t.icon;
-                const selected = t.id === effectiveType;
-                const isFav = favoriteSet.has(t.id);
-                return (
-                  <div
-                    key={t.id}
-                    className={
-                      "group relative flex h-12 min-w-0 items-center rounded-xl border transition-all " +
-                      (selected
-                        ? "border-primary/70 bg-surface-2 text-foreground glow-ring"
-                        : "border-border/70 bg-card/80 text-muted-foreground hover:border-primary/40 hover:bg-surface hover:text-foreground")
-                    }
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setType(t.id);
-                        setFormatError(null);
-                      }}
-                      className="flex h-full min-w-0 flex-1 items-center gap-2.5 px-2.5 text-left text-sm font-medium"
-                    >
-                      <span className={`module-logo size-7 ${t.brandClass} group-hover:scale-105`}>
-                        <Icon className="size-4" />
-                      </span>
-                      <span className="truncate">{t.label}</span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={isFav ? `Retirer ${t.label} des favoris` : `Épingler ${t.label} en favori`}
-                      onClick={() => toggleFavorite(t.id)}
-                      className={
-                        "mr-1.5 grid size-7 shrink-0 place-items-center rounded-md transition-colors " +
-                        (isFav
-                          ? "text-warning"
-                          : "text-muted-foreground/40 hover:text-warning group-hover:text-muted-foreground")
-                      }
-                    >
-                      <Star className={`size-3.5 ${isFav ? "fill-current" : ""}`} />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
           {/* search bar */}
           <form
             onSubmit={(e) => {
@@ -424,6 +331,8 @@ function SearchConsole() {
                 <Search className="size-5 shrink-0 text-muted-foreground" />
               )}
               <Input
+                ref={inputRef}
+                aria-label="Votre recherche"
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -467,6 +376,189 @@ function SearchConsole() {
               {mutation.error instanceof Error ? mutation.error.message : "Recherche impossible."}
             </div>
           )}
+
+          {/* modules */}
+          <div className="mt-6 space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="section-label">Modules</div>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {availableQuery.isPending
+                    ? "Vérification des modules…"
+                    : `${visibleTypes.length} modules disponibles`}
+                  {active && (
+                    <>
+                      {" · "}actif : <strong className="text-foreground">{active.label}</strong>
+                    </>
+                  )}
+                </p>
+              </div>
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={moduleFilter}
+                  onChange={(e) => setModuleFilter(e.target.value)}
+                  maxLength={40}
+                  aria-label="Filtrer les modules"
+                  placeholder="Filtrer les modules…"
+                  className="h-10 bg-surface/60 pl-9 pr-9"
+                />
+                {moduleFilter && (
+                  <button
+                    type="button"
+                    aria-label="Effacer le filtre"
+                    onClick={() => setModuleFilter("")}
+                    className="absolute right-2 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="size-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+              {SEARCH_CATEGORIES.map((cat) => {
+                const count =
+                  cat.id === "all"
+                    ? visibleTypes.length
+                    : visibleTypes.filter((t) => t.category === cat.id).length;
+                const isCurrent = category === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    aria-pressed={isCurrent}
+                    onClick={() => setCategory(cat.id)}
+                    className={
+                      "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors " +
+                      (isCurrent
+                        ? "border-primary/60 bg-primary text-primary-foreground"
+                        : "border-border/70 bg-surface/60 text-muted-foreground hover:border-primary/40 hover:text-foreground")
+                    }
+                  >
+                    <span>{cat.label}</span>
+                    {!availableQuery.isPending && (
+                      <span className={`font-mono text-[10px] ${isCurrent ? "opacity-80" : "text-muted-foreground"}`}>
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {pinnedTypes.length > 0 && !moduleNeedle && (
+              <div className="rounded-xl border border-primary/25 bg-surface/40 p-3">
+                <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary-glow">
+                  <Star className="size-3.5 fill-current" /> Modules favoris ({pinnedTypes.length})
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {pinnedTypes.map((t) => {
+                    const Icon = t.icon;
+                    const selected = t.id === effectiveType;
+                    return (
+                      <button
+                        key={`fav-${t.id}`}
+                        type="button"
+                        onClick={() => selectModule(t.id)}
+                        className={
+                          "inline-flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs font-medium transition-all " +
+                          (selected
+                            ? "border-primary/70 bg-surface-2 text-foreground glow-ring"
+                            : "border-border/70 bg-card/80 text-muted-foreground hover:border-primary/40 hover:text-foreground")
+                        }
+                      >
+                        <span className={`module-logo size-5 ${t.brandClass}`}>
+                          <Icon className="size-3" />
+                        </span>
+                        <span>{t.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {availableQuery.isPending && (
+              <div className="flex h-12 items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" /> Vérification des modules disponibles…
+              </div>
+            )}
+
+            {!availableQuery.isPending && displayedTypes.length === 0 && (
+              <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+                Aucun module ne correspond.
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModuleFilter("");
+                    setCategory("all");
+                  }}
+                  className="ml-1 font-semibold text-foreground underline underline-offset-4"
+                >
+                  Tout afficher
+                </button>
+              </div>
+            )}
+
+            {moduleGroups.map((group) => (
+              <section key={group.id} aria-label={group.label || "Modules"}>
+                {group.label && (
+                  <div className="mb-2 flex items-center gap-3">
+                    <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {group.label}
+                    </h2>
+                    <span className="font-mono text-[10px] text-muted-foreground">{group.items.length}</span>
+                    <span className="h-px flex-1 bg-border/70" />
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                  {group.items.map((t) => {
+                    const Icon = t.icon;
+                    const selected = t.id === effectiveType;
+                    const isFav = favoriteSet.has(t.id);
+                    return (
+                      <div
+                        key={t.id}
+                        className={
+                          "group relative flex h-14 min-w-0 items-center rounded-xl border transition-all " +
+                          (selected
+                            ? "border-primary/70 bg-surface-2 text-foreground glow-ring"
+                            : "border-border/70 bg-card/80 text-muted-foreground hover:border-primary/40 hover:bg-surface hover:text-foreground")
+                        }
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => selectModule(t.id)}
+                          className="flex h-full min-w-0 flex-1 items-center gap-2.5 pl-2.5 text-left text-sm font-medium"
+                        >
+                          <span className={`module-logo size-8 ${t.brandClass} group-hover:scale-105`}>
+                            <Icon className="size-4" />
+                          </span>
+                          <span className="truncate">{t.label}</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={isFav ? `Retirer ${t.label} des favoris` : `Épingler ${t.label} en favori`}
+                          onClick={() => toggleFavorite(t.id)}
+                          className={
+                            "mr-1 grid size-8 shrink-0 place-items-center rounded-md transition-colors " +
+                            (isFav
+                              ? "text-warning"
+                              : "text-muted-foreground/40 hover:text-warning group-hover:text-muted-foreground")
+                          }
+                        >
+                          <Star className={`size-3.5 ${isFav ? "fill-current" : ""}`} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+
 
           {mutation.isPending && (
             <div className="panel relative mt-6 h-40 overflow-hidden">
