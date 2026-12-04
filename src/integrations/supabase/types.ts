@@ -1211,6 +1211,8 @@ export type Database = {
         Returns: undefined
       }
       api_key_consume: { Args: { _hash: string }; Returns: number }
+      api_key_peek: { Args: { _hash: string }; Returns: Json }
+      api_key_refund: { Args: { _hash: string }; Returns: number }
       approve_payment_order: {
         Args: { _admin_id: string; _note?: string; _order_id: string }
         Returns: {

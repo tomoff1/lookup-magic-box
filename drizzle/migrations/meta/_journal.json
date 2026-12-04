@@ -148,6 +148,13 @@
       "when": 1796399433405,
       "tag": "0020_harden_suspension_roles_referral_news",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796410472044,
+      "tag": "0021_migration",
+      "breakpoints": true
     }
   ]
 }

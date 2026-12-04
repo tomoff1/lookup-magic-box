@@ -16,6 +16,7 @@ import { Route as ApplicationRouteImport } from './routes/application'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClassementRouteImport } from './routes/classement'
 import { Route as ConditionsRouteImport } from './routes/conditions'
+import { Route as DocsRouteImport } from './routes/docs'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as GuideRouteImport } from './routes/guide'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
@@ -29,11 +30,17 @@ import { Route as VerifierRouteImport } from './routes/verifier'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCompteRouteImport } from './routes/_authenticated/compte'
 import { Route as AuthenticatedRechercheRouteImport } from './routes/_authenticated/recherche'
+import { Route as ApiDocsRouteImport } from './routes/api/docs'
 import { Route as ApiPublicMemberNotificationsRouteImport } from './routes/api/public/member-notifications'
 import { Route as ApiPublicDiscordLinkRouteImport } from './routes/api/public/discord/link'
 import { Route as ApiPublicDiscordStatusRouteImport } from './routes/api/public/discord/status'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
+import { Route as ApiPublicV1DocsRouteImport } from './routes/api/public/v1/docs'
+import { Route as ApiPublicV1HealthRouteImport } from './routes/api/public/v1/health'
+import { Route as ApiPublicV1MeRouteImport } from './routes/api/public/v1/me'
+import { Route as ApiPublicV1OpenapiDotjsonRouteImport } from './routes/api/public/v1/openapi[.]json'
 import { Route as ApiPublicV1SearchRouteImport } from './routes/api/public/v1/search'
+import { Route as ApiPublicV1TypesRouteImport } from './routes/api/public/v1/types'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -70,6 +77,11 @@ const ClassementRoute = ClassementRouteImport.update({
 const ConditionsRoute = ConditionsRouteImport.update({
   id: '/conditions',
   path: '/conditions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FaqRoute = FaqRouteImport.update({
@@ -137,6 +149,11 @@ const AuthenticatedRechercheRoute = AuthenticatedRechercheRouteImport.update({
   path: '/recherche',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiDocsRoute = ApiDocsRouteImport.update({
+  id: '/api/docs',
+  path: '/api/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMemberNotificationsRoute =
   ApiPublicMemberNotificationsRouteImport.update({
     id: '/api/public/member-notifications',
@@ -159,9 +176,35 @@ const ApiPublicTelegramWebhookRoute =
     path: '/api/public/telegram/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1DocsRoute = ApiPublicV1DocsRouteImport.update({
+  id: '/api/public/v1/docs',
+  path: '/api/public/v1/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1HealthRoute = ApiPublicV1HealthRouteImport.update({
+  id: '/api/public/v1/health',
+  path: '/api/public/v1/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1MeRoute = ApiPublicV1MeRouteImport.update({
+  id: '/api/public/v1/me',
+  path: '/api/public/v1/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1OpenapiDotjsonRoute =
+  ApiPublicV1OpenapiDotjsonRouteImport.update({
+    id: '/api/public/v1/openapi.json',
+    path: '/api/public/v1/openapi.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1SearchRoute = ApiPublicV1SearchRouteImport.update({
   id: '/api/public/v1/search',
   path: '/api/public/v1/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1TypesRoute = ApiPublicV1TypesRouteImport.update({
+  id: '/api/public/v1/types',
+  path: '/api/public/v1/types',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
@@ -188,6 +231,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/classement': typeof ClassementRoute
   '/conditions': typeof ConditionsRoute
+  '/docs': typeof DocsRoute
   '/faq': typeof FaqRoute
   '/guide': typeof GuideRoute
   '/maintenance': typeof MaintenanceRoute
@@ -201,11 +245,17 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/compte': typeof AuthenticatedCompteRoute
   '/recherche': typeof AuthenticatedRechercheRoute
+  '/api/docs': typeof ApiDocsRoute
   '/api/public/member-notifications': typeof ApiPublicMemberNotificationsRoute
   '/api/public/discord/link': typeof ApiPublicDiscordLinkRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
+  '/api/public/v1/health': typeof ApiPublicV1HealthRoute
+  '/api/public/v1/me': typeof ApiPublicV1MeRoute
+  '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
   '/api/public/v1/search': typeof ApiPublicV1SearchRoute
+  '/api/public/v1/types': typeof ApiPublicV1TypesRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -217,6 +267,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/classement': typeof ClassementRoute
   '/conditions': typeof ConditionsRoute
+  '/docs': typeof DocsRoute
   '/faq': typeof FaqRoute
   '/guide': typeof GuideRoute
   '/maintenance': typeof MaintenanceRoute
@@ -230,11 +281,17 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/compte': typeof AuthenticatedCompteRoute
   '/recherche': typeof AuthenticatedRechercheRoute
+  '/api/docs': typeof ApiDocsRoute
   '/api/public/member-notifications': typeof ApiPublicMemberNotificationsRoute
   '/api/public/discord/link': typeof ApiPublicDiscordLinkRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
+  '/api/public/v1/health': typeof ApiPublicV1HealthRoute
+  '/api/public/v1/me': typeof ApiPublicV1MeRoute
+  '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
   '/api/public/v1/search': typeof ApiPublicV1SearchRoute
+  '/api/public/v1/types': typeof ApiPublicV1TypesRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -248,6 +305,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/classement': typeof ClassementRoute
   '/conditions': typeof ConditionsRoute
+  '/docs': typeof DocsRoute
   '/faq': typeof FaqRoute
   '/guide': typeof GuideRoute
   '/maintenance': typeof MaintenanceRoute
@@ -261,11 +319,17 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/compte': typeof AuthenticatedCompteRoute
   '/_authenticated/recherche': typeof AuthenticatedRechercheRoute
+  '/api/docs': typeof ApiDocsRoute
   '/api/public/member-notifications': typeof ApiPublicMemberNotificationsRoute
   '/api/public/discord/link': typeof ApiPublicDiscordLinkRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
+  '/api/public/v1/health': typeof ApiPublicV1HealthRoute
+  '/api/public/v1/me': typeof ApiPublicV1MeRoute
+  '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
   '/api/public/v1/search': typeof ApiPublicV1SearchRoute
+  '/api/public/v1/types': typeof ApiPublicV1TypesRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -279,6 +343,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/classement'
     | '/conditions'
+    | '/docs'
     | '/faq'
     | '/guide'
     | '/maintenance'
@@ -292,11 +357,17 @@ export interface FileRouteTypes {
     | '/admin'
     | '/compte'
     | '/recherche'
+    | '/api/docs'
     | '/api/public/member-notifications'
     | '/api/public/discord/link'
     | '/api/public/discord/status'
     | '/api/public/telegram/webhook'
+    | '/api/public/v1/docs'
+    | '/api/public/v1/health'
+    | '/api/public/v1/me'
+    | '/api/public/v1/openapi.json'
     | '/api/public/v1/search'
+    | '/api/public/v1/types'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -308,6 +379,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/classement'
     | '/conditions'
+    | '/docs'
     | '/faq'
     | '/guide'
     | '/maintenance'
@@ -321,11 +393,17 @@ export interface FileRouteTypes {
     | '/admin'
     | '/compte'
     | '/recherche'
+    | '/api/docs'
     | '/api/public/member-notifications'
     | '/api/public/discord/link'
     | '/api/public/discord/status'
     | '/api/public/telegram/webhook'
+    | '/api/public/v1/docs'
+    | '/api/public/v1/health'
+    | '/api/public/v1/me'
+    | '/api/public/v1/openapi.json'
     | '/api/public/v1/search'
+    | '/api/public/v1/types'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -338,6 +416,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/classement'
     | '/conditions'
+    | '/docs'
     | '/faq'
     | '/guide'
     | '/maintenance'
@@ -351,11 +430,17 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/compte'
     | '/_authenticated/recherche'
+    | '/api/docs'
     | '/api/public/member-notifications'
     | '/api/public/discord/link'
     | '/api/public/discord/status'
     | '/api/public/telegram/webhook'
+    | '/api/public/v1/docs'
+    | '/api/public/v1/health'
+    | '/api/public/v1/me'
+    | '/api/public/v1/openapi.json'
     | '/api/public/v1/search'
+    | '/api/public/v1/types'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -369,6 +454,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ClassementRoute: typeof ClassementRoute
   ConditionsRoute: typeof ConditionsRoute
+  DocsRoute: typeof DocsRoute
   FaqRoute: typeof FaqRoute
   GuideRoute: typeof GuideRoute
   MaintenanceRoute: typeof MaintenanceRoute
@@ -379,11 +465,17 @@ export interface RootRouteChildren {
   StatutRoute: typeof StatutRoute
   TarifsRoute: typeof TarifsRoute
   VerifierRoute: typeof VerifierRoute
+  ApiDocsRoute: typeof ApiDocsRoute
   ApiPublicMemberNotificationsRoute: typeof ApiPublicMemberNotificationsRoute
   ApiPublicDiscordLinkRoute: typeof ApiPublicDiscordLinkRoute
   ApiPublicDiscordStatusRoute: typeof ApiPublicDiscordStatusRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
+  ApiPublicV1DocsRoute: typeof ApiPublicV1DocsRoute
+  ApiPublicV1HealthRoute: typeof ApiPublicV1HealthRoute
+  ApiPublicV1MeRoute: typeof ApiPublicV1MeRoute
+  ApiPublicV1OpenapiDotjsonRoute: typeof ApiPublicV1OpenapiDotjsonRoute
   ApiPublicV1SearchRoute: typeof ApiPublicV1SearchRoute
+  ApiPublicV1TypesRoute: typeof ApiPublicV1TypesRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -438,6 +530,13 @@ declare module '@tanstack/react-router' {
       path: '/conditions'
       fullPath: '/conditions'
       preLoaderRoute: typeof ConditionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/faq': {
@@ -531,6 +630,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRechercheRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/docs': {
+      id: '/api/docs'
+      path: '/api/docs'
+      fullPath: '/api/docs'
+      preLoaderRoute: typeof ApiDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/member-notifications': {
       id: '/api/public/member-notifications'
       path: '/api/public/member-notifications'
@@ -559,11 +665,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/docs': {
+      id: '/api/public/v1/docs'
+      path: '/api/public/v1/docs'
+      fullPath: '/api/public/v1/docs'
+      preLoaderRoute: typeof ApiPublicV1DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/health': {
+      id: '/api/public/v1/health'
+      path: '/api/public/v1/health'
+      fullPath: '/api/public/v1/health'
+      preLoaderRoute: typeof ApiPublicV1HealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/me': {
+      id: '/api/public/v1/me'
+      path: '/api/public/v1/me'
+      fullPath: '/api/public/v1/me'
+      preLoaderRoute: typeof ApiPublicV1MeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/openapi.json': {
+      id: '/api/public/v1/openapi.json'
+      path: '/api/public/v1/openapi.json'
+      fullPath: '/api/public/v1/openapi.json'
+      preLoaderRoute: typeof ApiPublicV1OpenapiDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/search': {
       id: '/api/public/v1/search'
       path: '/api/public/v1/search'
       fullPath: '/api/public/v1/search'
       preLoaderRoute: typeof ApiPublicV1SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/types': {
+      id: '/api/public/v1/types'
+      path: '/api/public/v1/types'
+      fullPath: '/api/public/v1/types'
+      preLoaderRoute: typeof ApiPublicV1TypesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lovable/email/auth/preview': {
@@ -613,6 +754,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ClassementRoute: ClassementRoute,
   ConditionsRoute: ConditionsRoute,
+  DocsRoute: DocsRoute,
   FaqRoute: FaqRoute,
   GuideRoute: GuideRoute,
   MaintenanceRoute: MaintenanceRoute,
@@ -623,11 +765,17 @@ const rootRouteChildren: RootRouteChildren = {
   StatutRoute: StatutRoute,
   TarifsRoute: TarifsRoute,
   VerifierRoute: VerifierRoute,
+  ApiDocsRoute: ApiDocsRoute,
   ApiPublicMemberNotificationsRoute: ApiPublicMemberNotificationsRoute,
   ApiPublicDiscordLinkRoute: ApiPublicDiscordLinkRoute,
   ApiPublicDiscordStatusRoute: ApiPublicDiscordStatusRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
+  ApiPublicV1DocsRoute: ApiPublicV1DocsRoute,
+  ApiPublicV1HealthRoute: ApiPublicV1HealthRoute,
+  ApiPublicV1MeRoute: ApiPublicV1MeRoute,
+  ApiPublicV1OpenapiDotjsonRoute: ApiPublicV1OpenapiDotjsonRoute,
   ApiPublicV1SearchRoute: ApiPublicV1SearchRoute,
+  ApiPublicV1TypesRoute: ApiPublicV1TypesRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

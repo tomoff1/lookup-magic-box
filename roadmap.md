@@ -1,5 +1,11 @@
 # Roadmap — Pack Nouveautés LookupDB
 
+## API publique corrigée — 4 décembre
+- [x] Types désactivés : plus aucun crédit décompté, crédit rendu si toutes les sources échouent (testé avec une clé de test, supprimée ensuite)
+- [x] Erreurs avec code, identifiant de requête et solde ; adresses solde, santé et types ; en-têtes de crédits
+- [x] Page /docs et spécification OpenAPI ; résultats paginés, regroupés par base, sans points, accents réparés ; alias tiktok_contact
+- [ ] Prévenir la personne qui utilise l'API du nouveau format (ancien format via format=flat) — action du propriétaire
+
 ## Refonte du menu et de la console de recherche — 4 décembre
 - [x] Menu téléphone en tuiles rangées par rubriques, menu ordinateur allégé avec « Plus »
 - [x] Recherche : barre en haut, modules rangés par famille, filtre de modules, boutons flottants réduits sur téléphone (contrôlé avec un compte de test, téléphone et ordinateur)
