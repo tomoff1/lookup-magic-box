@@ -30,8 +30,8 @@
 - Payment approval re-checks the order against the code catalog, because order rows are member-written and must not decide credited amounts.
 
 ## SEO
-- Canonical, og:url and sitemap origins come from `getSiteOrigin`, which only echoes allow-listed public hosts and falls back to the public project URL, so preview hosts never leak into indexed URLs.
-- Referral-abuse flagging lives in the pure `summarizeReferrers` helper using the same caps as the database, so the admin view and enforcement cannot drift apart.
+- Canonical, og:url and sitemap origins come from `getSiteOrigin`, which only echoes allow-listed public hosts, so preview hosts never get indexed.
+- Referral-abuse flagging uses the pure `summarizeReferrers` helper with the database caps, so display and enforcement cannot drift.
 
 ## Maintenance mode
 - Keep the maintenance switch in the single-row `public.site_settings` table and gate it once in `__root`, always leaving `/auth` and `/reset-password` open so an administrator can always sign in and lift the maintenance.
