@@ -141,6 +141,13 @@
       "when": 1795910612584,
       "tag": "0019_harden_claim_referral_anti_abuse",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796399433405,
+      "tag": "0020_harden_suspension_roles_referral_news",
+      "breakpoints": true
     }
   ]
 }

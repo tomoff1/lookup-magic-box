@@ -6,7 +6,8 @@
 - [x] Admin : centre d'actions (paiements, tickets, avis en attente) et panneau anti-abus des parrainages (5 tests) — écran non contrôlé avec le compte administrateur
 - [x] Accueil : état réel des modules à la place des chiffres fixes
 - [ ] Suspendre le compte aux 51 faux parrainages — décision du propriétaire, depuis Administration → Centre d'actions
-- [ ] 10 correctifs de sécurité côté base — la base est réactivée, à lancer sur demande
+- [x] 9 correctifs de sécurité côté base appliqués et contrôlés (droits des comptes suspendus, premier administrateur, parrainage, annonces)
+- [ ] Clé BrixHub exposée — à régénérer chez BrixHub par le propriétaire, puis à ressaisir dans Administration → Passerelles API
 
 ## Mode Telegram pendant la pause — 30 novembre
 - [x] Bot utilisable sans base : menus, recherches réservées à l’administrateur, clés API signées avec durée (/genapi, /verifapi)
@@ -15,7 +16,6 @@
 - [x] Clé fournisseur Lookup2BZ enregistrée en secret serveur
 - [x] Page de pause : bouton Discord à la place de Telegram
 - [ ] Essai réel dans Telegram après publication — nécessite le compte Telegram administrateur
-- [ ] 11 correctifs de sécurité côté base — attendent la réactivation de Lovable Cloud
 
 ## Paiement inspiré de la vidéo — 28 novembre
 - [x] Reprendre le parcours de paiement en étapes avec récapitulatif, sans modifier les packs ni les prix
