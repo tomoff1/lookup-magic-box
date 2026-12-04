@@ -39,6 +39,27 @@ export const Route = createFileRoute("/tarifs")({
       { name: "twitter:image", content: ogImage },
     ],
     links: [{ rel: "canonical", href: SITE + "/tarifs" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: "Crédits LookupDB",
+          description: "Packs de crédits de recherche LookupDB, sans expiration.",
+          image: ogImage,
+          brand: { "@type": "Brand", name: "LookupDB" },
+          offers: CREDIT_PACKS.map((pack) => ({
+            "@type": "Offer",
+            name: `${pack.name} — ${pack.credits} crédits`,
+            price: pack.priceEur.toFixed(2),
+            priceCurrency: "EUR",
+            availability: "https://schema.org/InStock",
+            url: SITE + "/tarifs",
+          })),
+        }),
+      },
+    ],
     };
   },
   component: PricingPage,

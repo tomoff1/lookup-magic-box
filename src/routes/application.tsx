@@ -1,3 +1,4 @@
+import { getSiteOrigin } from "@/lib/site-origin.functions";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Download, Smartphone } from "lucide-react";
@@ -5,7 +6,11 @@ import { Button } from "@/components/ui/button";
 import { SiteHeader, SiteFooter } from "@/components/site/SiteHeader";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-export const Route = createFileRoute("/application")({ head: () => ({ meta: [{ title: "LookupDB sur mon téléphone" }, { name: "description", content: "Ajoutez LookupDB à l’écran d’accueil de votre téléphone avec son icône officielle. Connexion internet requise." }, { property: "og:title", content: "LookupDB — Mon écran d’accueil" }, { property: "og:description", content: "Retrouvez LookupDB directement depuis l’écran d’accueil de votre téléphone." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), component: ApplicationPage });
+export const Route = createFileRoute("/application")({ loader: () => getSiteOrigin(), head: ({ loaderData }) => ({
+    meta: [
+      { property: "og:url", content: (loaderData ?? "https://lookupdb.org") + "/application" },{ title: "LookupDB sur mon téléphone" }, { name: "description", content: "Ajoutez LookupDB à l’écran d’accueil de votre téléphone avec son icône officielle. Connexion internet requise." }, { property: "og:title", content: "LookupDB — Mon écran d’accueil" }, { property: "og:description", content: "Retrouvez LookupDB directement depuis l’écran d’accueil de votre téléphone." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }],
+    links: [{ rel: "canonical", href: (loaderData ?? "https://lookupdb.org") + "/application" }],
+  }), component: ApplicationPage });
 function ApplicationPage() {
   const [prompt, setPrompt] = useState<InstallEvent | null>(null), [installed, setInstalled] = useState(false);
   useEffect(() => { setInstalled(window.matchMedia("(display-mode: standalone)").matches); const handler = (event: Event) => { event.preventDefault(); setPrompt(event as InstallEvent); }; const done = () => { setInstalled(true); setPrompt(null); }; window.addEventListener("beforeinstallprompt", handler); window.addEventListener("appinstalled", done); return () => { window.removeEventListener("beforeinstallprompt", handler); window.removeEventListener("appinstalled", done); }; }, []);

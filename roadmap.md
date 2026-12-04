@@ -1,5 +1,13 @@
 # Roadmap — Pack Nouveautés LookupDB
 
+## Grosse mise à jour avant republication — 4 décembre
+- [x] Référencement : corriger les 2 points en échec (règles robots et plan du site)
+- [x] Référencement : adresse de référence et aperçu de partage sur toutes les pages publiques, données de prix sur Tarifs (contrôlé sur 8 pages)
+- [x] Admin : centre d'actions (paiements, tickets, avis en attente) et panneau anti-abus des parrainages (5 tests) — écran non contrôlé avec le compte administrateur
+- [x] Accueil : état réel des modules à la place des chiffres fixes
+- [ ] Suspendre le compte aux 51 faux parrainages — décision du propriétaire, depuis Administration → Centre d'actions
+- [ ] 10 correctifs de sécurité côté base — la base est réactivée, à lancer sur demande
+
 ## Mode Telegram pendant la pause — 30 novembre
 - [x] Bot utilisable sans base : menus, recherches réservées à l’administrateur, clés API signées avec durée (/genapi, /verifapi)
 - [x] API publique : clés signées acceptées, expiration et limite horaire (tests)
@@ -28,8 +36,7 @@
 ## Google Search Console — 25 novembre
 - [x] Relier le compte Google Search Console
 - [x] Ajouter la balise de vérification et contrôler le sitemap de lookupdb.org
-- [ ] Confirmer la balise publique — publication demandée, balise pas encore présente sur lookupdb.org au contrôle
-- [ ] Vérifier la propriété Google, l’ajouter au compte et soumettre le sitemap — attend la balise publique ; réutiliser le token META existant
+- [x] Balise publique présente sur lookupdb.org, propriété validée et plan du site reçu par Google sans erreur (contrôle du 4 décembre)
 
 ## Extension du 25 novembre
 - [x] Ajouter et vérifier l’invitation volontaire au Discord de secours dans Mon compte → Discord & Telegram (compte temporaire, mobile/ordinateur, ouverture Discord)

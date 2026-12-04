@@ -29,6 +29,10 @@
 - Sign-in failures are counted per account and request origin and always answer with one generic message, so outsiders can neither lock an account nor learn its lockout state.
 - Payment approval re-checks the order against the code catalog, because order rows are member-written and must not decide credited amounts.
 
+## SEO
+- Canonical, og:url and sitemap origins come from `getSiteOrigin`, which only echoes allow-listed public hosts and falls back to the public project URL, so preview hosts never leak into indexed URLs.
+- Referral-abuse flagging lives in the pure `summarizeReferrers` helper using the same caps as the database, so the admin view and enforcement cannot drift apart.
+
 ## Maintenance mode
 - Keep the maintenance switch in the single-row `public.site_settings` table and gate it once in `__root`, always leaving `/auth` and `/reset-password` open so an administrator can always sign in and lift the maintenance.
 

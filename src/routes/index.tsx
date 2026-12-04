@@ -16,6 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { SiteFooter, SiteHeader, DISCORD_URL, DiscordIcon } from "@/components/site/SiteHeader";
 import { MemberReviewsSection } from "@/components/reviews/MemberReviewsSection";
+import { useQuery } from "@tanstack/react-query";
+import { getModuleStatus } from "@/lib/module-status.functions";
 import { useOnlineCount } from "@/hooks/useOnlineCount";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 import { getSiteOrigin } from "@/lib/site-origin.functions";
@@ -94,30 +96,13 @@ function LandingPage() {
                   <span className="inline-flex items-center gap-2 text-foreground">
                     <Terminal className="size-3.5 text-success" /> lookupdb://console
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-success">
-                    <CheckCircle2 className="size-3" /> Opérationnel
-                  </span>
+                  <LiveModulesSummary />
                 </div>
                 <div className="space-y-3 p-5 font-mono text-xs">
                   <div className="rounded-lg border border-border/70 bg-background/80 px-3.5 py-2.5 text-muted-foreground">
                     <span className="text-success">$</span> query --module=<span className="text-foreground">all</span> --target=<span className="text-foreground">discord_id / email / ip</span>
                   </div>
-                  <div className="space-y-2">
-                    {[
-                      { mod: "Discord · Roblox · Steam", status: "OK", ms: "118 ms" },
-                      { mod: "Email · Téléphone · IP", status: "OK", ms: "142 ms" },
-                      { mod: "IBAN · VIN · Snapchat", status: "OK", ms: "165 ms" },
-                      { mod: "Export JSON / CSV · API", status: "ACTIF", ms: "Prêt" },
-                    ].map((row) => (
-                      <div key={row.mod} className="flex items-center justify-between rounded-md border border-border/50 bg-surface/40 px-3 py-2">
-                        <span className="text-foreground">{row.mod}</span>
-                        <span className="flex items-center gap-2 text-[11px]">
-                          <span className="text-muted-foreground">{row.ms}</span>
-                          <span className="rounded bg-success/15 px-1.5 py-0.5 text-success">{row.status}</span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                  <LiveModulesList />
                   <div className="flex items-center justify-between border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
                     <span>Web + Bot Telegram + API</span>
                     <Link to="/statut" className="text-foreground hover:underline">
@@ -265,6 +250,47 @@ function LandingPage() {
         </section>
       </main>
       <SiteFooter />
+    </div>
+  );
+}
+
+const liveModulesQuery = { queryKey: ["public-module-stats"], queryFn: () => getModuleStatus(), refetchInterval: 60000, staleTime: 30000 };
+const STATE_LABEL = { ok: "OK", degraded: "PERTURBÉ", down: "PANNE", unknown: "INCONNU" } as const;
+const STATE_TONE = { ok: "bg-success/15 text-success", degraded: "bg-warning/15 text-warning", down: "bg-destructive/15 text-destructive", unknown: "bg-muted text-muted-foreground" } as const;
+
+function LiveModulesSummary() {
+  const q = useQuery(liveModulesQuery);
+  if (!q.data) return <span className="text-muted-foreground">{q.isError ? "Statut indisponible" : "Vérification…"}</span>;
+  const ok = q.data.modules.filter((m) => m.state === "ok").length;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-success">
+      <CheckCircle2 className="size-3" /> {ok}/{q.data.modules.length} en ligne
+    </span>
+  );
+}
+
+function LiveModulesList() {
+  const q = useQuery(liveModulesQuery);
+  if (q.isError) return <p className="rounded-md border border-border/50 bg-surface/40 px-3 py-2 text-muted-foreground">Statut des modules indisponible pour le moment.</p>;
+  if (!q.data) {
+    return (
+      <div className="space-y-2" aria-hidden>
+        {[0, 1, 2, 3].map((i) => <div key={i} className="h-9 animate-pulse rounded-md border border-border/50 bg-surface/40" />)}
+      </div>
+    );
+  }
+  const rows = q.data.modules.slice(0, 5);
+  return (
+    <div className="space-y-2">
+      {rows.map((row) => (
+        <div key={row.category} className="flex items-center justify-between gap-3 rounded-md border border-border/50 bg-surface/40 px-3 py-2">
+          <span className="min-w-0 truncate capitalize text-foreground">{row.category}</span>
+          <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] ${STATE_TONE[row.state]}`}>{STATE_LABEL[row.state]}</span>
+        </div>
+      ))}
+      {q.data.modules.length > rows.length && (
+        <p className="text-[11px] text-muted-foreground">+ {q.data.modules.length - rows.length} autres modules suivis en direct</p>
+      )}
     </div>
   );
 }

@@ -24,3 +24,4 @@ Disallow: /reset-password
 
 Sitemap: https://lookupdb.org/sitemap.xml
 Sitemap: https://breachscan.bio/sitemap.xml
+Sitemap: https://lookup-magic-box.lovable.app/sitemap.xml

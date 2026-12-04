@@ -1,3 +1,4 @@
+import { getSiteOrigin } from "@/lib/site-origin.functions";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -8,7 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { checkOwnAddress, sendOwnAddressProof } from "@/lib/own-address.functions";
-export const Route = createFileRoute("/verifier")({ head: () => ({ meta: [{ title: "Vérifier ma propre adresse — LookupDB" }, { name: "description", content: "Contrôle personnel gratuit sans compte, après confirmation de l’adresse e-mail. Résumé privé de votre présence en ligne." }, { property: "og:title", content: "Vérifier mon adresse — LookupDB" }, { property: "og:description", content: "Un contrôle personnel, privé et gratuit après vérification de propriété." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), component: VerifyPage });
+export const Route = createFileRoute("/verifier")({ loader: () => getSiteOrigin(), head: ({ loaderData }) => ({
+    meta: [
+      { property: "og:url", content: (loaderData ?? "https://lookupdb.org") + "/verifier" },{ title: "Vérifier ma propre adresse — LookupDB" }, { name: "description", content: "Contrôle personnel gratuit sans compte, après confirmation de l’adresse e-mail. Résumé privé de votre présence en ligne." }, { property: "og:title", content: "Vérifier mon adresse — LookupDB" }, { property: "og:description", content: "Un contrôle personnel, privé et gratuit après vérification de propriété." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }],
+    links: [{ rel: "canonical", href: (loaderData ?? "https://lookupdb.org") + "/verifier" }],
+  }), component: VerifyPage });
 function VerifyPage() {
   const [email, setEmail] = useState(""), [answer, setAnswer] = useState(""), [consent, setConsent] = useState(false), [honeypot, setHoneypot] = useState(""), [openedAt, setOpenedAt] = useState(0), [proof, setProof] = useState<string | null>(null);
   useEffect(() => { setOpenedAt(Date.now()); const consumeProof = () => { const token = new URLSearchParams(window.location.hash.slice(1)).get("proof"); if (token) { setProof(token); window.history.replaceState(null, "", window.location.pathname); } }; consumeProof(); window.addEventListener("hashchange", consumeProof); return () => window.removeEventListener("hashchange", consumeProof); }, []);

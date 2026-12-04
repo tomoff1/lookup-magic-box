@@ -1,3 +1,4 @@
+import { getSiteOrigin } from "@/lib/site-origin.functions";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
@@ -19,9 +20,10 @@ const STATE: Record<ModuleState, { text: string; dot: string; badge: string }> =
 };
 
 export const Route = createFileRoute("/statut")({
-  loader: () => getModuleStatus(),
-  head: () => ({
+  loader: async () => { const [status, site] = await Promise.all([getModuleStatus(), getSiteOrigin()]); return { ...status, site }; },
+  head: ({ loaderData }) => ({
     meta: [
+      { property: "og:url", content: (loaderData?.site ?? "https://lookupdb.org") + "/statut" },
       { title: "Statut des modules — LookupDB" },
       { name: "description", content: "État en direct de chaque module de recherche LookupDB : opérationnel, perturbé ou indisponible." },
       { property: "og:title", content: "Statut des modules — LookupDB" },
@@ -29,6 +31,7 @@ export const Route = createFileRoute("/statut")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
+    links: [{ rel: "canonical", href: (loaderData?.site ?? "https://lookupdb.org") + "/statut" }],
   }),
   component: StatusPage,
 });

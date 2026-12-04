@@ -1,12 +1,14 @@
+import { getSiteOrigin } from "@/lib/site-origin.functions";
 import { createFileRoute } from "@tanstack/react-router";
 import { ExternalLink, Megaphone } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
 import { getPublicNewsFeed } from "@/lib/community.functions";
 
 export const Route = createFileRoute("/actualites")({
-  loader: () => getPublicNewsFeed(),
-  head: () => ({
+  loader: async () => { const [feed, site] = await Promise.all([getPublicNewsFeed(), getSiteOrigin()]); return { ...feed, site }; },
+  head: ({ loaderData }) => ({
     meta: [
+      { property: "og:url", content: (loaderData?.site ?? "https://lookupdb.org") + "/actualites" },
       { title: "Actualités & annonces — LookupDB" },
       {
         name: "description",
@@ -17,6 +19,7 @@ export const Route = createFileRoute("/actualites")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
+    links: [{ rel: "canonical", href: (loaderData?.site ?? "https://lookupdb.org") + "/actualites" }],
   }),
   component: NewsFeedPage,
 });

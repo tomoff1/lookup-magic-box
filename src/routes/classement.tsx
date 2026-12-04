@@ -1,3 +1,4 @@
+import { getSiteOrigin } from "@/lib/site-origin.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Award, Crown, Flame, Search, Shield, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,9 +7,10 @@ import { getPublicLeaderboard } from "@/lib/community.functions";
 import { getUserLevel } from "@/lib/loyalty";
 
 export const Route = createFileRoute("/classement")({
-  loader: () => getPublicLeaderboard(),
-  head: () => ({
+  loader: async () => { const [board, site] = await Promise.all([getPublicLeaderboard(), getSiteOrigin()]); return { ...board, site }; },
+  head: ({ loaderData }) => ({
     meta: [
+      { property: "og:url", content: (loaderData?.site ?? "https://lookupdb.org") + "/classement" },
       { title: "Classement hebdomadaire — LookupDB" },
       {
         name: "description",
@@ -19,6 +21,7 @@ export const Route = createFileRoute("/classement")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
+    links: [{ rel: "canonical", href: (loaderData?.site ?? "https://lookupdb.org") + "/classement" }],
   }),
   component: LeaderboardPage,
 });

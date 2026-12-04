@@ -1,3 +1,4 @@
+import { getSiteOrigin } from "@/lib/site-origin.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { Activity, ArrowUpRight, Search, Users } from "lucide-react";
@@ -8,8 +9,12 @@ import { Button } from "@/components/ui/button";
 const statsOptions = queryOptions({ queryKey: ["public-platform-stats"], queryFn: () => getPlatformStats(), refetchInterval: 30000, staleTime: 10000 });
 const moduleOptions = queryOptions({ queryKey: ["public-module-stats"], queryFn: () => getModuleStatus(), refetchInterval: 60000 });
 export const Route = createFileRoute("/statistiques")({
-  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(statsOptions), context.queryClient.ensureQueryData(moduleOptions)]),
-  head: () => ({ meta: [{ title: "Statistiques en direct — LookupDB" }, { name: "description", content: "Comptes actifs, recherches du jour et disponibilité des modules LookupDB, sans données personnelles." }, { property: "og:title", content: "LookupDB — Statistiques en direct" }, { property: "og:description", content: "L’activité réelle de LookupDB, en chiffres anonymes." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(statsOptions), context.queryClient.ensureQueryData(moduleOptions), getSiteOrigin()]),
+  head: ({ loaderData }) => ({
+    meta: [
+      { property: "og:url", content: (loaderData?.[2] ?? "https://lookupdb.org") + "/statistiques" },{ title: "Statistiques en direct — LookupDB" }, { name: "description", content: "Comptes actifs, recherches du jour et disponibilité des modules LookupDB, sans données personnelles." }, { property: "og:title", content: "LookupDB — Statistiques en direct" }, { property: "og:description", content: "L’activité réelle de LookupDB, en chiffres anonymes." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }],
+    links: [{ rel: "canonical", href: (loaderData?.[2] ?? "https://lookupdb.org") + "/statistiques" }],
+  }),
   component: StatisticsPage,
 });
 function StatisticsPage() {

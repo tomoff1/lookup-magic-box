@@ -41,6 +41,7 @@ import { AnalyticsPanel } from "@/components/admin/AnalyticsPanel";
 import { TrafficPanel } from "@/components/admin/TrafficPanel";
 import { SignupsPanel } from "@/components/admin/SignupsPanel";
 import { MaintenancePanel } from "@/components/admin/MaintenancePanel";
+import { ActionCenterPanel } from "@/components/admin/ActionCenterPanel";
 import { OverviewPanel } from "@/components/admin/OverviewPanel";
 import { ApiKeysPanel } from "@/components/admin/ApiKeysPanel";
 import { PaymentsPanel } from "@/components/admin/PaymentsPanel";
@@ -66,6 +67,7 @@ import { fr } from "date-fns/locale";
 const PLANS = ["decouverte", "starter", "pro", "illimite"] as const;
 
 type AdminTab =
+  | "actions"
   | "overview"
   | "analytics"
   | "traffic"
@@ -92,6 +94,7 @@ const NAV_GROUPS: Array<{
   {
     title: "Pilotage",
     items: [
+      { id: "actions", label: "Centre d'actions", icon: ShieldCheck },
       { id: "overview", label: "Supervision", icon: LayoutDashboard },
       { id: "analytics", label: "Statistiques", icon: BarChart3 },
       { id: "traffic", label: "Audience du site", icon: Globe },
@@ -155,7 +158,7 @@ function AdminPage() {
   const flipSource = useServerFn(toggleSource);
   const roleFn = useServerFn(setUserRole);
   const planFn = useServerFn(updateUserPlan);
-  const [tab, setTab] = useState<AdminTab>("overview");
+  const [tab, setTab] = useState<AdminTab>("actions");
   const [detailUser, setDetailUser] = useState<string | null>(null);
 
   const [userFilter, setUserFilter] = useState("");
@@ -364,6 +367,7 @@ function AdminPage() {
             </aside>
 
             <div className="min-w-0">
+          {tab === "actions" && <ActionCenterPanel onNavigate={setTab} onOpenUser={setDetailUser} />}
           {tab === "overview" && <OverviewPanel onOpenUser={setDetailUser} />}
           {tab === "analytics" && <AnalyticsPanel />}
 
