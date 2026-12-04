@@ -29,7 +29,7 @@
 - Sign-in failures are counted per account and request origin and always answer with one generic message, so outsiders can neither lock an account nor learn its lockout state.
 - Payment approval re-checks the order against the code catalog, because order rows are member-written and must not decide credited amounts.
 
-- `private.has_role` returns false for suspended accounts, so every role-based policy drops with the ban.
+- `private.has_role` is false for suspended accounts.
 
 ## SEO
 - Canonical, og:url and sitemap origins come from `getSiteOrigin`, which only echoes allow-listed public hosts, so preview hosts never get indexed.
