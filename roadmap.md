@@ -97,3 +97,6 @@
 - [x] Build propre (`build-errors.log`)
 - [x] Vérification Playwright effectuée (mode maintenance actif en base, routes SSR vérifiées)
 - [x] Mise à jour `AGENTS.md` et commit git
+## Mon empreinte Discord
+- [x] Rubrique dans Mon compte → Discord & Telegram (compte relié uniquement, 1 analyse / 24 h)
+- [ ] Contrôle avec un vrai compte Discord relié (à faire par le propriétaire)
