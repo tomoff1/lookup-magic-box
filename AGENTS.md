@@ -54,4 +54,5 @@
 - Home-screen installation is manifest-only with local icons and no caching worker because offline behavior was not requested.
 - Personal Telegram notifications are opt-in, claimed atomically and checked against current preferences and active accounts before sending; the shared hourly monitor handles module recovery once.
 - Theme preference is browser-local and applied after hydration through semantic global token overrides so dark remains the default.
+- The Discord footprint only ever queries the signed-in member's own OAuth-linked Discord ID, read server-side and never taken from input, so the provider cannot be used to look up other people; third-party items are dropped and results are cached per member in a service-only table to cap provider quota.
 - Public member reviews read exclusively through `SECURITY DEFINER` RPC `public_member_reviews` (sanitized handles, approved non-banned rows only), while member submissions reset to pending and require administrator approval in `public.member_reviews`.

@@ -26,6 +26,7 @@ import { VerifiedAdminBadge } from "@/components/site/AdminStatus";
 import { SecurityReferralPanel } from "@/components/account/SecurityReferralPanel";
 import { LoyaltyPanel } from "@/components/account/LoyaltyPanel";
 import { MemberConnectionsPanel } from "@/components/account/MemberConnectionsPanel";
+import { DiscordFootprintPanel } from "@/components/account/DiscordFootprintPanel";
 import { ReferralQuickLink } from "@/components/account/ReferralQuickLink";
 import { SupportDesk } from "@/components/account/SupportDesk";
 import { SEARCH_TYPES } from "@/lib/search-types";
@@ -498,7 +499,7 @@ function AccountPage() {
           )}
 
           {tab === "securite" && <SecurityReferralPanel userId={user.id} />}
-          {tab === "liaisons" && <MemberConnectionsPanel userId={user.id} />}
+          {tab === "liaisons" && <><MemberConnectionsPanel userId={user.id} /><DiscordFootprintPanel userId={user.id} /></>}
           {tab === "support" && <SupportDesk userId={user.id} />}
         </div>
       </div>

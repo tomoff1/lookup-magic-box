@@ -270,6 +270,36 @@ export type Database = {
         }
         Relationships: []
       }
+      discord_footprint_cache: {
+        Row: {
+          discord_id: string
+          fetched_at: string
+          payload: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          discord_id: string
+          fetched_at?: string
+          payload: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          discord_id?: string
+          fetched_at?: string
+          payload?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discord_footprint_cache_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       discord_link_rewards: {
         Row: {
           claimed_at: string
