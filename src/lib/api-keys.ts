@@ -31,6 +31,9 @@ export type ApiKeyRow = {
   created_at: string;
   expires_at: string | null;
   note: string | null;
+  allowed_types: string[] | null;
+  allowed_ips: string[] | null;
+  rate_per_minute: number;
 };
 
 export async function hashApiKey(key: string): Promise<string> {
@@ -89,3 +92,74 @@ export function formatRemainingDuration(expiresAt: string | null, now: Date = ne
   if (days >= 30) return `Expire dans ${days} j (${target.toLocaleDateString("fr-FR")})`;
   return remHours > 0 ? `Expire dans ${days} j ${remHours} h` : `Expire dans ${days} j`;
 }
+
+export const DEFAULT_RATE_PER_MINUTE = 60;
+export const MAX_RATE_PER_MINUTE = 600;
+export const MAX_ALLOWED_IPS = 10;
+
+const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+const IPV6 = /^[0-9a-f:]{2,39}$/i;
+
+export function isIpAddress(value: string): boolean {
+  return IPV4.test(value) || (value.includes(":") && IPV6.test(value));
+}
+
+/** Découpe une saisie libre (virgules, espaces, lignes) en liste d'adresses IP valides. */
+export function parseIpList(input: string): { ips: string[]; invalid: string[] } {
+  const parts = input.split(/[\s,;]+/).map((p) => p.trim().toLowerCase()).filter(Boolean);
+  const ips: string[] = [];
+  const invalid: string[] = [];
+  for (const part of parts) {
+    if (!isIpAddress(part)) invalid.push(part);
+    else if (!ips.includes(part)) ips.push(part);
+  }
+  return { ips, invalid };
+}
+
+/** Liste vide ou absente = aucune restriction. */
+export function isTypeAllowed(allowed: string[] | null | undefined, type: string): boolean {
+  return !allowed || allowed.length === 0 || allowed.includes(type);
+}
+
+/** Avec une liste d'adresses, une adresse inconnue est toujours refusée. */
+export function isIpAllowed(allowed: string[] | null | undefined, ip: string | null): boolean {
+  if (!allowed || allowed.length === 0) return true;
+  return !!ip && allowed.includes(ip.trim().toLowerCase());
+}
+
+export function isRateLimited(recentCalls: number, ratePerMinute: number): boolean {
+  return recentCalls >= ratePerMinute;
+}
+
+/** Message prêt à envoyer à la personne qui reçoit la clé. */
+export function buildClientMessage(input: {
+  key: string;
+  origin: string;
+  daily_credits: number;
+  expires_at: string | null;
+  rate_per_minute: number;
+  allowed_types: string[] | null;
+  allowed_ips: string[] | null;
+}): string {
+  const lines = [
+    "Voici ta clé API LookupDB :",
+    input.key,
+    "",
+    `Documentation : ${input.origin}/docs`,
+    `Adresse de base : ${input.origin}/api/public/v1`,
+    `Crédits : ${input.daily_credits} par jour (1 recherche lancée = 1 crédit, remise à zéro à minuit UTC)`,
+    `Limite : ${input.rate_per_minute} appels par minute`,
+    `Validité : ${input.expires_at ? "jusqu'au " + new Date(input.expires_at).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) + " (heure de Paris)" : "sans date de fin"}`,
+  ];
+  if (input.allowed_types?.length) lines.push(`Types autorisés : ${input.allowed_types.join(", ")}`);
+  if (input.allowed_ips?.length) lines.push(`Adresses IP autorisées : ${input.allowed_ips.join(", ")}`);
+  lines.push("", "Garde cette clé secrète : envoie-la seulement dans l'en-tête Authorization: Bearer.");
+  return lines.join("\n");
+}
+
+export type ApiKeyUsage = {
+  days: { day: string; calls: number; ok: number; errors: number }[];
+  by_type: { type: string; calls: number }[];
+  recent: { at: string; type: string | null; status: number; code: string; results: number; duration_ms: number }[];
+  avg_duration_ms: number;
+};

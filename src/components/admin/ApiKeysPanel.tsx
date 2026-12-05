@@ -1,17 +1,20 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Clock, Copy, Infinity as InfinityIcon, KeyRound, Plus, Power, Trash2 } from "lucide-react";
+import { BarChart3, Clock, Coins, Copy, Infinity as InfinityIcon, KeyRound, MessageSquareText, Plus, Power, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   API_KEY_DURATION_PRESETS,
+  buildClientMessage,
+  DEFAULT_RATE_PER_MINUTE,
   formatRemainingDuration,
   getApiKeyStatus,
   type ApiKeyRow,
   type ApiKeyStatus,
 } from "@/lib/api-keys";
-import { listApiKeys, createApiKey, updateApiKey } from "@/lib/api-keys.functions";
+import { addApiKeyCredits, listApiKeys, createApiKey, rotateApiKey, updateApiKey } from "@/lib/api-keys.functions";
+import { KeyLimitsEditor, KeyUsagePanel, LimitsFields, readLimits } from "@/components/admin/ApiKeyExtras";
 import { ApiDocsCard } from "@/components/admin/ApiDocsCard";
 
 type UpdateApiKeyPayload = {
@@ -21,6 +24,19 @@ type UpdateApiKeyPayload = {
   set_unlimited?: boolean;
   daily_credits?: number;
   remove?: boolean;
+  allowed_types?: string[] | null;
+  allowed_ips?: string[] | null;
+  rate_per_minute?: number;
+};
+
+type IssuedKey = {
+  key: string;
+  expires_at: string | null;
+  daily_credits: number;
+  rate_per_minute: number;
+  allowed_types: string[] | null;
+  allowed_ips: string[] | null;
+  rotated?: boolean;
 };
 
 const CREDIT_PRESETS = [50, 250, 1000, 5000] as const;
@@ -53,7 +69,13 @@ export function ApiKeysPanel() {
   const [customUnit, setCustomUnit] = useState<"hours" | "days">("days");
   const [filter, setFilter] = useState<"all" | "active" | "expired" | "disabled">("all");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [newKey, setNewKey] = useState<{ key: string; expires_at: string | null } | null>(null);
+  const [newKey, setNewKey] = useState<IssuedKey | null>(null);
+  const [showLimits, setShowLimits] = useState(false);
+  const [limitTypes, setLimitTypes] = useState<string[]>([]);
+  const [limitIps, setLimitIps] = useState("");
+  const [limitRate, setLimitRate] = useState(String(DEFAULT_RATE_PER_MINUTE));
+  const rotate = useServerFn(rotateApiKey);
+  const addCredits = useServerFn(addApiKeyCredits);
 
   const origin = typeof window !== "undefined" ? window.location.origin : "https://lookupdb.org";
   const refresh = () => qc.invalidateQueries({ queryKey: ["admin-api-keys"] });
@@ -78,9 +100,11 @@ export function ApiKeysPanel() {
         const found = API_KEY_DURATION_PRESETS.find((p) => p.id === preset);
         duration_hours = found ? found.hours : null;
       }
+      const limits = readLimits(limitTypes, limitIps, limitRate);
+      if (!limits) throw new Error("Corrige les limites avancées.");
       return create({
-        data: { name: name.trim(), daily_credits: dailyCredits, duration_hours, note: note.trim() || null },
-      });
+        data: { name: name.trim(), daily_credits: dailyCredits, duration_hours, note: note.trim() || null, ...limits },
+      }).then((res) => ({ ...res, ...limits, daily_credits: dailyCredits }));
     },
     onSuccess: (res) => {
       setNewKey(res);
@@ -103,6 +127,33 @@ export function ApiKeysPanel() {
       void refresh();
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Mise à jour impossible"),
+  });
+
+  const rotateMut = useMutation({
+    mutationFn: (row: ApiKeyRow) =>
+      rotate({ data: { id: row.id } }).then((res) => ({
+        ...res,
+        daily_credits: row.daily_credits,
+        rate_per_minute: row.rate_per_minute,
+        allowed_types: row.allowed_types,
+        allowed_ips: row.allowed_ips,
+        rotated: true,
+      })),
+    onSuccess: (res) => {
+      setNewKey(res);
+      toast.success("Nouvelle clé générée : l'ancienne ne fonctionne plus");
+      void refresh();
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Régénération impossible"),
+  });
+
+  const creditsMut = useMutation({
+    mutationFn: (p: { id: string; amount: number }) => addCredits({ data: p }),
+    onSuccess: (res) => {
+      toast.success(`Crédits ajoutés : ${res.credits.toLocaleString("fr-FR")} disponibles aujourd'hui`);
+      void refresh();
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Ajout impossible"),
   });
 
   const stats = useMemo(() => {
@@ -252,6 +303,33 @@ export function ApiKeysPanel() {
           </div>
         </div>
 
+        <div className="space-y-3 rounded-md border border-border bg-background/40 p-3">
+          <button
+            type="button"
+            className="flex w-full items-center justify-between gap-2 text-left text-xs font-medium text-foreground"
+            aria-expanded={showLimits}
+            onClick={() => setShowLimits((v) => !v)}
+          >
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck className="size-3.5 text-primary" /> Limites avancées
+            </span>
+            <span className="text-muted-foreground">
+              {limitTypes.length ? `${limitTypes.length} type${limitTypes.length > 1 ? "s" : ""}` : "tous les types"} · {limitRate || "?"}/min
+              {limitIps.trim() ? " · IP filtrées" : ""} · {showLimits ? "Masquer" : "Modifier"}
+            </span>
+          </button>
+          {showLimits && (
+            <LimitsFields
+              types={limitTypes}
+              onTypes={setLimitTypes}
+              ipText={limitIps}
+              onIpText={setLimitIps}
+              rateText={limitRate}
+              onRateText={setLimitRate}
+            />
+          )}
+        </div>
+
         <div className="flex justify-end">
           <Button type="button" variant="hero" disabled={createMut.isPending} onClick={() => createMut.mutate()}>
             <Plus className="size-4" /> {createMut.isPending ? "Création..." : "Générer la clé API"}
@@ -262,7 +340,7 @@ export function ApiKeysPanel() {
           <div className="space-y-2 rounded-md border border-primary/50 bg-primary/5 p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold text-foreground">
-                Copiez cette clé maintenant — elle ne sera plus affichée :
+                {newKey.rotated ? "Nouvelle clé (l'ancienne est coupée) — " : ""}Copiez cette clé maintenant — elle ne sera plus affichée :
               </span>
               <span className="text-xs text-muted-foreground">{formatRemainingDuration(newKey.expires_at)}</span>
             </div>
@@ -272,6 +350,12 @@ export function ApiKeysPanel() {
                 <Copy className="size-3.5" /> Copier
               </Button>
             </div>
+            <Button type="button" size="sm" variant="hero" onClick={() => copy(buildClientMessage({ ...newKey, origin }))}>
+              <MessageSquareText className="size-3.5" /> Copier le message prêt à envoyer
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Le message contient la clé, le lien de la documentation, les crédits, la limite par minute et la date de fin.
+            </p>
           </div>
         )}
       </div>
@@ -299,7 +383,9 @@ export function ApiKeysPanel() {
                 expanded={editingId === k.id}
                 onToggleExpand={() => setEditingId((prev) => (prev === k.id ? null : k.id))}
                 onUpdate={(payload) => updateMut.mutate(payload)}
-                busy={updateMut.isPending}
+                onRotate={() => rotateMut.mutate(k)}
+                onAddCredits={(amount) => creditsMut.mutate({ id: k.id, amount })}
+                busy={updateMut.isPending || rotateMut.isPending || creditsMut.isPending}
               />
             ))}
           </div>
@@ -326,14 +412,21 @@ function ApiKeyCard({
   expanded,
   onToggleExpand,
   onUpdate,
+  onRotate,
+  onAddCredits,
   busy,
 }: {
   row: ApiKeyRow;
   expanded: boolean;
   onToggleExpand: () => void;
   onUpdate: (p: UpdateApiKeyPayload) => void;
+  onRotate: () => void;
+  onAddCredits: (amount: number) => void;
   busy: boolean;
 }) {
+  const [showUsage, setShowUsage] = useState(false);
+  const [showLimits, setShowLimits] = useState(false);
+  const [bonus, setBonus] = useState("10");
   const status = getApiKeyStatus(row);
   const badge = STATUS_BADGE[status];
   const ratio = row.daily_credits > 0 ? Math.min(100, Math.round((row.credits / row.daily_credits) * 100)) : 0;
@@ -356,6 +449,9 @@ function ApiKeyCard({
               <Clock className="size-3.5" /> {formatRemainingDuration(row.expires_at)}
             </span>
             <span>{row.total_calls.toLocaleString("fr-FR")} appels</span>
+            <span>{row.rate_per_minute}/min</span>
+            <span>{row.allowed_types?.length ? `${row.allowed_types.length} type${row.allowed_types.length > 1 ? "s" : ""} autorisé${row.allowed_types.length > 1 ? "s" : ""}` : "Tous les types"}</span>
+            {row.allowed_ips?.length ? <span>{row.allowed_ips.length} IP autorisée{row.allowed_ips.length > 1 ? "s" : ""}</span> : null}
             <span>
               {row.last_used_at
                 ? `Dernier appel : ${new Date(row.last_used_at).toLocaleDateString("fr-FR")}`
@@ -365,8 +461,25 @@ function ApiKeyCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <Button type="button" size="sm" variant={showUsage ? "hero" : "surface"} onClick={() => setShowUsage((v) => !v)}>
+            <BarChart3 className="size-3.5" /> Utilisation
+          </Button>
+          <Button type="button" size="sm" variant={showLimits ? "hero" : "surface"} onClick={() => setShowLimits((v) => !v)}>
+            <ShieldCheck className="size-3.5" /> Limites
+          </Button>
           <Button type="button" size="sm" variant="surface" onClick={onToggleExpand}>
             <Clock className="size-3.5" /> Durée & quota
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="surface"
+            disabled={busy}
+            onClick={() => {
+              if (confirm(`Régénérer la clé « ${row.name} » ? L'ancienne cessera de fonctionner tout de suite.`)) onRotate();
+            }}
+          >
+            <RefreshCw className="size-3.5" /> Régénérer
           </Button>
           <Button
             type="button"
@@ -460,6 +573,47 @@ function ApiKeyCard({
           </div>
         </div>
       )}
+
+      {expanded && (
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-3">
+          <span className="text-xs text-muted-foreground">Crédits bonus pour aujourd'hui :</span>
+          <input
+            type="number"
+            min={1}
+            max={100000}
+            value={bonus}
+            onChange={(e) => setBonus(e.target.value)}
+            className="w-24 rounded-md border border-border bg-background px-2 py-1 text-xs font-mono"
+            aria-label="Crédits bonus à ajouter"
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant="surface"
+            disabled={busy}
+            onClick={() => {
+              const parsed = Number.parseInt(bonus, 10);
+              if (!Number.isFinite(parsed) || parsed < 1 || parsed > 100000) {
+                toast.error("Montant invalide (1 à 100 000).");
+                return;
+              }
+              onAddCredits(parsed);
+            }}
+          >
+            <Coins className="size-3.5" /> Ajouter
+          </Button>
+          <span className="text-[11px] text-muted-foreground">S'ajoute au solde du jour sans changer le quota journalier.</span>
+        </div>
+      )}
+
+      {showLimits && (
+        <KeyLimitsEditor
+          row={row}
+          busy={busy}
+          onSave={(limits) => onUpdate({ id: row.id, ...limits })}
+        />
+      )}
+      {showUsage && <KeyUsagePanel keyId={row.id} />}
     </div>
   );
 }

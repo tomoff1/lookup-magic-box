@@ -38,9 +38,11 @@ const SUPPORTED_TYPES = [
 const STATUS_CODES = [
   { code: "200", label: "Succès — résultats renvoyés, 1 crédit débité." },
   { code: "400", label: "Paramètre manquant, type inconnu ou format invalide." },
-  { code: "401", label: "Clé API absente ou mal formée." },
-  { code: "403", label: "Clé expirée, coupée, inconnue ou quota du jour épuisé." },
-  { code: "503", label: "Aucun module actif pour ce type." },
+  { code: "401", label: "Clé API absente, mal formée ou inconnue." },
+  { code: "403", label: "Clé expirée ou coupée, type non autorisé pour cette clé, adresse IP non autorisée." },
+  { code: "429", label: "Crédits du jour épuisés ou limite d'appels par minute atteinte." },
+  { code: "502", label: "Toutes les sources ont échoué — crédit rendu." },
+  { code: "503", label: "Aucun module actif pour ce type — aucun crédit débité." },
 ];
 
 export function ApiDocsCard({ origin }: { origin: string }) {

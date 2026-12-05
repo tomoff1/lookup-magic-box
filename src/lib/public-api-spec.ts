@@ -6,6 +6,8 @@ const creditHeaders = {
   "X-Credits-Limit": { description: "Crédits par jour de la clé", schema: { type: "integer" } },
   "X-Credits-Remaining": { description: "Crédits restants aujourd'hui", schema: { type: "integer" } },
   "X-Credits-Reset": { description: "Remise à zéro (secondes epoch, minuit UTC)", schema: { type: "integer" } },
+  "X-RateLimit-Limit": { description: "Appels autorisés par minute", schema: { type: "integer" } },
+  "X-RateLimit-Remaining": { description: "Appels restants dans la minute", schema: { type: "integer" } },
   "X-Request-Id": { description: "Identifiant de la requête", schema: { type: "string" } },
 };
 const errorCodes = Object.keys(ERROR_STATUS) as ApiErrorCode[];
@@ -98,6 +100,7 @@ export function buildOpenApiSpec(origin: string) {
         post: { summary: "Même chose en JSON : { type, query, limit, offset, format }", responses: { "200": { description: "Comme GET" } } },
       },
       "/me": { get: { summary: "Solde et état de la clé (gratuit)", responses: { "200": { description: "OK", headers: creditHeaders }, "401": errResp("UNAUTHORIZED") } } },
+      "/usage": { get: { summary: "Appels des 7 derniers jours, par jour et par type (gratuit, clés permanentes)", responses: { "200": { description: "OK", headers: creditHeaders }, "401": errResp("UNAUTHORIZED") } } },
       "/types": { get: { summary: "Types de recherche, format attendu et disponibilité (sans clé)", security: [], responses: { "200": { description: "OK" } } } },
       "/health": { get: { summary: "État du service (sans clé)", security: [], responses: { "200": { description: "OK" } } } },
       "/openapi.json": { get: { summary: "Cette spécification (sans clé)", security: [], responses: { "200": { description: "OK" } } } },

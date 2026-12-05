@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TEMP_KEY_HOURLY_LIMIT } from "@/lib/fallback-connectors";
 import { makeRequestId } from "@/lib/public-api";
-import { apiError, apiJson, CORS_HEADERS, creditHeaders, peekKey, readApiKey } from "@/lib/public-api.server";
+import { apiError, apiJson, CORS_HEADERS, creditHeaders, peekKey, rateHeaders, readApiKey, readCallerIp } from "@/lib/public-api.server";
 import { getTempApiKeySecret, isTempApiKey, verifyTempApiKey } from "@/lib/temp-api-keys";
 
 export const Route = createFileRoute("/api/public/v1/me")({
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/api/public/v1/me")({
             hourly_limit: TEMP_KEY_HOURLY_LIMIT,
           }, 200, requestId);
         }
-        const peek = await peekKey(key, requestId);
+        const peek = await peekKey(key, requestId, readCallerIp(request));
         if (!peek.ok) return peek.response;
         const { info } = peek;
         return apiJson({
@@ -40,7 +40,11 @@ export const Route = createFileRoute("/api/public/v1/me")({
           expires_at: info.expires_at,
           total_calls: info.total_calls,
           last_used_at: info.last_used_at,
-        }, 200, requestId, creditHeaders(info.daily_credits, info.credits_left));
+          rate_per_minute: info.rate_per_minute,
+          calls_last_minute: info.recent_calls,
+          allowed_types: info.allowed_types?.length ? info.allowed_types : "all",
+          ip_restricted: !!info.allowed_ips?.length,
+        }, 200, requestId, { ...creditHeaders(info.daily_credits, info.credits_left), ...rateHeaders(info) });
       },
       OPTIONS: async () => new Response(null, { status: 204, headers: CORS_HEADERS }),
     },

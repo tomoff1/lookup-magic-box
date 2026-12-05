@@ -12,7 +12,8 @@ import {
   parsePage,
   resolveType,
 } from "@/lib/public-api";
-import { apiError, apiJson, CORS_HEADERS, creditHeaders, peekKey, readApiKey } from "@/lib/public-api.server";
+import { apiError, apiJson, CORS_HEADERS, creditHeaders, logKeyUsage, peekKey, rateHeaders, readApiKey, readCallerIp } from "@/lib/public-api.server";
+import { isRateLimited, isTypeAllowed } from "@/lib/api-keys";
 
 const TYPE_MAPPING: Record<string, string> = {
   identite: "name", telephone: "phone", email: "mail", pseudo: "username", discord: "discord", ip: "ip",
@@ -41,6 +42,7 @@ async function activeConnectors(type: string): Promise<ConnectorConfig[] | null>
 }
 
 async function handle(request: Request, raw: Record<string, unknown>) {
+  const startedAt = Date.now();
   const requestId = makeRequestId(request.headers.get("x-request-id"));
   const key = readApiKey(request);
   if (!key) return apiError("UNAUTHORIZED", "Clé API manquante : en-tête Authorization: Bearer ldb_… ou X-API-Key.", requestId);
@@ -68,6 +70,10 @@ async function handle(request: Request, raw: Record<string, unknown>) {
   let expiresAt: string | null = null;
   let permanentHash: string | null = null;
   let dailyLimit = 0;
+  let keyId: string | null = null;
+  const log = async (status: number, code: string, count = 0) => {
+    if (keyId) await logKeyUsage(keyId, type, status, code, count, startedAt);
+  };
 
   if (isTempApiKey(key)) {
     const verified = await verifyTempApiKey(getTempApiKeySecret(), key);
@@ -97,17 +103,29 @@ async function handle(request: Request, raw: Record<string, unknown>) {
       "x-ratelimit-remaining": String(Math.max(0, TEMP_KEY_HOURLY_LIMIT - used)),
     };
   } else {
-    const peek = await peekKey(key, requestId);
+    const peek = await peekKey(key, requestId, readCallerIp(request));
     if (!peek.ok) return peek.response;
     permanentHash = peek.hash;
     dailyLimit = peek.info.daily_credits;
-    headers = creditHeaders(dailyLimit, peek.info.credits_left);
+    const rate = rateHeaders(peek.info, 1);
+    headers = { ...creditHeaders(dailyLimit, peek.info.credits_left), ...rate };
+    if (isRateLimited(peek.info.recent_calls, peek.info.rate_per_minute)) {
+      return apiError("RATE_LIMITED", `Limite de ${peek.info.rate_per_minute} appels par minute atteinte. Aucun crédit décompté.`, requestId, { credits_left: peek.info.credits_left }, { ...headers, "x-ratelimit-remaining": "0", "retry-after": "60" });
+    }
+    keyId = peek.info.id;
+    if (!isTypeAllowed(peek.info.allowed_types, type)) {
+      await log(403, "TYPE_NOT_ALLOWED");
+      return apiError("TYPE_NOT_ALLOWED", `Cette clé n'a pas accès au type « ${type} ». Aucun crédit décompté.`, requestId, { credits_left: peek.info.credits_left, hint: "Types autorisés pour cette clé : GET /api/public/v1/me" }, headers);
+    }
     const found = await activeConnectors(type);
+    if (found === null) await log(503, "SERVICE_UNAVAILABLE");
     if (found === null) return apiError("SERVICE_UNAVAILABLE", "Service momentanément indisponible. Aucun crédit décompté.", requestId, { credits_left: peek.info.credits_left }, { ...headers, "retry-after": "30" });
     if (!found.length) {
+      await log(503, "MODULE_UNAVAILABLE");
       return apiError("MODULE_UNAVAILABLE", `Aucun module actif pour le type « ${type} ». Aucun crédit décompté.`, requestId, { credits_left: peek.info.credits_left, hint: "Types disponibles : GET /api/public/v1/types" }, headers);
     }
     if (peek.info.credits_left <= 0) {
+      await log(429, "CREDITS_EXHAUSTED");
       return apiError("CREDITS_EXHAUSTED", "Crédits du jour épuisés.", requestId, { credits_left: 0 }, { ...headers, "retry-after": String(Math.max(1, Number(headers["x-credits-reset"]) - Math.floor(Date.now() / 1000))) });
     }
     connectors = found;
@@ -122,7 +140,7 @@ async function handle(request: Request, raw: Record<string, unknown>) {
     if (remaining === -2) return apiError("KEY_EXPIRED", "Clé API expirée.", requestId, {}, headers);
     if (typeof remaining !== "number" || remaining < 0) return apiError("CREDITS_EXHAUSTED", "Crédits du jour épuisés.", requestId, { credits_left: 0 }, creditHeaders(dailyLimit, 0));
     creditsLeft = remaining;
-    headers = creditHeaders(dailyLimit, remaining);
+    headers = { ...headers, ...creditHeaders(dailyLimit, remaining) };
   }
 
   const { callConnector } = await import("@/lib/connector-runtime");
@@ -135,9 +153,10 @@ async function handle(request: Request, raw: Record<string, unknown>) {
       const { data: refunded } = await db.rpc("api_key_refund", { _hash: permanentHash });
       if (typeof refunded === "number" && refunded >= 0) {
         creditsLeft = refunded;
-        headers = creditHeaders(dailyLimit, refunded);
+        headers = { ...headers, ...creditHeaders(dailyLimit, refunded) };
       }
     }
+    await log(502, "PROVIDER_ERROR");
     return apiError("PROVIDER_ERROR", "Les sources de ce type n'ont pas répondu. Le crédit a été rendu.", requestId, {
       ...(creditsLeft !== null ? { credits_left: creditsLeft } : {}),
     }, { ...headers, "retry-after": "30" });
@@ -154,6 +173,7 @@ async function handle(request: Request, raw: Record<string, unknown>) {
   const all = flat ? flatRecords(unique) : normalizeRecords(unique);
   const { items, ...pageInfo } = paginate<unknown>(all, page);
 
+  await log(200, "OK", all.length);
   return apiJson({
     success: true,
     request_id: requestId,

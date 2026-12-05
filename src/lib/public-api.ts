@@ -4,7 +4,7 @@
  */
 import { SEARCH_TYPES } from "./search-types";
 
-export const API_VERSION = "1.1.0";
+export const API_VERSION = "1.2.0";
 export const DEFAULT_PAGE_LIMIT = 100;
 export const MAX_PAGE_LIMIT = 500;
 
@@ -14,6 +14,8 @@ export type ApiErrorCode =
   | "KEY_DISABLED"
   | "CREDITS_EXHAUSTED"
   | "RATE_LIMITED"
+  | "TYPE_NOT_ALLOWED"
+  | "IP_NOT_ALLOWED"
   | "INVALID_PARAMETER"
   | "UNKNOWN_TYPE"
   | "INVALID_QUERY"
@@ -28,6 +30,8 @@ export const ERROR_STATUS: Record<ApiErrorCode, number> = {
   KEY_DISABLED: 403,
   CREDITS_EXHAUSTED: 429,
   RATE_LIMITED: 429,
+  TYPE_NOT_ALLOWED: 403,
+  IP_NOT_ALLOWED: 403,
   INVALID_PARAMETER: 400,
   UNKNOWN_TYPE: 400,
   INVALID_QUERY: 400,
@@ -42,7 +46,9 @@ export const ERROR_DESCRIPTIONS: Record<ApiErrorCode, string> = {
   KEY_EXPIRED: "La clé a dépassé sa date d'expiration.",
   KEY_DISABLED: "La clé a été désactivée par l'administrateur.",
   CREDITS_EXHAUSTED: "Plus de crédits pour aujourd'hui ; ils reviennent à minuit UTC.",
-  RATE_LIMITED: "Limite horaire d'une clé temporaire atteinte.",
+  RATE_LIMITED: "Trop d'appels : limite par minute de la clé (ou limite horaire d'une clé temporaire) atteinte. Aucun crédit décompté.",
+  TYPE_NOT_ALLOWED: "Cette clé n'a pas accès à ce type de recherche. Aucun crédit décompté.",
+  IP_NOT_ALLOWED: "Cette clé n'est pas autorisée depuis cette adresse IP. Aucun crédit décompté.",
   INVALID_PARAMETER: "Paramètre manquant ou mal formé (type, query, limit, offset, format).",
   UNKNOWN_TYPE: "Type de recherche inconnu : voir /api/public/v1/types.",
   INVALID_QUERY: "La requête ne correspond pas au format attendu par ce type.",
@@ -59,6 +65,8 @@ export const FREE_ERROR_CODES: ApiErrorCode[] = [
   "KEY_DISABLED",
   "CREDITS_EXHAUSTED",
   "RATE_LIMITED",
+  "TYPE_NOT_ALLOWED",
+  "IP_NOT_ALLOWED",
   "INVALID_PARAMETER",
   "UNKNOWN_TYPE",
   "INVALID_QUERY",

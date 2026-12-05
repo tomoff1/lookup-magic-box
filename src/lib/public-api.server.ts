@@ -58,12 +58,46 @@ export type KeyInfo = {
   credits_left: number;
   total_calls: number;
   last_used_at: string | null;
+  id: string;
+  allowed_types: string[] | null;
+  allowed_ips: string[] | null;
+  rate_per_minute: number;
+  recent_calls: number;
 };
+
+export function readCallerIp(request: Request): string | null {
+  return request.headers.get("cf-connecting-ip")?.trim().toLowerCase() || null;
+}
+
+export function rateHeaders(info: Pick<KeyInfo, "rate_per_minute" | "recent_calls">, spent = 0): Record<string, string> {
+  return {
+    "x-ratelimit-limit": String(info.rate_per_minute),
+    "x-ratelimit-remaining": String(Math.max(0, info.rate_per_minute - info.recent_calls - spent)),
+  };
+}
+
+/** Journal d'utilisation : jamais le texte recherché, seulement le type et le résultat. */
+export async function logKeyUsage(keyId: string, type: string | null, status: number, code: string, count: number, startedAt: number) {
+  try {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    await db.rpc("api_key_log_usage", {
+      _key_id: keyId,
+      _type: type ?? "",
+      _status: status,
+      _code: code,
+      _count: count,
+      _ms: Math.max(0, Date.now() - startedAt),
+    });
+  } catch {
+    // Le journal ne doit jamais faire échouer une recherche.
+  }
+}
 
 /** Lit l'état d'une clé permanente sans décompter de crédit. */
 export async function peekKey(
   key: string,
   requestId: string,
+  callerIp?: string | null,
 ): Promise<{ ok: true; info: KeyInfo; hash: string } | { ok: false; response: Response }> {
   if (isTempApiKey(key) || !isWellFormedKey(key)) {
     return { ok: false, response: apiError("UNAUTHORIZED", "Clé API manquante ou invalide.", requestId) };
@@ -84,5 +118,9 @@ export async function peekKey(
     return { ok: false, response: apiError("KEY_EXPIRED", `Clé API expirée le ${info.expires_at}.`, requestId, {}, headers) };
   }
   if (!info.active) return { ok: false, response: apiError("KEY_DISABLED", "Clé API désactivée.", requestId, {}, headers) };
+  const { isIpAllowed } = await import("./api-keys");
+  if (!isIpAllowed(info.allowed_ips, callerIp ?? null)) {
+    return { ok: false, response: apiError("IP_NOT_ALLOWED", "Cette clé n'est pas autorisée depuis cette adresse IP. Aucun crédit décompté.", requestId, {}, headers) };
+  }
   return { ok: true, info, hash };
 }

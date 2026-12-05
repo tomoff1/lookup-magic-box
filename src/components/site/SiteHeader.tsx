@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  Activity, ArrowRight, BarChart3, BookOpen, ChevronDown, CreditCard, Database, LogOut,
+  Activity, ArrowRight, BarChart3, BookOpen, ChevronDown, CreditCard, Database, KeyRound, LogOut,
   type LucideIcon, MailCheck, Menu, Newspaper, Search, Shield, Trophy, UserRound, X,
 } from "lucide-react";
 import {
@@ -81,6 +81,7 @@ const MORE_LINKS = [
   { to: "/verifier", label: "Vérifier mon adresse", hint: "Contrôle gratuit", icon: MailCheck },
   { to: "/statistiques", label: "En chiffres", hint: "Statistiques publiques", icon: BarChart3 },
   { to: "/guide", label: "Guide", hint: "Bien démarrer", icon: BookOpen },
+  { to: "/docs", label: "API", hint: "Documentation et clé", icon: KeyRound },
 ] as const;
 
 const desktopLink =
@@ -363,6 +364,7 @@ export function SiteFooter() {
           <Link to="/verifier" className="hover:text-foreground">Vérifier mon adresse</Link>
           <Link to="/statistiques" className="hover:text-foreground">Statistiques</Link>
           <Link to="/guide" className="hover:text-foreground">Guide</Link>
+          <Link to="/docs" className="hover:text-foreground">API</Link>
           <Link to="/application" className="hover:text-foreground">Application</Link>
           <Link to="/faq" className="hover:text-foreground">FAQ</Link>
           <Link to="/conditions" className="hover:text-foreground">Conditions</Link>

@@ -212,6 +212,55 @@ function LandingPage() {
           </div>
         </section>
 
+        <section className="mx-auto max-w-6xl px-5 py-14" aria-labelledby="api-title">
+          <div className="grid items-center gap-8 lg:grid-cols-2">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-widest text-success">Pour les développeurs</p>
+              <h2 id="api-title" className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Une API claire, avec des limites que tu vois</h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Branche LookupDB sur ton bot ou ton outil. Tu paies 1 crédit par recherche lancée, jamais pour une erreur.
+              </p>
+              <ul className="mt-5 space-y-2 text-sm text-muted-foreground">
+                {[
+                  "Solde et appels des 7 derniers jours consultables à tout moment",
+                  "Limite par minute, types autorisés et adresses IP réglés clé par clé",
+                  "Erreurs avec un code précis et un identifiant de requête",
+                  "Résultats paginés, regroupés par base d'origine",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" /> <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Button asChild variant="hero">
+                  <Link to="/docs">
+                    <KeyRound className="size-4" /> Documentation de l'API
+                  </Link>
+                </Button>
+                <Button asChild variant="surface">
+                  <Link to="/docs" hash="tester">Vérifier ma clé</Link>
+                </Button>
+              </div>
+            </div>
+            <div className="panel overflow-hidden">
+              <div className="border-b border-border/70 bg-surface/70 px-4 py-2.5 font-mono text-[11px] text-muted-foreground">
+                GET /api/public/v1/search
+              </div>
+              <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-muted-foreground">{`curl -H "Authorization: Bearer ldb_..." \\
+  "https://lookupdb.org/api/public/v1/search?type=email&query=..."
+
+{
+  "success": true,
+  "total": 34, "has_more": false,
+  "credits_left": 249,
+  "sources": { "ok": 1, "failed": 0 },
+  "results": [ { "dataset": "...", "data": { } } ]
+}`}</pre>
+            </div>
+          </div>
+        </section>
+
         <MemberReviewsSection limit={6} />
 
         <section className="mx-auto grid max-w-6xl gap-6 px-5 py-12 sm:grid-cols-2">

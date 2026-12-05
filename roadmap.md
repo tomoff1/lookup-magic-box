@@ -1,5 +1,11 @@
 # Roadmap — Pack Nouveautés LookupDB
 
+## Clés API pro — 5 décembre
+- [x] Limites par clé : types autorisés, adresses IP, appels par minute (essayé avec une clé de test, supprimée ensuite)
+- [x] Suivi d'utilisation par clé (7 jours, par type, 20 derniers appels) sans enregistrer le texte recherché ; adresse /usage
+- [x] Admin : régénérer une clé, crédits bonus du jour, message prêt à envoyer — écran non contrôlé avec le compte administrateur
+- [x] Page /docs : vérification de clé, exemples JavaScript et Python, limites ; rubrique API à l'accueil et dans le menu (contrôlé sur téléphone)
+
 ## API publique corrigée — 4 décembre
 - [x] Types désactivés : plus aucun crédit décompté, crédit rendu si toutes les sources échouent (testé avec une clé de test, supprimée ensuite)
 - [x] Erreurs avec code, identifiant de requête et solde ; adresses solde, santé et types ; en-têtes de crédits

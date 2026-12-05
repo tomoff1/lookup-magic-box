@@ -130,9 +130,53 @@ export type Database = {
         }
         Relationships: []
       }
+      api_key_usage: {
+        Row: {
+          code: string
+          created_at: string
+          duration_ms: number
+          id: number
+          key_id: string
+          result_count: number
+          search_type: string | null
+          status: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          duration_ms?: number
+          id?: never
+          key_id: string
+          result_count?: number
+          search_type?: string | null
+          status: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          duration_ms?: number
+          id?: never
+          key_id?: string
+          result_count?: number
+          search_type?: string | null
+          status?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_key_usage_key_id_fkey"
+            columns: ["key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       api_keys: {
         Row: {
           active: boolean
+          allowed_ips: string[] | null
+          allowed_types: string[] | null
           created_at: string
           credits: number
           daily_credits: number
@@ -144,11 +188,14 @@ export type Database = {
           last_used_at: string | null
           name: string
           note: string | null
+          rate_per_minute: number
           total_calls: number
         }
         ComputedFields: never
         Insert: {
           active?: boolean
+          allowed_ips?: string[] | null
+          allowed_types?: string[] | null
           created_at?: string
           credits?: number
           daily_credits?: number
@@ -160,10 +207,13 @@ export type Database = {
           last_used_at?: string | null
           name: string
           note?: string | null
+          rate_per_minute?: number
           total_calls?: number
         }
         Update: {
           active?: boolean
+          allowed_ips?: string[] | null
+          allowed_types?: string[] | null
           created_at?: string
           credits?: number
           daily_credits?: number
@@ -175,6 +225,7 @@ export type Database = {
           last_used_at?: string | null
           name?: string
           note?: string | null
+          rate_per_minute?: number
           total_calls?: number
         }
         Relationships: []
@@ -1240,9 +1291,25 @@ export type Database = {
         }
         Returns: undefined
       }
+      api_key_add_credits: {
+        Args: { _amount: number; _id: string }
+        Returns: number
+      }
       api_key_consume: { Args: { _hash: string }; Returns: number }
+      api_key_log_usage: {
+        Args: {
+          _code: string
+          _count: number
+          _key_id: string
+          _ms: number
+          _status: number
+          _type: string
+        }
+        Returns: undefined
+      }
       api_key_peek: { Args: { _hash: string }; Returns: Json }
       api_key_refund: { Args: { _hash: string }; Returns: number }
+      api_key_usage_summary: { Args: { _key_id: string }; Returns: Json }
       approve_payment_order: {
         Args: { _admin_id: string; _note?: string; _order_id: string }
         Returns: {

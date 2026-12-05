@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
 import { Button } from "@/components/ui/button";
+import { ApiKeyTester } from "@/components/docs/ApiKeyTester";
 import { getSiteOrigin } from "@/lib/site-origin.functions";
 import { getPublicApiTypes } from "@/lib/public-api.functions";
 import { DEFAULT_PAGE_LIMIT, ERROR_DESCRIPTIONS, ERROR_STATUS, MAX_PAGE_LIMIT, type ApiErrorCode } from "@/lib/public-api";
 
 const description =
-  "Documentation de l'API LookupDB : authentification, recherche paginée, solde, codes d'erreur, limites et liste des types disponibles.";
+  "Documentation de l'API LookupDB : authentification, recherche paginée, solde, suivi d'utilisation, limites, codes d'erreur, exemples et vérification de clé.";
 
 export const Route = createFileRoute("/docs")({
   loader: async () => {
@@ -77,7 +78,30 @@ function DocsPage() {
           </div>
         </div>
 
-        <div className="mt-10 space-y-5">
+        <nav aria-label="Sommaire" className="mt-8 flex flex-wrap gap-1.5 text-xs">
+          {[
+            ["#tester", "Vérifier ma clé"],
+            ["#auth", "Authentification"],
+            ["#search", "Recherche"],
+            ["#exemples", "Exemples"],
+            ["#me", "Solde"],
+            ["#usage", "Utilisation"],
+            ["#limites", "Limites"],
+            ["#errors", "Erreurs"],
+            ["#types", "Types"],
+          ].map(([href, label]) => (
+            <a key={href} href={href} className="rounded-full border border-border bg-surface px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground">
+              {label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="mt-6 space-y-5">
+          <Section id="tester" title="Vérifier ma clé">
+            <p>Colle ta clé pour voir tout de suite ton solde, ta date de fin, tes limites et tes appels des 7 derniers jours.</p>
+            <ApiKeyTester />
+          </Section>
+
           <Section id="auth" title="Authentification">
             <p>Envoie ta clé dans l'en-tête <code className="font-mono text-foreground">Authorization: Bearer ldb_…</code> ou <code className="font-mono text-foreground">X-API-Key</code>. Jamais dans l'adresse.</p>
             <p>Adresse de base : <code className="break-all font-mono text-foreground">{base}</code></p>
@@ -105,10 +129,66 @@ function DocsPage() {
             <p>Pagination : tant que <code className="font-mono text-foreground">has_more</code> vaut true, rappelle avec <code className="font-mono text-foreground">offset=next_offset</code>. Chaque appel coûte 1 crédit : prends un <code className="font-mono">limit</code> élevé pour limiter les appels. Certaines sources plafonnent elles-mêmes le nombre de fiches renvoyées.</p>
           </Section>
 
+          <Section id="exemples" title="Exemples prêts à copier">
+            <p>JavaScript, avec lecture de toutes les pages :</p>
+            <Code>{`const BASE = "${base}";
+const headers = { Authorization: "Bearer " + process.env.LOOKUPDB_KEY };
+
+async function search(type, query) {
+  const all = [];
+  let offset = 0;
+  while (offset !== null) {
+    const url = BASE + "/search?type=" + type + "&query=" + encodeURIComponent(query) + "&limit=500&offset=" + offset;
+    const res = await fetch(url, { headers });
+    const body = await res.json();
+    if (res.status === 429) {            // crédits ou limite par minute
+      await new Promise((r) => setTimeout(r, Number(res.headers.get("retry-after") ?? 60) * 1000));
+      continue;
+    }
+    if (!body.success) throw new Error(body.code + " : " + body.error);
+    all.push(...body.results);
+    offset = body.has_more ? body.next_offset : null;
+  }
+  return all;
+}`}</Code>
+            <p>Python :</p>
+            <Code>{`import os, requests
+
+BASE = "${base}"
+HEADERS = {"Authorization": "Bearer " + os.environ["LOOKUPDB_KEY"]}
+
+r = requests.get(BASE + "/search", headers=HEADERS,
+                 params={"type": "email", "query": "cible@exemple.com", "limit": 500}, timeout=30)
+body = r.json()
+if not body["success"]:
+    raise SystemExit(body["code"] + " : " + body["error"])
+print(body["total"], "fiches -", body["credits_left"], "crédits restants")`}</Code>
+            <p>Garde la clé dans une variable d'environnement, jamais dans le code d'un site ou d'une application que d'autres peuvent ouvrir.</p>
+          </Section>
+
           <Section id="me" title="Solde — GET /me (gratuit)">
             <Code>{`{ "success": true, "key_type": "permanent", "credits_left": 42, "daily_credits": 50,
   "credits_reset_at": "…T00:00:00.000Z", "expires_at": null, "total_calls": 812 }`}</Code>
-            <p>Chaque réponse porte aussi <code className="font-mono text-foreground">X-Credits-Limit</code>, <code className="font-mono text-foreground">X-Credits-Remaining</code>, <code className="font-mono text-foreground">X-Credits-Reset</code> (minuit UTC) et <code className="font-mono text-foreground">X-Request-Id</code>. Les clés temporaires renvoient <code className="font-mono text-foreground">X-RateLimit-Limit</code> / <code className="font-mono text-foreground">X-RateLimit-Remaining</code> (60 par heure) et <code className="font-mono text-foreground">Retry-After</code> en cas de dépassement.</p>
+            <p>Chaque réponse porte aussi <code className="font-mono text-foreground">X-Credits-Limit</code>, <code className="font-mono text-foreground">X-Credits-Remaining</code>, <code className="font-mono text-foreground">X-Credits-Reset</code> (minuit UTC) et <code className="font-mono text-foreground">X-Request-Id</code>. Les clés temporaires sont limitées à 60 appels par heure et <code className="font-mono text-foreground">Retry-After</code> en cas de dépassement.</p>
+          </Section>
+
+          <Section id="usage" title="Utilisation — GET /usage (gratuit)">
+            <p>Tes appels des 7 derniers jours, par jour et par type, avec les 20 derniers appels et le temps de réponse moyen. Le texte que tu recherches n'est jamais enregistré : seuls le type, le résultat, le nombre de fiches et la durée le sont, pendant 30 jours.</p>
+            <Code>{`{ "success": true, "credits_left": 42, "daily_credits": 50, "total_calls": 812, "period_days": 7,
+  "days": [ { "day": "2026-12-05", "calls": 18, "ok": 17, "errors": 1 } ],
+  "by_type": [ { "type": "email", "calls": 11 } ],
+  "recent": [ { "at": "…", "type": "email", "status": 200, "code": "OK", "results": 34, "duration_ms": 820 } ],
+  "avg_duration_ms": 790 }`}</Code>
+          </Section>
+
+          <Section id="limites" title="Limites d'une clé">
+            <ul className="list-disc space-y-1.5 pl-5">
+              <li><span className="text-foreground">Crédits par jour</span> : rechargés à minuit UTC. À zéro, l'API répond <code className="font-mono text-foreground">CREDITS_EXHAUSTED</code>.</li>
+              <li><span className="text-foreground">Appels par minute</span> : 60 par défaut, réglé par l'administrateur. Au-delà, <code className="font-mono text-foreground">RATE_LIMITED</code> avec <code className="font-mono text-foreground">Retry-After</code> ; aucun crédit décompté. Suis <code className="font-mono text-foreground">X-RateLimit-Limit</code> et <code className="font-mono text-foreground">X-RateLimit-Remaining</code>.</li>
+              <li><span className="text-foreground">Types autorisés</span> : une clé peut être limitée à certains types. Les autres répondent <code className="font-mono text-foreground">TYPE_NOT_ALLOWED</code>. La liste est dans <code className="font-mono text-foreground">/me</code>.</li>
+              <li><span className="text-foreground">Adresses IP</span> : une clé peut être réservée à certaines adresses. Ailleurs, elle répond <code className="font-mono text-foreground">IP_NOT_ALLOWED</code>.</li>
+              <li><span className="text-foreground">Date de fin</span> : après elle, <code className="font-mono text-foreground">KEY_EXPIRED</code>.</li>
+            </ul>
           </Section>
 
           <Section id="other" title="Santé et types — GET /health, GET /types (sans clé)">
