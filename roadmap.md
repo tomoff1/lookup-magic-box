@@ -1,5 +1,11 @@
 # Roadmap — Pack Nouveautés LookupDB
 
+## Paiement OxaPay — 6 décembre
+- [x] Clé marchand connectée, facture d'essai créée et relue chez OxaPay
+- [x] Choix « Crypto · validation automatique » dans la commande, crédits ajoutés après confirmation relue chez OxaPay (tests des règles)
+- [ ] Essai d'un vrai paiement après publication — non fait ; parcours non contrôlé dans le navigateur
+- [ ] Textes d'accueil et de Tarifs qui citent encore seulement Litecoin et PayPal
+
 ## Clés API pro — 5 décembre
 - [x] Limites par clé : types autorisés, adresses IP, appels par minute (essayé avec une clé de test, supprimée ensuite)
 - [x] Suivi d'utilisation par clé (7 jours, par type, 20 derniers appels) sans enregistrer le texte recherché ; adresse /usage

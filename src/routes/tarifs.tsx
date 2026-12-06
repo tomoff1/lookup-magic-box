@@ -10,7 +10,7 @@ import { useAccountSession } from "@/components/site/AccountSessionBoundary";
 import { CheckoutModal } from "@/components/payments/CheckoutModal";
 import brandLogo from "@/assets/lookupdb-logo.png.asset.json";
 import { getSiteOrigin } from "@/lib/site-origin.functions";
-import { CREDIT_PACKS, computeFinalPrice, formatEur, formatPricePerCredit, type CreditPack } from "@/lib/payments";
+import { CREDIT_PACKS, computeFinalPrice, formatEur, formatPricePerCredit, paymentMethodLabel, type CreditPack } from "@/lib/payments";
 import { listMyPaymentOrders } from "@/lib/payments.functions";
 import { privateQueryKey } from "@/lib/account-access";
 

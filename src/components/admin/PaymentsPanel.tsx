@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { formatAccountAgeFr } from "@/lib/discord-guard";
-import { formatEur } from "@/lib/payments";
+import { formatEur, paymentMethodLabel } from "@/lib/payments";
 import { checkModulesHealthNow, getAdminPaymentData, reviewPaymentOrder, runDiscordGuardNow, saveAdminPaymentSettings } from "@/lib/payments.functions";
 
 export function PaymentsPanel() {

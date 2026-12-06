@@ -12,8 +12,8 @@ export const getAdminActionCenter = createServerFn({ method: "GET" })
     const since24 = new Date(Date.now() - 864e5).toISOString();
 
     const [payCount, payRows, ticketCount, reviewCount, referrals, signups] = await Promise.all([
-      db.from("payment_orders").select("id", { count: "exact", head: true }).eq("status", "pending"),
-      db.from("payment_orders").select("id,pack_name,amount_eur,method,created_at").eq("status", "pending").order("created_at", { ascending: true }).limit(5),
+      db.from("payment_orders").select("id", { count: "exact", head: true }).eq("status", "pending").neq("method", "oxapay"),
+      db.from("payment_orders").select("id,pack_name,amount_eur,method,created_at").eq("status", "pending").neq("method", "oxapay").order("created_at", { ascending: true }).limit(5),
       db.from("support_tickets").select("id", { count: "exact", head: true }).not("status", "in", "(answered,closed)"),
       db.from("member_reviews").select("id", { count: "exact", head: true }).eq("is_approved", false),
       db.from("referrals").select("referrer_id,created_at,referrer_bonus").order("created_at", { ascending: false }).limit(5000),

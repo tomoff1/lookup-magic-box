@@ -27,6 +27,7 @@
 
 - Administrator actions that grant credits, quotas, gifts or discounts reject the acting administrator as target, on the site and in the Telegram bot, so no single administrator can reward themselves.
 - Sign-in failures are counted per account and request origin and always answer with one generic message, so outsiders can neither lock an account nor learn its lockout state.
+- OxaPay orders are created server-side only and credited only after re-reading the invoice from OxaPay (order id, EUR amount, paid status); the callback body is never trusted because the gateway hides the HMAC key.
 - Payment approval re-checks the order against the code catalog, because order rows are member-written and must not decide credited amounts.
 
 - `private.has_role` is false for suspended accounts.
