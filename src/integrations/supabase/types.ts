@@ -622,6 +622,8 @@ export type Database = {
           id: string
           method: string
           pack_name: string
+          provider_payment_url: string | null
+          provider_track_id: string | null
           reference_code: string
           reviewed_at: string | null
           reviewed_by: string | null
@@ -638,6 +640,8 @@ export type Database = {
           id?: string
           method: string
           pack_name: string
+          provider_payment_url?: string | null
+          provider_track_id?: string | null
           reference_code: string
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -653,6 +657,8 @@ export type Database = {
           id?: string
           method?: string
           pack_name?: string
+          provider_payment_url?: string | null
+          provider_track_id?: string | null
           reference_code?: string
           reviewed_at?: string | null
           reviewed_by?: string | null

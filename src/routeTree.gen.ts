@@ -34,6 +34,7 @@ import { Route as ApiDocsRouteImport } from './routes/api/docs'
 import { Route as ApiPublicMemberNotificationsRouteImport } from './routes/api/public/member-notifications'
 import { Route as ApiPublicDiscordLinkRouteImport } from './routes/api/public/discord/link'
 import { Route as ApiPublicDiscordStatusRouteImport } from './routes/api/public/discord/status'
+import { Route as ApiPublicOxapayCallbackRouteImport } from './routes/api/public/oxapay/callback'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 import { Route as ApiPublicV1DocsRouteImport } from './routes/api/public/v1/docs'
 import { Route as ApiPublicV1HealthRouteImport } from './routes/api/public/v1/health'
@@ -171,6 +172,11 @@ const ApiPublicDiscordStatusRoute = ApiPublicDiscordStatusRouteImport.update({
   path: '/api/public/discord/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOxapayCallbackRoute = ApiPublicOxapayCallbackRouteImport.update({
+  id: '/api/public/oxapay/callback',
+  path: '/api/public/oxapay/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
@@ -255,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/api/public/member-notifications': typeof ApiPublicMemberNotificationsRoute
   '/api/public/discord/link': typeof ApiPublicDiscordLinkRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
+  '/api/public/oxapay/callback': typeof ApiPublicOxapayCallbackRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
   '/api/public/v1/health': typeof ApiPublicV1HealthRoute
@@ -292,6 +299,7 @@ export interface FileRoutesByTo {
   '/api/public/member-notifications': typeof ApiPublicMemberNotificationsRoute
   '/api/public/discord/link': typeof ApiPublicDiscordLinkRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
+  '/api/public/oxapay/callback': typeof ApiPublicOxapayCallbackRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
   '/api/public/v1/health': typeof ApiPublicV1HealthRoute
@@ -331,6 +339,7 @@ export interface FileRoutesById {
   '/api/public/member-notifications': typeof ApiPublicMemberNotificationsRoute
   '/api/public/discord/link': typeof ApiPublicDiscordLinkRoute
   '/api/public/discord/status': typeof ApiPublicDiscordStatusRoute
+  '/api/public/oxapay/callback': typeof ApiPublicOxapayCallbackRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
   '/api/public/v1/docs': typeof ApiPublicV1DocsRoute
   '/api/public/v1/health': typeof ApiPublicV1HealthRoute
@@ -370,6 +379,7 @@ export interface FileRouteTypes {
     | '/api/public/member-notifications'
     | '/api/public/discord/link'
     | '/api/public/discord/status'
+    | '/api/public/oxapay/callback'
     | '/api/public/telegram/webhook'
     | '/api/public/v1/docs'
     | '/api/public/v1/health'
@@ -407,6 +417,7 @@ export interface FileRouteTypes {
     | '/api/public/member-notifications'
     | '/api/public/discord/link'
     | '/api/public/discord/status'
+    | '/api/public/oxapay/callback'
     | '/api/public/telegram/webhook'
     | '/api/public/v1/docs'
     | '/api/public/v1/health'
@@ -445,6 +456,7 @@ export interface FileRouteTypes {
     | '/api/public/member-notifications'
     | '/api/public/discord/link'
     | '/api/public/discord/status'
+    | '/api/public/oxapay/callback'
     | '/api/public/telegram/webhook'
     | '/api/public/v1/docs'
     | '/api/public/v1/health'
@@ -481,6 +493,7 @@ export interface RootRouteChildren {
   ApiPublicMemberNotificationsRoute: typeof ApiPublicMemberNotificationsRoute
   ApiPublicDiscordLinkRoute: typeof ApiPublicDiscordLinkRoute
   ApiPublicDiscordStatusRoute: typeof ApiPublicDiscordStatusRoute
+  ApiPublicOxapayCallbackRoute: typeof ApiPublicOxapayCallbackRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
   ApiPublicV1DocsRoute: typeof ApiPublicV1DocsRoute
   ApiPublicV1HealthRoute: typeof ApiPublicV1HealthRoute
@@ -671,6 +684,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicDiscordStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/oxapay/callback': {
+      id: '/api/public/oxapay/callback'
+      path: '/api/public/oxapay/callback'
+      fullPath: '/api/public/oxapay/callback'
+      preLoaderRoute: typeof ApiPublicOxapayCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram/webhook': {
       id: '/api/public/telegram/webhook'
       path: '/api/public/telegram/webhook'
@@ -789,6 +809,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMemberNotificationsRoute: ApiPublicMemberNotificationsRoute,
   ApiPublicDiscordLinkRoute: ApiPublicDiscordLinkRoute,
   ApiPublicDiscordStatusRoute: ApiPublicDiscordStatusRoute,
+  ApiPublicOxapayCallbackRoute: ApiPublicOxapayCallbackRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
   ApiPublicV1DocsRoute: ApiPublicV1DocsRoute,
   ApiPublicV1HealthRoute: ApiPublicV1HealthRoute,

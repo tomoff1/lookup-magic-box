@@ -103,7 +103,7 @@ function PricingPage() {
               Payez à la recherche, pas à l'abonnement inutile
             </h1>
             <p className="mt-4 text-muted-foreground">
-              Une recherche = un crédit. Règlement simple par Litecoin (-10 %) ou PayPal. Accès API inclus dès le pack Pro (200 crédits).
+              Une recherche = un crédit. Règlement par crypto (validation automatique), Litecoin (-10 %) ou PayPal. Accès API inclus dès le pack Pro (200 crédits).
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/10 px-3 py-1 font-mono text-warning">
@@ -220,7 +220,10 @@ function PricingPage() {
                 {(myOrders.data ?? []).slice(0, 5).map((o) => (
                   <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs">
                     <span className="font-mono">
-                      {o.pack_name} (+{o.credits} cr) · {formatEur(Number(o.amount_eur))} · {o.method}
+                      {o.pack_name} (+{o.credits} cr) · {formatEur(Number(o.amount_eur))} · {paymentMethodLabel(o.method)}
+                      {o.status === "pending" && o.provider_payment_url && (
+                        <a href={o.provider_payment_url} target="_blank" rel="noopener noreferrer" className="ml-2 underline underline-offset-2">Reprendre le paiement</a>
+                      )}
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 font-mono ${

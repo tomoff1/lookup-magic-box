@@ -239,7 +239,7 @@ export function PaymentsPanel() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold">{o.user_label}</span>
                     <span className="font-mono text-xs text-primary">+{o.credits} crédits</span>
-                    <span className="font-mono text-xs text-muted-foreground">{formatEur(Number(o.amount_eur))} · {o.method}</span>
+                    <span className="font-mono text-xs text-muted-foreground">{formatEur(Number(o.amount_eur))} · {paymentMethodLabel(o.method)}{o.method === "oxapay" && o.status === "pending" ? " · validation automatique en attente" : ""}</span>
                   </div>
                   <div className="font-mono text-xs text-muted-foreground">
                     Note : {o.reference_code} {o.txid && `· TXID : ${o.txid}`} · {new Date(o.created_at).toLocaleString("fr-FR")}

@@ -44,6 +44,7 @@ export const getPublicPaymentConfig = createServerFn({ method: "GET" }).handler(
     paypalUrl: data?.paypal_url ?? "",
     cardUrl: data?.card_url ?? "",
     ltcEurRate,
+    oxapayEnabled: !!process.env["LOVABLE_API_KEY"] && !!process.env["UDC_OXAPAY_API_KEY"],
   };
 });
 
@@ -105,12 +106,95 @@ export const createPaymentOrder = createServerFn({ method: "POST" })
     return order;
   });
 
+const RETURN_HOSTS = ["lookupdb.org", "breachscan.bio"];
+
+export const createOxapayCheckout = createServerFn({ method: "POST" })
+  .middleware([requireActiveAccount])
+  .inputValidator((input: unknown) => z.object({ packId: z.string().min(1).max(40) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const pack = getCreditPack(data.packId);
+    if (!pack) throw new Error("Pack de crédits introuvable.");
+    const { isOxapayConfigured, createOxapayInvoice } = await import("./payments-oxapay.server");
+    if (!isOxapayConfigured()) throw new Error("Le paiement OxaPay est indisponible pour le moment.");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const since = new Date(Date.now() - 60 * 60_000).toISOString();
+    const { count } = await supabaseAdmin
+      .from("payment_orders")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", context.userId)
+      .eq("method", "oxapay")
+      .gte("created_at", since);
+    if ((count ?? 0) >= 6) throw new Error("Trop de paiements créés. Réessaie dans une heure.");
+
+    const { data: profile } = await supabaseAdmin.from("profiles").select("username, display_name").eq("id", context.userId).maybeSingle();
+    const { data: order, error } = await supabaseAdmin
+      .from("payment_orders")
+      .insert({
+        user_id: context.userId,
+        pack_name: pack.name,
+        credits: pack.credits,
+        amount_eur: pack.priceEur,
+        method: "oxapay",
+        reference_code: formatReferenceCode(profile?.username || profile?.display_name),
+        status: "pending",
+      })
+      .select("id")
+      .single();
+    if (error || !order) throw new Error("Impossible d'enregistrer la commande.");
+
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const host = (getRequest().headers.get("x-forwarded-host") || new URL(getRequest().url).host).replace(/^www\./i, "").toLowerCase();
+    const returnUrl = `https://${RETURN_HOSTS.includes(host) ? host : RETURN_HOSTS[0]}/tarifs`;
+
+    try {
+      const invoice = await createOxapayInvoice({ orderId: order.id, pack, amountEur: pack.priceEur, returnUrl });
+      const { error: saveError } = await supabaseAdmin
+        .from("payment_orders")
+        .update({ provider_track_id: invoice.trackId, provider_payment_url: invoice.paymentUrl })
+        .eq("id", order.id);
+      if (saveError) throw new Error(saveError.message);
+      return { orderId: order.id, paymentUrl: invoice.paymentUrl };
+    } catch (cause) {
+      console.error("OxaPay checkout failed", cause);
+      await supabaseAdmin
+        .from("payment_orders")
+        .update({ status: "rejected", reviewed_at: new Date().toISOString(), admin_note: "Facture OxaPay non créée" })
+        .eq("id", order.id);
+      throw new Error("Le paiement OxaPay n'a pas pu être créé. Réessaie ou choisis un autre moyen.");
+    }
+  });
+
+export const checkOxapayOrder = createServerFn({ method: "POST" })
+  .middleware([requireActiveAccount])
+  .inputValidator((input: unknown) => z.object({ orderId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order } = await supabaseAdmin
+      .from("payment_orders")
+      .select("status, provider_track_id")
+      .eq("id", data.orderId)
+      .eq("user_id", context.userId)
+      .eq("method", "oxapay")
+      .maybeSingle();
+    if (!order?.provider_track_id) throw new Error("Commande introuvable.");
+    if (order.status !== "pending") return { status: order.status === "approved" ? ("approved" as const) : ("rejected" as const) };
+    const { settleOxapayOrder } = await import("./payments-oxapay.server");
+    try {
+      const status = await settleOxapayOrder(order.provider_track_id);
+      return { status: status === "unknown" ? ("pending" as const) : status };
+    } catch (cause) {
+      console.error("OxaPay check failed", cause);
+      throw new Error("Vérification indisponible pour le moment. Réessaie dans un instant.");
+    }
+  });
+
 export const listMyPaymentOrders = createServerFn({ method: "GET" })
   .middleware([requireActiveAccount])
   .handler(async ({ context }) => {
     const { data } = await context.supabase
       .from("payment_orders")
-      .select("id, pack_name, credits, amount_eur, method, reference_code, txid, status, created_at")
+      .select("id, pack_name, credits, amount_eur, method, reference_code, txid, status, created_at, provider_payment_url")
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(20);
@@ -122,6 +206,8 @@ export const getAdminPaymentData = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await assertAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { sweepStaleOxapayOrders } = await import("./payments-oxapay.server");
+    await sweepStaleOxapayOrders();
     const [{ data: settings }, { data: orders }, { data: discordAlerts }] = await Promise.all([
       supabaseAdmin.from("payment_settings").select("*").eq("id", 1).maybeSingle(),
       supabaseAdmin

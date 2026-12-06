@@ -1,4 +1,4 @@
-export type PaymentMethod = "litecoin" | "paypal";
+export type PaymentMethod = "litecoin" | "paypal" | "oxapay";
 
 export interface CreditPack {
   id: string;
@@ -109,7 +109,35 @@ export function isOrderConsistentWithCatalog(order: {
 }): boolean {
   const pack = CREDIT_PACKS.find((p) => p.name === order.pack_name && p.credits === order.credits);
   if (!pack) return false;
-  if (order.method !== "litecoin" && order.method !== "paypal") return false;
+  if (order.method !== "litecoin" && order.method !== "paypal" && order.method !== "oxapay") return false;
   const minimum = computeFinalPrice(pack.priceEur, order.method, 50);
   return Number(order.amount_eur) >= minimum - 0.001;
+}
+
+export function paymentMethodLabel(method: string): string {
+  if (method === "litecoin") return "Litecoin";
+  if (method === "paypal") return "PayPal";
+  if (method === "oxapay") return "Crypto (OxaPay)";
+  return method;
+}
+
+export type OxapayOutcome = "paid" | "waiting" | "expired" | "mismatch";
+
+/**
+ * Décide du sort d'une commande OxaPay à partir de l'état lu chez OxaPay.
+ * Les crédits ne partent que si la facture porte ce numéro de commande,
+ * est en euros, couvre le prix du pack et est marquée payée.
+ */
+export function evaluateOxapayPayment(
+  order: { id: string; pack_name: string; credits: number; amount_eur: number; method: string },
+  payment: { order_id: string; status: string; amount: number; currency: string },
+): OxapayOutcome {
+  if (order.method !== "oxapay" || payment.order_id !== order.id) return "mismatch";
+  if (payment.currency.toUpperCase() !== "EUR") return "mismatch";
+  if (!Number.isFinite(payment.amount) || payment.amount < Number(order.amount_eur) - 0.001) return "mismatch";
+  if (!isOrderConsistentWithCatalog(order)) return "mismatch";
+  const status = payment.status.toLowerCase();
+  if (status === "paid") return "paid";
+  if (status === "expired" || status === "failed") return "expired";
+  return "waiting";
 }
