@@ -176,6 +176,13 @@
       "when": 1796584249908,
       "tag": "0024_oxapay_payment_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796584537794,
+      "tag": "0025_remove_lookup2bz_stored_credential",
+      "breakpoints": true
     }
   ]
 }

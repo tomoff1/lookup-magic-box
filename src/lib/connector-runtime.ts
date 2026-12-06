@@ -145,6 +145,18 @@ function assertSafeConnectorUrl(value: string): void {
   }
 }
 
+/** La clé Lookup2BZ ne quitte jamais le coffre de secrets, même pour un connecteur en base. */
+export function resolveConnectorApiKey(connector: ConnectorConfig): string | null {
+  try {
+    if (new URL(connector.url_template).hostname.toLowerCase() === "api.lookup2bz.xyz") {
+      return (process.env["LOOKUP2BZ_API_KEY"] ?? "").trim() || null;
+    }
+  } catch {
+    // buildRequest effectue ensuite la validation complète de l'URL.
+  }
+  return connector.api_key;
+}
+
 export function buildRequest(
   connector: ConnectorConfig,
   query: string,
@@ -152,7 +164,8 @@ export function buildRequest(
   swap = false,
 ): { url: string; init: RequestInit } {
   const method = (connector.method || "GET").toUpperCase();
-  let url = interpolate(connector.url_template, query, connector.api_key, type, swap);
+  const apiKey = resolveConnectorApiKey(connector);
+  let url = interpolate(connector.url_template, query, apiKey, type, swap);
   assertSafeConnectorUrl(url);
   
   
@@ -162,7 +175,7 @@ export function buildRequest(
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
   };
 
-  const key = connector.api_key?.trim();
+  const key = apiKey?.trim();
   if (key) {
     if (connector.key_location === "query" && !connector.url_template.includes("{key}")) {
       url += `${url.includes("?") ? "&" : "?"}${encodeURIComponent(connector.key_param || "key")}=${encodeURIComponent(key)}`;

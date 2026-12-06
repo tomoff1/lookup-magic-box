@@ -16,6 +16,11 @@ import {
 } from "./temp-api-keys";
 import { FALLBACK_CATEGORIES, canSearchWithoutDatabase, getFallbackConnectors, hasFallbackLookupKey } from "./fallback-connectors";
 import type { ConnectorConfig } from "./connector-runtime";
+import {
+  canRunTelegramSearch,
+  getTelegramSiteAccess,
+  type TelegramAccessDatabase,
+} from "./telegram-access.server";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/telegram";
 const DISCORD_URL = "https://discord.gg/lookupdb";
@@ -75,6 +80,8 @@ const T = {
     creditsReload: "Les crédits se rechargent chaque jour.",
     unknownModule: "Module inconnu.",
     noCredits: "⛔ Plus de crédits aujourd’hui",
+    linkRequired: "🔐 Pour faire une recherche, relie d’abord Telegram à ton compte LookupDB dans Mon compte → Discord & Telegram.",
+    accountCheckUnavailable: "⏸ Impossible de vérifier ton compte pour le moment. Aucun crédit utilisé.",
     comeBackTomorrow: "Reviens demain.",
     perDay: "/jour",
     noActiveApi: "Aucune API active pour ce module. Aucun crédit utilisé.",
@@ -127,6 +134,8 @@ const T = {
     creditsReload: "Credits refill every day.",
     unknownModule: "Unknown module.",
     noCredits: "⛔ No credits left today",
+    linkRequired: "🔐 To search, first link Telegram to your LookupDB account under My account → Discord & Telegram.",
+    accountCheckUnavailable: "⏸ Your account cannot be verified right now. No credit used.",
     comeBackTomorrow: "Come back tomorrow.",
     perDay: "/day",
     noActiveApi: "No active API for this module. No credit used.",
@@ -584,6 +593,14 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
   let supabase: Awaited<ReturnType<typeof db>> | null = null;
   try {
     supabase = await db();
+    const access = await getTelegramSiteAccess(user.telegram_id, supabase as unknown as TelegramAccessDatabase);
+    if (access === "not_linked") {
+      return void (await say(chatId, tr(lang, "linkRequired"), [[{ text: "🌐 LookupDB — Mon compte", url: "https://lookupdb.org/compte" }]]));
+    }
+    if (access === "suspended") return void (await say(chatId, tr(lang, "banned")));
+    if (!canRunTelegramSearch(access, isAdmin)) {
+      return void (await say(chatId, tr(lang, "accountCheckUnavailable"), [[{ text: tr(lang, "backMenu"), callback_data: "menu" }]]));
+    }
     const { data, error } = await supabase.from("api_connectors").select("*").eq("active", true).eq("category", typeId);
     if (!error && data?.length) {
       connectors = data as unknown as ConnectorConfig[];
@@ -592,6 +609,9 @@ async function runSearch(chatId: number, user: TgUser, typeId: string, rawQuery:
     }
   } catch {
     usingFallback = true;
+    if (!canRunTelegramSearch("unavailable", isAdmin)) {
+      return void (await say(chatId, tr(lang, "accountCheckUnavailable"), [[{ text: tr(lang, "backMenu"), callback_data: "menu" }]]));
+    }
   }
   if (usingFallback && !canSearchWithoutDatabase(isAdmin)) {
     return void (await say(
