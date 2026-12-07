@@ -40,4 +40,21 @@ describe("connector credentials", () => {
     }), "test@example.com");
     expect(new Headers(init.headers).get("X-API-Key")).toBe("stored-key");
   });
+
+  it("routes BrixHub through the secure connection and ignores any stored key", () => {
+    vi.stubEnv("LOVABLE_API_KEY", "gateway-key");
+    vi.stubEnv("UDC_BRIXHUB_API_KEY", "connection-key");
+    const { url, init } = buildRequest(connector({
+      name: "BrixHub (Plaque)",
+      method: "POST",
+      url_template: "https://brixhub.ru/api/v1/search",
+      body_template: '{"immatriculation":"{raw_query}"}',
+    }), "AB-123-CD");
+    const headers = new Headers(init.headers);
+    expect(url).toBe("https://connector-gateway.lovable.dev/udc_brixhub/search");
+    expect(headers.get("X-Connection-Api-Key")).toBe("connection-key");
+    expect(headers.get("Authorization")).toBe("Bearer gateway-key");
+    expect(headers.has("X-API-Key")).toBe(false);
+    expect(init.body).toBe('{"immatriculation":"AB-123-CD"}');
+  });
 });

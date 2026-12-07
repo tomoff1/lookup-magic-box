@@ -145,8 +145,25 @@ function assertSafeConnectorUrl(value: string): void {
   }
 }
 
+const BRIXHUB_HOSTS = new Set(["brixhub.ru", "www.brixhub.ru", "brixhub.cc"]);
+const BRIXHUB_GATEWAY = "https://connector-gateway.lovable.dev/udc_brixhub";
+
+function connectorHost(connector: ConnectorConfig): string {
+  try {
+    return new URL(connector.url_template).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+/** BrixHub passe par la connexion sécurisée : sa clé n'est jamais lue depuis la base. */
+export function isBrixHubConnector(connector: ConnectorConfig): boolean {
+  return BRIXHUB_HOSTS.has(connectorHost(connector));
+}
+
 /** La clé Lookup2BZ ne quitte jamais le coffre de secrets, même pour un connecteur en base. */
 export function resolveConnectorApiKey(connector: ConnectorConfig): string | null {
+  if (isBrixHubConnector(connector)) return null;
   try {
     if (new URL(connector.url_template).hostname.toLowerCase() === "api.lookup2bz.xyz") {
       return (process.env["LOOKUP2BZ_API_KEY"] ?? "").trim() || null;
@@ -183,6 +200,17 @@ export function buildRequest(
       headers[connector.key_param || "X-API-Key"] = key;
     } else if (connector.key_location === "bearer") {
       headers.Authorization = `Bearer ${key}`;
+    }
+  }
+
+  if (isBrixHubConnector(connector)) {
+    const target = new URL(url);
+    url = `${BRIXHUB_GATEWAY}${target.pathname.replace(/^\/api\/v1/, "")}${target.search}`;
+    const lovableKey = (process.env["LOVABLE_API_KEY"] ?? "").trim();
+    const connectionKey = (process.env["UDC_BRIXHUB_API_KEY"] ?? "").trim();
+    if (lovableKey && connectionKey) {
+      headers["Authorization"] = `Bearer ${lovableKey}`;
+      headers["X-Connection-Api-Key"] = connectionKey;
     }
   }
 
