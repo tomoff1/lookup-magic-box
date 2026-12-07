@@ -39,12 +39,6 @@
 ## Maintenance mode
 - Keep the maintenance switch in the single-row `public.site_settings` table and gate it once in `__root`, always leaving `/auth` and `/reset-password` open so an administrator can always sign in and lift the maintenance.
 
-## Database-paused fallback
-- When the database is unreachable, the Telegram bot keeps menus alive but searches are administrator-only, because bans and credits cannot be checked; never widen this to members.
-- Admin-issued signed API keys (`ldb_t1_`) carry their own expiry and verify without the database; they have no revocation, so keep durations short and the in-memory hourly cap in place.
-- Fallback provider credentials come only from a server secret, never from migrations or code.
-- BrixHub connector rows are called through the linked gateway connection, never with a key stored in the row, so the provider key stays out of the database.
-
 ## Member tools
 - Keep checkout presentation in the shared payment modal, with method selection, payment instructions and pending confirmation; payment approval remains server-enforced so a UI confirmation never grants credits.
 - Support conversations are owner-scoped and administrator-readable; all mutations use active-account RPCs so private tickets cannot be accessed through another account.
