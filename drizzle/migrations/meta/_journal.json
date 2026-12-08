@@ -183,6 +183,13 @@
       "when": 1796584537794,
       "tag": "0025_remove_lookup2bz_stored_credential",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796711471916,
+      "tag": "0026_account_suspension_reasons",
+      "breakpoints": true
     }
   ]
 }

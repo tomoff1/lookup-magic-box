@@ -50,12 +50,12 @@ import { UserDetailDialog } from "@/components/admin/UserDetailDialog";
 import { AnnouncementsPanel } from "@/components/admin/AnnouncementsPanel";
 import { SupportDesk } from "@/components/account/SupportDesk";
 import { CreditGiftDialog, CreditGiftHistory } from "@/components/admin/CreditGiftDialog";
+import { SuspensionDialog, type SuspensionTarget } from "@/components/admin/SuspensionDialog";
 import { ReviewsPanel } from "@/components/admin/ReviewsPanel";
 
 import {
   getAdminOverview,
   listUserRoles,
-  setUserBanned,
   setUserCredits,
   setUserRole,
   toggleSource,
@@ -153,7 +153,7 @@ function AdminPage() {
   const queryClient = useQueryClient();
   const overview = useServerFn(getAdminOverview);
   const rolesFn = useServerFn(listUserRoles);
-  const ban = useServerFn(setUserBanned);
+  const [suspensionTarget, setSuspensionTarget] = useState<SuspensionTarget | null>(null);
   const credits = useServerFn(setUserCredits);
   const flipSource = useServerFn(toggleSource);
   const roleFn = useServerFn(setUserRole);
@@ -173,11 +173,6 @@ function AdminPage() {
     queryClient.invalidateQueries({ queryKey: ["admin-analytics"] });
   };
 
-  const banMutation = useMutation({
-    mutationFn: (v: { userId: string; banned: boolean }) => ban({ data: v }),
-    onSuccess: () => { toast.success("Statut du compte mis à jour"); invalidate(); },
-    onError: (e: Error) => toast.error(e.message),
-  });
   const creditsMutation = useMutation({
     mutationFn: (v: { userId: string; credits: number }) => credits({ data: v }),
     onSuccess: () => {
@@ -410,7 +405,7 @@ function AdminPage() {
                     key={u.id}
                     user={u}
                     isAdmin={adminIds.has(u.id)}
-                    onBan={(banned) => banMutation.mutate({ userId: u.id, banned })}
+                    onBan={(banned) => setSuspensionTarget({ userId: u.id, name: u.display_name || u.username || "ce compte", banned })}
                     onCredits={(c) => creditsMutation.mutate({ userId: u.id, credits: c })}
                     onRole={(grant) => roleMutation.mutate({ userId: u.id, grant })}
                     onPlan={(plan) => planMutation.mutate({ userId: u.id, plan })}
@@ -515,6 +510,7 @@ function AdminPage() {
             </div>
           </div>
 
+          {suspensionTarget && <SuspensionDialog target={suspensionTarget} onClose={() => setSuspensionTarget(null)} />}
           <UserDetailDialog userId={detailUser} onClose={() => setDetailUser(null)} />
           {giftUser && <CreditGiftDialog key={giftUser.id} recipientId={giftUser.id} name={giftUser.name} onClose={() => setGiftUser(null)} />}
         </div>

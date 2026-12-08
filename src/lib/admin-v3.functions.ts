@@ -183,7 +183,7 @@ export const getUserDetail = createServerFn({ method: "POST" })
     const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
     if (!isAdmin) throw new Error("Accès refusé.");
 
-    const [profileRes, logsRes, rolesRes, dossiersRes] = await Promise.all([
+    const [profileRes, logsRes, rolesRes, dossiersRes, suspensionRes] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", data.userId).maybeSingle(),
       supabase
         .from("search_logs")
@@ -193,9 +193,11 @@ export const getUserDetail = createServerFn({ method: "POST" })
         .limit(300),
       supabase.from("user_roles").select("role").eq("user_id", data.userId),
       supabase.from("saved_dossiers").select("id").eq("user_id", data.userId),
+      supabase.from("account_suspensions").select("reason,suspended_at,lifted_at").eq("user_id", data.userId).maybeSingle(),
     ]);
 
     if (!profileRes.data) throw new Error("Compte introuvable.");
+    if (suspensionRes.error) throw new Error("Impossible de charger le motif de suspension.");
     const logs = logsRes.data ?? [];
     const startOfDay = new Date();
     startOfDay.setUTCHours(0, 0, 0, 0);
@@ -204,6 +206,7 @@ export const getUserDetail = createServerFn({ method: "POST" })
 
     return {
       profile: profileRes.data,
+      suspension: suspensionRes.data,
       roles: (rolesRes.data ?? []).map((r) => r.role),
       dossiers: dossiersRes.data?.length ?? 0,
       totalSearches: logs.length,

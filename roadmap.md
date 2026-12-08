@@ -1,5 +1,11 @@
 # Roadmap — Pack Nouveautés LookupDB
 
+## Motifs de bannissement — 8 décembre
+- [x] Saisie et confirmation d’un motif sur les trois accès de suspension du site
+- [x] Motif et dates visibles dans la fiche du compte, uniquement par les administrateurs ; conservation après réactivation
+- [x] Enregistrement atomique de la suspension et du motif, validation de longueur et protections testées ; 81 tests réussis
+- [ ] Vérification dans l’écran administrateur avec le compte propriétaire — session propriétaire indisponible dans le contrôle automatisé
+
 ## Paiement OxaPay — 6 décembre
 - [x] Clé marchand connectée, facture d'essai créée et relue chez OxaPay
 - [x] Choix « Crypto · validation automatique » dans la commande, crédits ajoutés après confirmation relue chez OxaPay (tests des règles)

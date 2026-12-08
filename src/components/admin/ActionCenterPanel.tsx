@@ -1,30 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, ArrowRight, Ban, CheckCircle2, CreditCard, Loader2, ScrollText, ShieldAlert, Star, UserPlus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
-import { toast } from "sonner";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getAdminActionCenter } from "@/lib/admin-actions.functions";
-import { setUserBanned } from "@/lib/admin.functions";
+import { SuspensionDialog, type SuspensionTarget } from "./SuspensionDialog";
 import { REFERRAL_DAILY_CAP, REFERRAL_TOTAL_CAP } from "@/lib/referral-abuse";
 
 type Target = "payments" | "tickets" | "reviews" | "signups";
 
 export function ActionCenterPanel({ onNavigate, onOpenUser }: { onNavigate: (tab: Target) => void; onOpenUser: (userId: string) => void }) {
   const fn = useServerFn(getAdminActionCenter);
-  const banFn = useServerFn(setUserBanned);
-  const queryClient = useQueryClient();
+  const [suspensionTarget, setSuspensionTarget] = useState<SuspensionTarget | null>(null);
   const q = useQuery({ queryKey: ["admin-action-center"], queryFn: () => fn({}), retry: false, refetchInterval: 30000 });
-  const ban = useMutation({
-    mutationFn: (v: { userId: string; banned: boolean }) => banFn({ data: v }),
-    onSuccess: (_r, v) => {
-      toast.success(v.banned ? "Compte suspendu." : "Suspension levée.");
-      queryClient.invalidateQueries({ queryKey: ["admin-action-center"] });
-      queryClient.invalidateQueries({ queryKey: ["admin"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
 
   if (q.isLoading) {
     return (
@@ -54,6 +44,7 @@ export function ActionCenterPanel({ onNavigate, onOpenUser }: { onNavigate: (tab
 
   return (
     <div className="mt-4 space-y-4">
+      {suspensionTarget && <SuspensionDialog target={suspensionTarget} onClose={() => setSuspensionTarget(null)} />}
       <div className="panel flex flex-wrap items-center justify-between gap-3 p-5">
         <div className="flex min-w-0 items-center gap-3">
           {todo ? <AlertTriangle className="size-5 shrink-0 text-warning" /> : <CheckCircle2 className="size-5 shrink-0 text-success" />}
@@ -118,8 +109,7 @@ export function ActionCenterPanel({ onNavigate, onOpenUser }: { onNavigate: (tab
                       <Button
                         variant={r.banned ? "surface" : "destructive"}
                         size="sm"
-                        disabled={ban.isPending}
-                        onClick={() => ban.mutate({ userId: r.referrerId, banned: !r.banned })}
+                        onClick={() => setSuspensionTarget({ userId: r.referrerId, name: r.name, banned: !r.banned })}
                       >
                         <Ban className="size-3.5" /> {r.banned ? "Réactiver" : "Suspendre"}
                       </Button>

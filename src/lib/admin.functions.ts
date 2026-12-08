@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveAccount as requireSupabaseAuth } from "@/lib/account-auth";
 import { assertBanTarget, assertNotSelfGrant } from "./account-access";
+import { suspensionInput } from "./suspension";
 
 export const getAdminOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -47,7 +48,7 @@ export const getAdminOverview = createServerFn({ method: "GET" })
 export const setUserBanned = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
-    z.object({ userId: z.string().uuid(), banned: z.boolean() }).parse(input),
+    suspensionInput.parse(input),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -58,8 +59,9 @@ export const setUserBanned = createServerFn({ method: "POST" })
     // Profile security fields deliberately have no authenticated UPDATE grant.
     // Authorize as the caller before using the server-only writer.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("profiles")
-      .update({ banned: data.banned }).eq("id", data.userId);
+    const { error } = await supabaseAdmin.rpc("admin_set_account_suspension", {
+      _actor: userId, _user_id: data.userId, _banned: data.banned, _reason: data.reason ?? "",
+    });
     if (error) throw new Error(error.message);
     const { data: updated, error: readError } = await supabase.from("profiles")
       .select("banned").eq("id", data.userId).maybeSingle();

@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_suspensions: {
+        Row: {
+          lifted_at: string | null
+          reason: string
+          suspended_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          lifted_at?: string | null
+          reason: string
+          suspended_at?: string
+          user_id: string
+        }
+        Update: {
+          lifted_at?: string | null
+          reason?: string
+          suspended_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_suspensions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_presence: {
         Row: {
           last_seen_at: string
@@ -1287,6 +1317,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_set_account_suspension: {
+        Args: {
+          _actor: string
+          _banned: boolean
+          _reason?: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
       admin_update_profile: {
         Args: {
           _banned?: boolean

@@ -9,14 +9,16 @@ import { Input } from "@/components/ui/input";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import { getUserDetail } from "@/lib/admin-v3.functions";
-import { setUserBanned, setUserCredits, setUserRole, updateUserPlan } from "@/lib/admin.functions";
+import { setUserCredits, setUserRole, updateUserPlan } from "@/lib/admin.functions";
+
+import { SuspensionDialog } from "./SuspensionDialog";
 
 const PLANS = ["decouverte", "starter", "pro", "illimite"] as const;
 
 export function UserDetailDialog({ userId, onClose }: { userId: string | null; onClose: () => void }) {
   const queryClient = useQueryClient();
   const detailFn = useServerFn(getUserDetail);
-  const banFn = useServerFn(setUserBanned);
+  const [suspensionOpen, setSuspensionOpen] = useState(false);
   const creditsFn = useServerFn(setUserCredits);
   const roleFn = useServerFn(setUserRole);
   const planFn = useServerFn(updateUserPlan);
@@ -36,9 +38,8 @@ export function UserDetailDialog({ userId, onClose }: { userId: string | null; o
   };
 
   const act = useMutation({
-    mutationFn: async (a: { kind: "ban" | "credits" | "role" | "plan" | "limit"; value: unknown }) => {
+    mutationFn: async (a: { kind: "credits" | "role" | "plan" | "limit"; value: unknown }) => {
       if (!userId) return;
-      if (a.kind === "ban") return banFn({ data: { userId, banned: a.value as boolean } });
       if (a.kind === "credits") return creditsFn({ data: { userId, credits: a.value as number } });
       if (a.kind === "role") return roleFn({ data: { userId, role: "admin", grant: a.value as boolean } });
       if (a.kind === "plan") return planFn({ data: { userId, plan: a.value as never } });
@@ -91,6 +92,16 @@ export function UserDetailDialog({ userId, onClose }: { userId: string | null; o
                 inscrit {formatDistanceToNow(new Date(p.created_at), { addSuffix: true, locale: fr })}
               </div>
             </div>
+
+            {d.suspension && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm">
+                <p className="font-semibold">{p.banned ? "Motif du bannissement" : "Dernier motif de bannissement"}</p>
+                <p className="mt-2 whitespace-pre-wrap break-words">{d.suspension.reason}</p>
+                <p className="mt-2 text-xs text-muted-foreground">Suspendu le {new Date(d.suspension.suspended_at).toLocaleString("fr-FR")}{d.suspension.lifted_at && ` · Réactivé le ${new Date(d.suspension.lifted_at).toLocaleString("fr-FR")}`}</p>
+              </div>
+            )}
+            {p.banned && !d.suspension && <p className="text-xs text-muted-foreground">Aucun motif enregistré pour cette ancienne suspension.</p>}
+            {suspensionOpen && <SuspensionDialog target={{ userId: p.id, name: p.display_name || p.username || "ce compte", banned: !p.banned }} onClose={() => setSuspensionOpen(false)} />}
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
@@ -162,7 +173,7 @@ export function UserDetailDialog({ userId, onClose }: { userId: string | null; o
                   size="sm"
                   variant={p.banned ? "surface" : "destructive"}
                   disabled={act.isPending}
-                  onClick={() => act.mutate({ kind: "ban", value: !p.banned })}
+                  onClick={() => setSuspensionOpen(true)}
                 >
                   <Ban className="mr-1.5 size-3.5" /> {p.banned ? "Réactiver" : "Suspendre"}
                 </Button>
